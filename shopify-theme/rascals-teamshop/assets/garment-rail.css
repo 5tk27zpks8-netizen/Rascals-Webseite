@@ -1,0 +1,189 @@
+/* =====================================================================
+   KLEIDERSTANGE (sections/garment-rail.liquid)
+
+   Helle Wand, verchromte Stange, Artikel seitlich an Buegeln. Die Bilder
+   werden mit der Wand multipliziert (mix-blend-mode: multiply), damit ein
+   weisser Fotohintergrund verschwindet. Deshalb gilt: Kein Vorfahre der
+   Bilder darf zwischen Wand und Bild eine eigene Ebene bilden (kein
+   z-index, keine opacity < 1, kein transform an Stage, Liste oder
+   Detailansicht) — sonst wird gegen "durchsichtig" multipliziert und der
+   weisse Kasten bleibt stehen. Transform und Blend sitzen deshalb immer
+   am selben Element.
+   ===================================================================== */
+
+.garment-rail {
+  --wall: #e8ebf0;
+  --rail-ink: var(--navy, #21254b);
+  --garment-w: clamp(170px, 19vw, 300px);
+  --turn: 60deg;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  padding-block: clamp(3.5rem, 7vw, 6rem) clamp(2.5rem, 5vw, 4.5rem);
+  color: var(--rail-ink);
+  background: var(--wall);
+  overflow: hidden;
+}
+.garment-rail__head { margin-bottom: clamp(.5rem, 2vw, 1.5rem); text-align: center; }
+.garment-rail__head .eyebrow { margin-bottom: .6rem; }
+.garment-rail__head h2 { margin: 0; color: var(--rail-ink); }
+
+.garment-rail__stage { position: relative; display: grid; overflow: hidden; }
+.garment-rail__list, .garment-detail { grid-area: 1 / 1; }
+
+/* Stange mit zwei Wandhaltern */
+.garment-rail__bar { position: absolute; top: 34px; left: 6%; right: 6%; height: 7px; border-radius: 4px; background: linear-gradient(180deg, #f7f8fa 0%, #b9bfc8 45%, #8d949e 60%, #d5dae0 100%); box-shadow: 0 6px 10px rgba(33, 37, 75, .14); }
+.garment-rail__bar::before, .garment-rail__bar::after { position: absolute; top: -11px; width: 12px; height: 30px; content: ""; border-radius: 3px; background: linear-gradient(90deg, #a7aeb7, #e6e9ed 50%, #a7aeb7); }
+.garment-rail__bar::before { left: -4px; }
+.garment-rail__bar::after { right: -4px; }
+
+/* Haengende Teile */
+.garment-rail__list { display: flex; justify-content: center; align-items: flex-start; margin: 0; padding: 20px 8% clamp(1.5rem, 3vw, 2.5rem); list-style: none; }
+.garment { flex: none; width: var(--garment-w); margin-inline: calc(var(--garment-w) * -.2); }
+.garment__hang {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: #8d949e;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 0;
+  transform: perspective(1100px) rotateY(var(--turn));
+  transition: transform .6s var(--ease-out), opacity .35s ease, filter .35s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.garment__hanger { position: relative; display: block; width: 56%; margin: 0 auto; }
+.garment__hanger svg { display: block; width: 100%; height: auto; }
+/* Der Buegel steckt im Kragen: Schulterdreieck liegt hinter dem Stoff. */
+.garment__body { position: relative; display: block; margin-top: -13%; }
+.garment__body img { position: relative; display: block; width: 100%; height: auto; max-height: clamp(300px, 32vw, 470px); object-fit: contain; object-position: top center; pointer-events: none; -webkit-user-select: none; user-select: none; margin-top: calc(var(--trim, 0) * -1 * 100%); }
+
+@media (hover: hover) {
+  .garment__hang:hover { z-index: 6; transform: perspective(1100px) rotateY(0deg) translateZ(70px); }
+}
+.garment__hang:focus-visible { z-index: 6; outline: none; transform: perspective(1100px) rotateY(0deg) translateZ(70px); }
+.garment__hang:focus-visible .garment__body img { outline: 3px solid #ffca28; outline-offset: 4px; }
+
+.garment-rail__empty { position: absolute; inset: 45% 0 auto; margin: 0; text-align: center; color: var(--muted-on-light, #5f6774); }
+
+/* Offene Detailansicht: die Stange tritt zurueck */
+.garment-rail__stage.is-open .garment__hang { opacity: 0; pointer-events: none; filter: blur(6px); transform: perspective(1100px) rotateY(var(--turn)) scale(.94); }
+.garment-rail__stage.is-open .garment-rail__bar { opacity: .35; transition: opacity .4s ease; }
+
+/* Detailansicht */
+.garment-detail {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  column-gap: clamp(1rem, 2.5vw, 2.4rem);
+  align-items: start;
+  padding-top: 20px;
+}
+.garment-detail[hidden] { display: none; }
+.garment-detail__back { position: absolute; top: 42%; left: 2%; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; color: var(--rail-ink); background: transparent; border: 1.5px solid rgba(33, 37, 75, .35); border-radius: 50%; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.garment-detail__back svg { width: 18px; height: 18px; transform: rotate(180deg); }
+.garment-detail__back:hover { color: #fff; background: var(--rail-ink); border-color: var(--rail-ink); }
+
+.garment-detail__figure { grid-column: 2; grid-row: 1; width: clamp(240px, 27vw, 400px); color: #8d949e; mix-blend-mode: multiply; transform-origin: 50% 0; }
+.garment-detail__figure .garment__hanger { width: 54%; }
+.garment-detail__img { position: relative; display: block; width: 100%; height: auto; max-height: clamp(260px, 25vw, 380px); margin-top: calc(-12.5% - var(--trim, 0) * 100%); object-fit: contain; object-position: top center; }
+.garment-detail__figure.is-swinging { animation: garment-swing 1.6s var(--ease-out) both; }
+
+/* Farben als Etiketten an Faeden */
+.garment-detail__tags { grid-column: 3; grid-row: 1; display: flex; align-items: flex-start; gap: .7rem; padding-top: 6%; }
+.hang-tag {
+  --tag: #8b929c; --tag-ink: #fff;
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 38px;
+  height: 92px;
+  margin-top: 54px;
+  padding: 0 0 8px;
+  color: var(--tag-ink);
+  background: var(--tag);
+  border: 1px solid rgba(33, 37, 75, .18);
+  border-radius: 3px;
+  clip-path: polygon(22% 0, 78% 0, 100% 12%, 100% 100%, 0 100%, 0 12%);
+  cursor: pointer;
+  transform-origin: 50% -54px;
+  transition: transform .35s var(--ease-out), box-shadow .2s;
+  font: 600 .58rem/1 var(--font);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  writing-mode: vertical-rl;
+  -webkit-tap-highlight-color: transparent;
+}
+.hang-tag::after { position: absolute; top: 7px; left: 50%; width: 7px; height: 7px; content: ""; background: var(--wall); border-radius: 50%; transform: translateX(-50%); box-shadow: inset 0 0 0 1px rgba(33, 37, 75, .25); }
+.hang-tag__string { position: absolute; top: -54px; left: 50%; width: 1px; height: 58px; background: rgba(33, 37, 75, .45); pointer-events: none; }
+.hang-tag-wrap { position: relative; display: block; clip-path: none; }
+.hang-tag-wrap.is-swinging { animation: tag-swing 1.4s var(--ease-out) both; animation-delay: calc(var(--n, 0) * 90ms + 250ms); transform-origin: 50% 0; }
+.hang-tag[aria-checked="true"] { transform: translateY(-10px); box-shadow: 0 0 0 2px var(--wall), 0 0 0 4px var(--red, #c8161a); }
+.hang-tag:focus-visible { outline: 3px solid #ffca28; outline-offset: 3px; }
+.hang-tag:hover { transform: translateY(-6px); }
+.hang-tag[aria-checked="true"]:hover { transform: translateY(-10px); }
+
+/* Name, Preis, Groesse, Warenkorb */
+.garment-detail__info { grid-column: 1 / -1; grid-row: 2; display: grid; justify-items: center; gap: .55rem; padding-top: .8rem; text-align: center; }
+.garment-detail__info h3 { margin: 0; color: var(--rail-ink); font-size: clamp(1.15rem, 1.8vw, 1.5rem); outline: none; }
+.garment-detail__price { margin: 0; font-weight: 700; font-size: 1.05rem; }
+.garment-detail__sizes { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.garment-detail__sizes:empty { display: none; }
+.size-pill { min-width: 42px; padding: .45rem .6rem; color: var(--rail-ink); background: transparent; border: 1.5px solid rgba(33, 37, 75, .3); font: 600 .8rem/1 var(--font); font-stretch: 78%; letter-spacing: .06em; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.size-pill:hover { border-color: var(--rail-ink); }
+.size-pill[aria-checked="true"] { color: #fff; background: var(--rail-ink); border-color: var(--rail-ink); }
+.size-pill[data-unavailable="true"] { opacity: .45; text-decoration: line-through; }
+.size-pill:focus-visible { outline: 3px solid #ffca28; outline-offset: 2px; }
+.garment-detail__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1.4rem; margin-top: .3rem; }
+.garment-detail__link { color: var(--rail-ink); font-size: .8rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; border-bottom: 2px solid currentColor; }
+.garment-detail__status { min-height: 1.2em; margin: 0; font-size: .85rem; }
+
+/* Einblenden der Texte und Etiketten nach dem Flug */
+.garment-detail__tags, .garment-detail__info, .garment-detail__back { opacity: 0; transition: opacity .35s ease .25s; }
+.garment-rail__stage.is-open .garment-detail__tags,
+.garment-rail__stage.is-open .garment-detail__info,
+.garment-rail__stage.is-open .garment-detail__back { opacity: 1; }
+.garment-rail__stage.is-closing .garment-detail__tags,
+.garment-rail__stage.is-closing .garment-detail__info,
+.garment-rail__stage.is-closing .garment-detail__back { opacity: 0; transition-delay: 0s; }
+
+@keyframes garment-swing {
+  0% { transform: rotate(-4deg); }
+  28% { transform: rotate(3deg); }
+  52% { transform: rotate(-1.6deg); }
+  74% { transform: rotate(.7deg); }
+  100% { transform: rotate(0); }
+}
+@keyframes tag-swing {
+  0% { transform: rotate(14deg); }
+  30% { transform: rotate(-9deg); }
+  55% { transform: rotate(5deg); }
+  78% { transform: rotate(-2deg); }
+  100% { transform: rotate(0); }
+}
+
+/* Handy: Stange zum Wischen, Teile schauen nach vorn (kein Hover) */
+@media (max-width: 760px) {
+  .garment-rail { --garment-w: 40vw; --turn: 0deg; }
+  .garment-rail__bar { left: 0; right: 0; }
+  .garment-rail__bar::before, .garment-rail__bar::after { display: none; }
+  .garment-rail__list { justify-content: flex-start; gap: 4vw; padding: 20px 8vw 1rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .garment-rail__list::-webkit-scrollbar { display: none; }
+  .garment { margin-inline: 0; scroll-snap-align: center; }
+  .garment__body img { max-height: 62vw; }
+  .garment-detail { grid-template-columns: 1fr auto; grid-template-rows: auto auto; padding-inline: 2vw; }
+  .garment-detail__figure { grid-column: 1; justify-self: center; width: 60vw; }
+  .garment-detail__img { max-height: 70vw; }
+  .garment-detail__tags { grid-column: 2; flex-direction: column; gap: .2rem; padding-top: 0; }
+  .hang-tag { width: 30px; height: 64px; margin-top: 18px; transform-origin: 50% -18px; font-size: .5rem; }
+  .hang-tag__string { top: -18px; height: 22px; }
+  .garment-detail__back { top: 0; left: 0; width: 40px; height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garment__hang, .garment-rail__list, .hang-tag, .garment-detail__tags, .garment-detail__info, .garment-detail__back { transition: none; }
+  .garment-detail__figure.is-swinging, .hang-tag-wrap.is-swinging { animation: none; }
+  .garment-rail__stage.is-open .garment__hang { filter: none; }
+}

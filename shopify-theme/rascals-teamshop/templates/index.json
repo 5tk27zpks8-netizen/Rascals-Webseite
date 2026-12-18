@@ -246,6 +246,20 @@
         "show_product": true,
         "product_alt": "Rascals Oldschool-Kollektion: Jogger, Cap und Slides"
       }
+    },
+    "kleiderstange": {
+      "type": "garment-rail",
+      "settings": {
+        "eyebrow": "Rascals Locker Room",
+        "heading": "PICK YOUR GEAR.",
+        "product_types": "Pullover",
+        "max_items": 8,
+        "products": [
+          "pullover-basic",
+          "hoody-basic",
+          "zip-hoody-basic"
+        ]
+      }
     }
   },
   "order": [
@@ -255,6 +269,7 @@
     "promo",
     "ticker",
     "featured",
+    "kleiderstange",
     "feature_product",
     "partners"
   ]
