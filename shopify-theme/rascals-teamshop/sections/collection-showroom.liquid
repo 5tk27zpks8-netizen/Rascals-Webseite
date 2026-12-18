@@ -1,0 +1,144 @@
+{%- comment -%}
+  SHOWROOM UEBER DEM PRODUKTRASTER (Kollektionsseite).
+
+  Oben haengt die Ware wie im Laden: Kleidung seitlich an einer Chromstange,
+  Kopfbedeckungen an Haken einer hellen Lamellenwand. Darunter bleibt das
+  normale Raster der Kollektion. Ein Klick auf ein Teil oben laesst darunter
+  nur noch dieses eine Produkt stehen; ein zweiter Klick oder "Alle Produkte
+  zeigen" holt alle zurueck. Ohne JavaScript bleibt das Raster vollstaendig
+  und jedes Teil oben ist ein normaler Link zum Produkt.
+
+  WELCHES TEIL WOHIN?
+  Ueber den Produkttyp: Was in "Kopfbedeckungen" steht, kommt an die Wand,
+  was in "Kleidung" steht, an die Stange. Alles andere (Schuhe, Taschen)
+  bleibt nur im Raster.
+
+  NUR FREIGESTELLTE FOTOS.
+  Die Bilder werden mit der Wand multipliziert, damit ein weisser Hintergrund
+  verschwindet. Fotos mit dunklem oder grauem Hintergrund (Screenshots)
+  sortiert das Skript selbst aus — sie stehen weiter im Raster.
+
+  FARBE NACH 60-30-10.
+  60 % helle Wand, 30 % Navy (Ware, Schrift, Etiketten), 10 % Rot nur als
+  Signal: das ausgewaehlte Teil und der Hinweis darunter.
+{%- endcomment -%}
+
+{%- liquid
+  assign source = collection.products
+  if collection == blank
+    assign source = collections.all.products
+  endif
+  assign apparel_types = section.settings.apparel_types | downcase | split: ','
+  assign headwear_types = section.settings.headwear_types | downcase | split: ','
+  assign max_items = section.settings.max_items
+  assign rail_count = 0
+  assign wall_count = 0
+-%}
+
+{%- capture rail_items -%}
+  {%- for product in source -%}
+    {%- if rail_count >= max_items -%}{%- break -%}{%- endif -%}
+    {%- if product.featured_image == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign this_type = product.type | downcase | strip -%}
+    {%- assign match = false -%}
+    {%- for raw in apparel_types -%}
+      {%- assign wanted = raw | strip -%}
+      {%- if wanted != blank and wanted == this_type -%}{%- assign match = true -%}{%- endif -%}
+    {%- endfor -%}
+    {%- unless match -%}{%- continue -%}{%- endunless -%}
+    <li class="sr-item" data-sr-item>
+      <a class="sr-garment" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
+        <span class="sr-garment__swing">
+        <span class="sr-garment__hanger" aria-hidden="true">{%- render 'garment-hanger' -%}</span>
+        <span class="sr-tag" aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
+        <span class="sr-garment__body">
+          <img src="{{ product.featured_image | image_url: width: 500 }}" srcset="{{ product.featured_image | image_url: width: 300 }} 300w, {{ product.featured_image | image_url: width: 500 }} 500w, {{ product.featured_image | image_url: width: 700 }} 700w" sizes="(min-width: 990px) 12vw, 36vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-sr-probe="{{ product.featured_image | image_url: width: 160 }}">
+        </span>
+        </span>
+      </a>
+    </li>
+    {%- assign rail_count = rail_count | plus: 1 -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- capture wall_items -%}
+  {%- for product in source -%}
+    {%- if wall_count >= max_items -%}{%- break -%}{%- endif -%}
+    {%- if product.featured_image == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign this_type = product.type | downcase | strip -%}
+    {%- assign match = false -%}
+    {%- for raw in headwear_types -%}
+      {%- assign wanted = raw | strip -%}
+      {%- if wanted != blank and wanted == this_type -%}{%- assign match = true -%}{%- endif -%}
+    {%- endfor -%}
+    {%- unless match -%}{%- continue -%}{%- endunless -%}
+    <li class="sr-item sr-item--cap" data-sr-item>
+      <a class="sr-cap" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
+        <span class="sr-cap__peg" aria-hidden="true"></span>
+        <span class="sr-tag" aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
+        <img src="{{ product.featured_image | image_url: width: 400 }}" srcset="{{ product.featured_image | image_url: width: 260 }} 260w, {{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w" sizes="(min-width: 990px) 11vw, 34vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-sr-probe="{{ product.featured_image | image_url: width: 160 }}">
+      </a>
+    </li>
+    {%- assign wall_count = wall_count | plus: 1 -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if rail_count > 0 or wall_count > 0 -%}
+  {{ 'collection-showroom.css' | asset_url | stylesheet_tag }}
+  <script src="{{ 'collection-showroom.js' | asset_url }}" defer></script>
+
+  <section class="showroom" data-showroom aria-labelledby="ShowroomTitle-{{ section.id }}">
+    <div class="page-width">
+      <div class="showroom__head">
+        <div>
+          {%- if section.settings.eyebrow != blank -%}<p class="eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+          <h2 id="ShowroomTitle-{{ section.id }}">{{ section.settings.heading | escape }}</h2>
+        </div>
+        {%- if section.settings.hint != blank -%}<p class="showroom__hint">{{ section.settings.hint | escape }}</p>{%- endif -%}
+      </div>
+
+      <div class="showroom__scene{% if rail_count > 0 and wall_count > 0 %} showroom__scene--split{% endif %}">
+        {%- if rail_count > 0 -%}
+          <div class="showroom__zone showroom__zone--rail" data-sr-zone>
+            <p class="showroom__label">{{ section.settings.apparel_label | escape }}</p>
+            <div class="showroom__rail" aria-hidden="true"></div>
+            <ul class="showroom__list showroom__list--rail" role="list">{{ rail_items }}</ul>
+          </div>
+        {%- endif -%}
+        {%- if wall_count > 0 -%}
+          <div class="showroom__zone showroom__zone--wall" data-sr-zone>
+            <p class="showroom__label">{{ section.settings.headwear_label | escape }}</p>
+            <ul class="showroom__list showroom__list--wall" role="list">{{ wall_items }}</ul>
+          </div>
+        {%- endif -%}
+      </div>
+
+      <div class="showroom__status" data-sr-status hidden>
+        <p><span>Nur noch:</span> <strong data-sr-current></strong></p>
+        <button type="button" class="showroom__reset" data-sr-reset>Alle Produkte zeigen</button>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-sr-live></p>
+    </div>
+  </section>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Showroom",
+  "class": "section-showroom",
+  "enabled_on": { "templates": ["collection"] },
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Kleine Zeile", "default": "RASCALS LOCKER ROOM" },
+    { "type": "text", "id": "heading", "label": "Überschrift", "default": "PICK YOUR GEAR." },
+    { "type": "text", "id": "hint", "label": "Hinweis", "default": "Tippe ein Teil an – darunter steht dann nur noch dieses Produkt." },
+    { "type": "header", "content": "Kleiderstange" },
+    { "type": "text", "id": "apparel_label", "label": "Beschriftung", "default": "Kleidung" },
+    { "type": "text", "id": "apparel_types", "label": "Produkttypen an der Stange", "default": "Pullover, Jacken, Sleevs, T-Shirts, Shirts, Polos, Hosen", "info": "Durch Komma getrennt, wie im Feld „Produkttyp“ im Shopify-Admin." },
+    { "type": "header", "content": "Cap-Wand" },
+    { "type": "text", "id": "headwear_label", "label": "Beschriftung", "default": "Kopfbedeckung" },
+    { "type": "text", "id": "headwear_types", "label": "Produkttypen an der Wand", "default": "Mützen, Kopfbedeckung, Caps, Beanies", "info": "Durch Komma getrennt." },
+    { "type": "range", "id": "max_items", "label": "Höchstens je Bereich", "min": 3, "max": 12, "step": 1, "default": 10 }
+  ],
+  "presets": [{ "name": "Showroom" }]
+}
+{% endschema %}

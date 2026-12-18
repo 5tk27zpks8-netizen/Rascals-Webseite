@@ -40,7 +40,7 @@
   endif
 -%}
 
-<article class="product-card reveal{% if sold_out %} product-card--sold{% endif %}" data-tilt-card>
+<article class="product-card reveal{% if sold_out %} product-card--sold{% endif %}" data-tilt-card data-product-handle="{{ card_product.handle }}">
   <div class="product-card__media">
     {%- if card_product.featured_media -%}
       {{ card_product.featured_media | image_url: width: 900 | image_tag: widths: '320, 480, 640, 900', sizes: '(min-width: 1280px) 22vw, (min-width: 761px) 30vw, 50vw', loading: 'lazy', alt: card_product.featured_media.alt | default: card_product.title }}
