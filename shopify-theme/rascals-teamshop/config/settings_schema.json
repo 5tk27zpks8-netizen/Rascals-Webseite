@@ -39,19 +39,19 @@
         "type": "color",
         "id": "color_ink",
         "label": "Dunkel (Servicezeile, Footer)",
-        "default": "#050a14"
+        "default": "#050b14"
       },
       {
         "type": "color",
         "id": "color_ink_soft",
         "label": "Dunkel, Flächen (Header, Kacheln)",
-        "default": "#0a1222"
+        "default": "#0a1322"
       },
       {
         "type": "color",
         "id": "color_navy",
-        "label": "Dunkel (Goldener Schnitt: Hauptfarbton 221°, Helligkeit 27 %)",
-        "default": "#0e1f44"
+        "label": "Rascals-Navy (Logo)",
+        "default": "#21254b"
       },
       {
         "type": "color",

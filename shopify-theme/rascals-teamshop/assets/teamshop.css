@@ -25,19 +25,14 @@
   --red-hi: #e0262b;
   --red-lo: #9e210f;
   --red-on-dark: #f2545b;
-  /* Farbpalette nach dem Goldenen Schnitt (HSV-Werte):
-     Akzent  = Markenrot, Farbton 359 Grad (--red, bleibt unveraendert)
-     Haupt   = Farbton 359 - 137,5 (goldener Winkel) = 221 Grad,
-               Saettigung 80 %, Helligkeit 70 %          -> --main
-     Dunkel  = Haupt mit Helligkeit 70 % x 0,382 = 27 %  -> --navy (Einstellung)
-     Hell    = Saettigung 80 % x 0,382 = 31 %,
-               Helligkeit 70 % + 30 % x 0,382 = 81 %     -> --light
-     Die dunklen Flaechen (--ink, --ink-2) liegen auf demselben Farbton 221.
-     60-30-10: 60 % dunkle Flaechen und heller Grund, 30 % Inhalt (Weiss,
-     Hell, Produktbilder), 10 % Rot nur fuer Blickfaenge: Hauptbutton,
-     aktive Navigation, Warenkorb-Zaehler, Sale. */
-  --main: #2451b2;
-  --light: #90a4d0;
+  /* Rascals-Farben aus dem Logo: Navy #21244a, Rot #c91619, Weiss,
+     Silber #c6c9d4. Aufteilung nach 60-30-10:
+     60 % dunkle Flaechen (Navy-Schwarz) und heller Grund,
+     30 % Inhalt in Weiss, Silber und Navy,
+     10 % Rot nur fuer Blickfaenge: Hauptbutton, Titelwort, aktive
+     Navigation, Warenkorb-Zaehler, Sale. */
+  --main: #21244a;
+  --light: #c6c9d4;
   --muted: #8d97a6;
   --muted-on-light: #5f6774;
   /* Abstandsskala: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 px */
@@ -540,7 +535,7 @@ body:hover .football-cursor { opacity: .85; }
 }
 .trust-bar--lines::before { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .trust-bar--lines::after { right: 0; clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
-.trust-bar__edge { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(54px, 6vw, 96px); background: repeating-linear-gradient(112deg, rgba(144, 164, 208, .38) 0 7px, transparent 7px 16px); -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); }
+.trust-bar__edge { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(54px, 6vw, 96px); background: repeating-linear-gradient(112deg, rgba(198, 201, 212, .3) 0 7px, transparent 7px 16px); -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); }
 .trust-bar--slashes .trust-bar__inner { padding-left: clamp(4.5rem, 8vw, 7rem); padding-right: clamp(1rem, 3vw, 3rem); }
 
 /* =====================================================================
@@ -590,7 +585,7 @@ body:hover .football-cursor { opacity: .85; }
    oben entspricht genau dem Anstieg ueber die volle Breite (tan 1 Grad =
    1,75 %), damit das rechte Ende nichts ueberdeckt und selbst nicht von
    der Sektion darueber abgeschnitten wird. */
-.play-ticker { position: relative; z-index: 5; overflow: hidden; margin-top: calc(1.75vw + 6px); color: var(--white); background: linear-gradient(180deg, #13295a, var(--navy)); border-block: 2px solid var(--red); transform: skewY(-1deg); transform-origin: left; }
+.play-ticker { position: relative; z-index: 5; overflow: hidden; margin-top: calc(1.75vw + 6px); color: var(--white); background: linear-gradient(180deg, #2c3062, var(--navy)); border-block: 2px solid var(--red); transform: skewY(-1deg); transform-origin: left; }
 .play-ticker__track { display: flex; width: max-content; animation: ticker 38s linear infinite; }
 .play-ticker span { flex: none; display: inline-flex; align-items: center; padding: 1rem 1.6rem; font-size: clamp(1.1rem, 1.9vw, 1.6rem); line-height: 1.2; font-style: italic; font-weight: 900; font-stretch: 82%; letter-spacing: .04em; text-transform: uppercase; }
 .play-ticker .play-ticker__info { background: var(--ink-2); }
@@ -645,7 +640,7 @@ body:hover .football-cursor { opacity: .85; }
   display: grid; align-items: end; justify-items: end;
   width: 46px; height: 46px; padding: 0 .35rem .3rem 0;
   color: var(--white);
-  background: linear-gradient(135deg, #13295a, var(--navy));
+  background: linear-gradient(135deg, #2c3062, var(--navy));
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
   pointer-events: none; transition: width .22s ease, height .22s ease, background .22s ease;
 }
