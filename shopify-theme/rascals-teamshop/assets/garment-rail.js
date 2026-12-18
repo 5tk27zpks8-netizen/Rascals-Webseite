@@ -95,10 +95,13 @@
 
     function flight(from, to) {
       // Bild-Rechteck "from" auf "to" abbilden, Bezugspunkt oben Mitte.
+      // An der Stange ist das Teil seitlich gedreht und damit schmaler:
+      // deshalb ueber die Hoehe skalieren und die Drehung mitnehmen.
       const dx = (from.left + from.width / 2) - (to.left + to.width / 2);
       const dy = from.top - to.top;
-      const s = from.width / to.width;
-      return `translate(${dx}px, ${dy}px) scale(${s})`;
+      const s = from.height / to.height;
+      const turn = getComputedStyle(root).getPropertyValue('--turn').trim() || '0deg';
+      return `translate(${dx}px, ${dy}px) scale(${s}) perspective(${1100 / s}px) rotateY(${turn})`;
     }
 
     function findVariant(selected) {
@@ -185,6 +188,8 @@
       current = { index, product, opener, selected: [] };
       build(product);
       const from = sourceRect(opener);
+      // Das Original verschwindet sofort, sonst haengt das Teil kurz doppelt da.
+      opener.classList.add('is-away');
       img.style.removeProperty('--trim');
       const rackImg = opener.querySelector('.garment__body img');
       const rackTrim = rackImg?.style.getPropertyValue('--trim');
@@ -199,7 +204,7 @@
       if (img.decode) { try { await img.decode(); } catch (e) { /* Bild laedt weiter */ } }
       const to = img.getBoundingClientRect();
       if (!reduceMotion() && to.width) {
-        await figure.animate([{ transform: flight(from, to) }, { transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.catch(() => {});
+        await figure.animate([{ transform: flight(from, to) }, { transform: 'translate(0, 0) scale(1) perspective(1100px) rotateY(0deg)' }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)' }).finished.catch(() => {});
         figure.classList.add('is-swinging');
         tags.querySelectorAll('.hang-tag-wrap').forEach((wrap) => wrap.classList.add('is-swinging'));
       }
@@ -217,11 +222,16 @@
       const from = img.getBoundingClientRect();
       stage.classList.remove('is-open');
       if (!reduceMotion() && from.width) {
-        await figure.animate([{ transform: 'none' }, { transform: flight(to, from) }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.catch(() => {});
+        await figure.animate([{ transform: 'translate(0, 0) scale(1) perspective(1100px) rotateY(0deg)' }, { transform: flight(to, from) }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).finished.catch(() => {});
       }
       const before = stage.offsetHeight;
       detail.hidden = true;
       stage.classList.remove('is-closing');
+      // Erst jetzt, im selben Frame, wieder an die Stange: ohne Einblenden.
+      opener.style.transition = 'none';
+      opener.classList.remove('is-away');
+      void opener.offsetWidth;
+      opener.style.transition = '';
       resize(before);
       current = null;
       busy = false;

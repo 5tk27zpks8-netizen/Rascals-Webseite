@@ -69,6 +69,7 @@
 
 /* Offene Detailansicht: die Stange tritt zurueck */
 .garment-rail__stage.is-open .garment__hang { opacity: 0; pointer-events: none; filter: blur(6px); transform: perspective(1100px) rotateY(var(--turn)) scale(.94); }
+.garment-rail__stage .garment__hang.is-away { opacity: 0; transition: none; }
 .garment-rail__stage.is-open .garment-rail__bar { opacity: .35; transition: opacity .4s ease; }
 
 /* Detailansicht */
