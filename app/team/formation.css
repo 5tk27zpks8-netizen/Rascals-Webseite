@@ -8,12 +8,12 @@
    ============================================================ */
 
 .fm {
-  --fm-red: var(--rascals-red, #e7192d);
+  --fm-red: var(--rascals-red, #c91619);
   --fm-ink: #050d18;
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(231, 25, 45, 0.14), transparent 55%),
+    radial-gradient(ellipse at 20% 0%, rgba(201, 22, 25, 0.14), transparent 55%),
     linear-gradient(180deg, #071827 0%, #050d18 60%, #040b14 100%);
   color: #fff;
 }
@@ -114,7 +114,7 @@
   position: relative;
   width: 74px;
   height: 2px;
-  background: linear-gradient(90deg, var(--fm-red), rgba(231, 25, 45, 0));
+  background: linear-gradient(90deg, var(--fm-red), rgba(201, 22, 25, 0));
 }
 .fm-arrow::after {
   content: "";
@@ -122,7 +122,7 @@
   right: 0;
   top: -4px;
   border: 5px solid transparent;
-  border-left-color: rgba(231, 25, 45, 0.5);
+  border-left-color: rgba(201, 22, 25, 0.5);
 }
 
 /* ---------- The field ---------- */
@@ -232,7 +232,7 @@
 .fm-slot-filled:hover .fm-disc,
 .fm-slot-filled:focus-visible .fm-disc {
   transform: translateY(-3px);
-  box-shadow: 0 14px 32px rgba(231, 25, 45, 0.4);
+  box-shadow: 0 14px 32px rgba(201, 22, 25, 0.4);
 }
 
 .fm-slot-open .fm-disc {
@@ -273,7 +273,7 @@
   inset: 0;
   border: 2px solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
-  background: rgba(231, 25, 45, 0.16);
+  background: rgba(201, 22, 25, 0.16);
 }
 
 .fm-tag {
@@ -378,8 +378,8 @@
 }
 .fm-bench-card:hover,
 .fm-bench-card:focus-visible {
-  border-color: rgba(231, 25, 45, 0.55);
-  background: rgba(231, 25, 45, 0.08);
+  border-color: rgba(201, 22, 25, 0.55);
+  background: rgba(201, 22, 25, 0.08);
 }
 .fm-bench-disc {
   display: grid;

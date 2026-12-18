@@ -40,13 +40,13 @@
   background:var(--rascals-red)!important;
   border-color:var(--rascals-red)!important;
   color:#fff!important;
-  box-shadow:0 8px 22px rgba(231,25,45,.22);
+  box-shadow:0 8px 22px rgba(201,22,25,.22);
   transition:transform .18s ease,filter .18s ease,box-shadow .18s ease;
 }
 .sb-header .sb-nav-cta:hover{
   transform:translateY(-1px);
   filter:brightness(1.08);
-  box-shadow:0 10px 26px rgba(231,25,45,.30);
+  box-shadow:0 10px 26px rgba(201,22,25,.30);
 }
 
 /* Legacy fallback pages must visually use the same header system as the builder pages.
@@ -159,7 +159,7 @@
   border-radius:var(--site-radius,0)!important;
   background:var(--rascals-red)!important;
   color:#fff!important;
-  box-shadow:0 8px 22px rgba(231,25,45,.22)!important;
+  box-shadow:0 8px 22px rgba(201,22,25,.22)!important;
   transform:none!important;
 }
 .site-header .menu-button{

@@ -22,7 +22,7 @@
 .sponsor-lead-head small {
   display: block;
   margin-bottom: 8px;
-  color: var(--rascals-red, #e7192d);
+  color: var(--rascals-red, #c91619);
   font-family: var(--font-display, Impact, sans-serif);
   font-size: 0.68rem;
   font-weight: 950;
@@ -122,14 +122,14 @@
   align-items: center;
   min-height: var(--tap, 44px);
   overflow-wrap: anywhere;
-  border-bottom: 1px solid rgba(231, 25, 45, 0.55);
+  border-bottom: 1px solid rgba(201, 22, 25, 0.55);
   justify-self: start;
 }
 
 .sponsor-lead-body a:hover,
 .sponsor-lead-body a:focus-visible {
   color: #ffffff;
-  border-bottom-color: var(--rascals-red, #e7192d);
+  border-bottom-color: var(--rascals-red, #c91619);
 }
 
 .sponsor-lead-pending {

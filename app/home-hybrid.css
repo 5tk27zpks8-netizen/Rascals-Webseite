@@ -36,7 +36,7 @@
   padding: clamp(40px, 6vw, 96px) clamp(20px, 6vw, 96px) clamp(48px, 7vw, 110px);
   background:
     radial-gradient(120% 90% at 78% 8%, rgba(63, 120, 200, 0.22), transparent 60%),
-    radial-gradient(80% 60% at 8% 88%, rgba(231, 25, 45, 0.16), transparent 66%),
+    radial-gradient(80% 60% at 8% 88%, rgba(201, 22, 25, 0.16), transparent 66%),
     var(--hy-bg);
 }
 
@@ -110,7 +110,7 @@
 .hy-cta {
   background: var(--rascals-red);
   color: #fff;
-  box-shadow: 0 14px 38px rgba(231, 25, 45, 0.3);
+  box-shadow: 0 14px 38px rgba(201, 22, 25, 0.3);
 }
 
 .hy-cta:hover {
@@ -149,7 +149,7 @@
 
 .hy-plate-mid {
   inset: 4% 6% 4% -6%;
-  border-color: rgba(231, 25, 45, 0.34);
+  border-color: rgba(201, 22, 25, 0.34);
   transform: translateZ(-34px);
 }
 
@@ -314,7 +314,7 @@
   padding: clamp(48px, 7vw, 110px) clamp(24px, 5vw, 80px);
   border: 1px solid var(--hy-line);
   background:
-    radial-gradient(90% 120% at 88% 12%, rgba(231, 25, 45, 0.22), transparent 62%),
+    radial-gradient(90% 120% at 88% 12%, rgba(201, 22, 25, 0.22), transparent 62%),
     linear-gradient(180deg, var(--hy-panel), #0d1a2c);
 }
 

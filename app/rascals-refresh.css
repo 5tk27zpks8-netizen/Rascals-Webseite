@@ -428,3 +428,36 @@ button:focus-visible {
     font-size: 0.72rem;
   }
 }
+
+/* --- Farbregeln 60-30-10 und visuelle Hierarchie ------------------
+   Rascals-Farben aus dem Logo: Navy, Rot, Weiss. Rot ist der seltene
+   Blickfang (rund 10 %): Hauptbutton, Titelwort im Hero, aktive
+   Navigation. Grosse Flaechen und Nebenaktionen bleiben ruhig. */
+
+/* Kennzahlen-Band: Navy statt Rot, die Zahlen tragen den Blick. */
+.stat-bar {
+  background: var(--rascals-navy-brand);
+  border-top: 3px solid var(--rascals-red);
+}
+
+/* Kopfzeile: "Mitmachen" ist Nebenaktion neben dem Hero-Button,
+   daher nur mit roter Kontur; gefuellt erst beim Darueberfahren. */
+.site-header .main-nav .nav-cta,
+.sb-header .sb-nav-cta {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+.site-header .main-nav .nav-cta:hover,
+.site-header .main-nav .nav-cta:focus-visible,
+.sb-header .sb-nav-cta:hover,
+.sb-header .sb-nav-cta:focus-visible {
+  background: var(--rascals-red) !important;
+}
+
+/* Abschnittsueberschriften auf hellem Grund: das kursive Wort in
+   Rascals-Navy. Rot bleibt dem Hero-Titel vorbehalten. */
+main > .section:not(.sb-native-section) .section-heading h2 i,
+main > .team-units:not(.sb-native-section) .team-units-head h2 i,
+main > .manifesto h2 i {
+  color: var(--rascals-navy-brand);
+}

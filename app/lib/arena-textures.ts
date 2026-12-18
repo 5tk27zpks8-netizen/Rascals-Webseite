@@ -531,11 +531,11 @@ export function createAdBoardTexture(): HTMLCanvasElement | null {
   boards.forEach((board, i) => {
     const panelW = W * widths[i];
     const name = board.kind === "name";
-    context.fillStyle = name ? "#c4152a" : "#101b2c";
+    context.fillStyle = name ? "#c91619" : "#101b2c";
     context.fillRect(x + 3, 4, panelW - 6, H - 8);
 
     if (!name) {
-      context.fillStyle = "rgba(231,25,45,0.5)";
+      context.fillStyle = "rgba(201,22,25,0.5)";
       const step = 27;
       for (let c = 0; c * step + 32 < panelW - 6; c += 1) {
         context.beginPath();
@@ -593,7 +593,7 @@ export function createFlagTexture(): HTMLCanvasElement | null {
 
   context.fillStyle = "#0a1626";
   context.fillRect(0, 0, W, H);
-  context.fillStyle = "#e7192d";
+  context.fillStyle = "#c91619";
   context.fillRect(0, 0, W, H * 0.62);
 
   context.fillStyle = "#ffffff";

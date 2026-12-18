@@ -10,9 +10,14 @@
      The codebase previously carried three near-identical reds
      (#dc1726, #e7192d, #e72835) copied between stylesheets.
      Everything now resolves to this token. */
-  --rascals-red: #e7192d;
-  --rascals-red-deep: #b4101f;
-  --rascals-red-glow: rgb(231 25 45 / 0.28);
+  --rascals-red: #c91619;
+  --rascals-red-deep: #9e1012;
+  --rascals-red-glow: rgb(201 22 25 / 0.28);
+  /* Rascals-Farben aus dem Logo: Rot #c91619, Navy #21244a, Weiss.
+     60-30-10: 60 % dunkle Navy-Flaechen und heller Grund, 30 % Inhalt
+     (Weiss, Fotos, Navy-Schrift), 10 % Rot nur fuer Blickfaenge:
+     Hauptbutton, Titelwort im Hero, aktive Navigation, Live-Status. */
+  --rascals-navy-brand: #21244a;
 
   /* Navy field, from deepest to lifted surface */
   --rascals-navy-950: #030a13;

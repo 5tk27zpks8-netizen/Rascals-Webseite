@@ -190,7 +190,7 @@
   inset: 0 auto 0 0;
   width: var(--drive);
   background: var(--rascals-red);
-  box-shadow: 0 0 18px rgba(231, 25, 45, 0.75);
+  box-shadow: 0 0 18px rgba(201, 22, 25, 0.75);
 }
 
 /* The ball, riding the chain. */
@@ -294,7 +294,7 @@
 .drive-chain a.is-here::after {
   height: 30px;
   background: var(--rascals-red);
-  box-shadow: 0 0 14px rgba(231, 25, 45, 0.8);
+  box-shadow: 0 0 14px rgba(201, 22, 25, 0.8);
 }
 
 .drive-chain span {
@@ -1162,13 +1162,13 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-decoration: none;
-  box-shadow: 0 16px 46px rgba(231, 25, 45, 0.4);
+  box-shadow: 0 16px 46px rgba(201, 22, 25, 0.4);
   transition: transform 0.3s var(--drive-ease), box-shadow 0.3s var(--drive-ease);
 }
 
 .drive-cta:hover {
   transform: translateY(-2px);
-  box-shadow: 0 22px 56px rgba(231, 25, 45, 0.5);
+  box-shadow: 0 22px 56px rgba(201, 22, 25, 0.5);
 }
 
 .drive-cta:active {
@@ -1555,7 +1555,7 @@
   inset: 0;
   transform: scaleX(var(--load, 0.04));
   transform-origin: left center;
-  background: linear-gradient(90deg, var(--rascals-red, #e7192d), #ff5468);
+  background: linear-gradient(90deg, var(--rascals-red, #c91619), #ff5468);
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 

@@ -35,7 +35,7 @@
     /* The scoreboard's own line. It is the one piece of colour on the bar
        when nothing is selected, and it is what makes the strip read as part
        of this club rather than as chrome. */
-    box-shadow: inset 0 1px 0 var(--rascals-red, #e7192d),
+    box-shadow: inset 0 1px 0 var(--rascals-red, #c91619),
       0 -18px 40px rgba(0, 0, 0, 0.45);
   }
 
@@ -89,7 +89,7 @@
   }
 
   .mtb-tab.is-here .mtb-mark {
-    color: var(--rascals-red, #e7192d);
+    color: var(--rascals-red, #c91619);
   }
 
   /* The lit marker, drawn above the cell like the down indicator on a board.
@@ -101,8 +101,8 @@
     top: 0;
     width: 26px;
     height: 2px;
-    background: var(--rascals-red, #e7192d);
-    box-shadow: 0 0 10px rgba(231, 25, 45, 0.7);
+    background: var(--rascals-red, #c91619);
+    box-shadow: 0 0 10px rgba(201, 22, 25, 0.7);
   }
 
   .mtb-tab {
@@ -119,13 +119,13 @@
      wondering whether the tap registered. */
   .mtb-tab:active {
     color: #ffffff;
-    background: rgba(231, 25, 45, 0.16);
+    background: rgba(201, 22, 25, 0.16);
     transform: scale(0.94);
     transition: transform 0.06s ease, background 0.06s ease, color 0.06s ease;
   }
 
   .mtb-tab:active .mtb-mark {
-    color: var(--rascals-red, #e7192d);
+    color: var(--rascals-red, #c91619);
   }
 
   .mtb-tab:focus-visible {
@@ -192,7 +192,7 @@
     overscroll-behavior: contain;
     padding: 10px var(--gutter-r) calc(var(--s-4) + var(--safe-b)) var(--gutter-l);
     background: linear-gradient(180deg, #101c2d 0%, #070f1c 62%);
-    border-top: 2px solid var(--rascals-red, #e7192d);
+    border-top: 2px solid var(--rascals-red, #c91619);
     box-shadow: 0 -30px 70px rgba(0, 0, 0, 0.6);
     animation: mtb-rise 0.28s cubic-bezier(0.16, 0.84, 0.28, 1) both;
   }
@@ -250,8 +250,8 @@
   }
 
   .mtb-sheet-list a.is-here {
-    background: rgba(231, 25, 45, 0.14);
-    box-shadow: inset 2px 0 0 var(--rascals-red, #e7192d);
+    background: rgba(201, 22, 25, 0.14);
+    box-shadow: inset 2px 0 0 var(--rascals-red, #c91619);
   }
 
   .mtb-sheet-list b {
@@ -285,7 +285,7 @@
   }
 
   .mtb-sheet-cta {
-    background: var(--rascals-red, #e7192d);
+    background: var(--rascals-red, #c91619);
     color: #ffffff;
   }
 

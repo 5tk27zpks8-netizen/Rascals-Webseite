@@ -340,7 +340,7 @@
 /* The brand red is 4.12:1 on this band — under AA for text at this size. The
    hoarding red already in the palette is 5.40:1 and all but indistinguishable,
    so the eyebrow borrows it here rather than inventing a shade. */
-.fixtures-section .red-text { color: #c4152a; }
+.fixtures-section .red-text { color: var(--rascals-red); }
 
 /* The smallest labels are set for a desktop band. On a phone .52rem is eight
    pixels; these are the numbers the section exists to show. */
