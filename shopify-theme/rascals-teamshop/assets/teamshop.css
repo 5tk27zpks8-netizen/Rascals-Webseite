@@ -25,6 +25,19 @@
   --red-hi: #e0262b;
   --red-lo: #9e210f;
   --red-on-dark: #f2545b;
+  /* Farbpalette nach dem Goldenen Schnitt (HSV-Werte):
+     Akzent  = Markenrot, Farbton 359 Grad (--red, bleibt unveraendert)
+     Haupt   = Farbton 359 - 137,5 (goldener Winkel) = 221 Grad,
+               Saettigung 80 %, Helligkeit 70 %          -> --main
+     Dunkel  = Haupt mit Helligkeit 70 % x 0,382 = 27 %  -> --navy (Einstellung)
+     Hell    = Saettigung 80 % x 0,382 = 31 %,
+               Helligkeit 70 % + 30 % x 0,382 = 81 %     -> --light
+     Die dunklen Flaechen (--ink, --ink-2) liegen auf demselben Farbton 221.
+     60-30-10: 60 % dunkle Flaechen und heller Grund, 30 % Inhalt (Weiss,
+     Hell, Produktbilder), 10 % Rot nur fuer Blickfaenge: Hauptbutton,
+     aktive Navigation, Warenkorb-Zaehler, Sale. */
+  --main: #2451b2;
+  --light: #90a4d0;
   --muted: #8d97a6;
   --muted-on-light: #5f6774;
   /* Abstandsskala: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 px */
@@ -92,7 +105,8 @@ p { margin: 0 0 1em; }
   text-transform: uppercase;
   color: var(--muted);
 }
-.eyebrow--red { color: var(--red); }
+.eyebrow--red { color: var(--main); }
+.huddle-story .eyebrow--red, .cart-summary .eyebrow--red, .site-footer .eyebrow--red { color: var(--light); }
 
 .rte { line-height: 1.75; }
 .rte > :last-child { margin-bottom: 0; }
@@ -202,8 +216,9 @@ body:hover .football-cursor { opacity: .85; }
 /* =====================================================================
    SERVICEZEILE
    ===================================================================== */
-/* Laufband ganz oben: duenn, rot, wandert von rechts nach links. */
-.top-ticker { position: relative; z-index: 53; overflow: hidden; color: var(--white); background: linear-gradient(180deg, var(--red-hi), var(--red-lo)); border-bottom: 1px solid rgba(255, 255, 255, .22); }
+/* Laufband ganz oben: duenn, dunkel (Ton "Dunkel"), rote Kante als kleiner
+   Akzent. Wandert von rechts nach links. */
+.top-ticker { position: relative; z-index: 53; overflow: hidden; color: var(--white); background: linear-gradient(180deg, var(--navy), var(--ink-2)); border-bottom: 2px solid var(--red); }
 .top-ticker__track { display: flex; width: max-content; animation: ticker var(--top-ticker-speed, 35s) linear infinite; }
 .top-ticker__half { display: flex; flex: none; }
 .top-ticker span { flex: none; padding: .42rem 2.6rem; font-size: .74rem; font-weight: 700; font-stretch: 75%; letter-spacing: .2em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
@@ -482,8 +497,6 @@ body:hover .football-cursor { opacity: .85; }
   transform: skewX(var(--skew));
   transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
 }
-.cat-tile:first-child .cat-tile__skew { border-color: rgba(200, 22, 26, .9); border-left-width: 2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), -8px 0 22px -6px rgba(200, 22, 26, .85), 0 14px 26px rgba(0, 0, 0, .45); }
-.cat-tile:last-child .cat-tile__skew { border-color: rgba(200, 22, 26, .9); border-right-width: 2px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 8px 0 22px -6px rgba(200, 22, 26, .85), 0 14px 26px rgba(0, 0, 0, .45); }
 .cat-tile__skew::after { position: absolute; right: 18%; bottom: 0; left: 18%; height: 2px; content: ""; background: radial-gradient(closest-side, rgba(224, 38, 43, .95), rgba(224, 38, 43, 0)); opacity: 0; transition: opacity .25s ease; }
 .cat-tile:hover .cat-tile__skew, .cat-tile:focus-visible .cat-tile__skew { border-color: var(--red); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px var(--red), 0 0 26px rgba(200, 22, 26, .45), 0 14px 26px rgba(0, 0, 0, .45); transform: skewX(var(--skew)) translateY(-4px); }
 .cat-tile:hover .cat-tile__skew::after { opacity: 1; }
@@ -527,7 +540,7 @@ body:hover .football-cursor { opacity: .85; }
 }
 .trust-bar--lines::before { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
 .trust-bar--lines::after { right: 0; clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%); }
-.trust-bar__edge { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(54px, 6vw, 96px); background: repeating-linear-gradient(112deg, var(--red) 0 7px, transparent 7px 16px); -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); }
+.trust-bar__edge { position: absolute; top: 0; bottom: 0; left: 0; width: clamp(54px, 6vw, 96px); background: repeating-linear-gradient(112deg, rgba(144, 164, 208, .38) 0 7px, transparent 7px 16px); -webkit-mask-image: linear-gradient(90deg, #000 55%, transparent); mask-image: linear-gradient(90deg, #000 55%, transparent); }
 .trust-bar--slashes .trust-bar__inner { padding-left: clamp(4.5rem, 8vw, 7rem); padding-right: clamp(1rem, 3vw, 3rem); }
 
 /* =====================================================================
@@ -577,11 +590,11 @@ body:hover .football-cursor { opacity: .85; }
    oben entspricht genau dem Anstieg ueber die volle Breite (tan 1 Grad =
    1,75 %), damit das rechte Ende nichts ueberdeckt und selbst nicht von
    der Sektion darueber abgeschnitten wird. */
-.play-ticker { position: relative; z-index: 5; overflow: hidden; margin-top: calc(1.75vw + 6px); color: var(--white); background: linear-gradient(180deg, var(--red-hi), var(--red-lo)); transform: skewY(-1deg); transform-origin: left; }
+.play-ticker { position: relative; z-index: 5; overflow: hidden; margin-top: calc(1.75vw + 6px); color: var(--white); background: linear-gradient(180deg, #13295a, var(--navy)); border-block: 2px solid var(--red); transform: skewY(-1deg); transform-origin: left; }
 .play-ticker__track { display: flex; width: max-content; animation: ticker 38s linear infinite; }
 .play-ticker span { flex: none; display: inline-flex; align-items: center; padding: 1rem 1.6rem; font-size: clamp(1.1rem, 1.9vw, 1.6rem); line-height: 1.2; font-style: italic; font-weight: 900; font-stretch: 82%; letter-spacing: .04em; text-transform: uppercase; }
 .play-ticker .play-ticker__info { background: var(--ink-2); }
-.tick-mark { display: inline-block; width: .42em; height: .42em; margin-left: 1.4rem; background: currentColor; transform: rotate(45deg); }
+.tick-mark { display: inline-block; width: .42em; height: .42em; margin-left: 1.4rem; background: var(--red); transform: rotate(45deg); }
 .play-ticker__info .tick-mark { background: var(--red); }
 .play-ticker:hover .play-ticker__track { animation-play-state: paused; }
 /* Folgt das Laufband direkt auf das Promo-Banner, liegt es ueber dessen
@@ -632,12 +645,12 @@ body:hover .football-cursor { opacity: .85; }
   display: grid; align-items: end; justify-items: end;
   width: 46px; height: 46px; padding: 0 .35rem .3rem 0;
   color: var(--white);
-  background: linear-gradient(135deg, var(--red-hi), var(--red-lo));
+  background: linear-gradient(135deg, #13295a, var(--navy));
   clip-path: polygon(100% 0, 100% 100%, 0 100%);
-  pointer-events: none; transition: width .22s ease, height .22s ease;
+  pointer-events: none; transition: width .22s ease, height .22s ease, background .22s ease;
 }
 .product-card__go .line-icon { width: 15px; height: 15px; stroke-width: 2.2; }
-.product-card:hover .product-card__go { width: 58px; height: 58px; }
+.product-card:hover .product-card__go { width: 58px; height: 58px; background: linear-gradient(135deg, var(--red-hi), var(--red-lo)); }
 
 .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem; }
 .price strong { color: var(--ink-2); font-size: 1rem; font-weight: 800; font-stretch: 85%; white-space: nowrap; }
@@ -675,7 +688,7 @@ body:hover .football-cursor { opacity: .85; }
    PRODUKT-HIGHLIGHT
    ===================================================================== */
 .featured-product { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(2.5rem, 7vw, 7rem); }
-.featured-product__media { position: relative; overflow: hidden; background: var(--ink-2); box-shadow: 18px 18px 0 var(--red); transform: skewX(-4deg); }
+.featured-product__media { position: relative; overflow: hidden; background: var(--ink-2); box-shadow: 18px 18px 0 var(--navy); transform: skewX(-4deg); }
 .featured-product__media img { width: 100%; height: 100%; min-height: 520px; object-fit: cover; object-position: center 30%; transform: skewX(4deg) scale(1.08); }
 .featured-product__content h2 { margin-bottom: 1.2rem; }
 .featured-product__content .price { margin-bottom: 1.4rem; }
@@ -704,7 +717,7 @@ body:hover .football-cursor { opacity: .85; }
 .site-footer__grid { position: relative; display: grid; grid-template-columns: 1.4fr .7fr .7fr 1.2fr; gap: 2.5rem; }
 .footer-brand img { width: min(220px, 70%); max-height: 120px; margin-bottom: 1.2rem; object-fit: contain; object-position: left center; }
 .footer-brand p { max-width: 34ch; color: #aab4c1; font-size: .9rem; }
-.footer-label { margin: 0 0 .9rem; color: var(--red-on-dark); font-size: .9rem; font-weight: 700; font-stretch: 72%; letter-spacing: .12em; text-transform: uppercase; }
+.footer-label { margin: 0 0 .9rem; color: var(--light); font-size: .9rem; font-weight: 700; font-stretch: 72%; letter-spacing: .12em; text-transform: uppercase; }
 .site-footer__grid > div > a { display: flex; align-items: center; gap: .4rem; margin-bottom: .6rem; color: #c3cbd6; font-size: .92rem; transition: color .2s; }
 .site-footer__grid > div > a:hover { color: var(--white); }
 .site-footer__grid .arrow .line-icon { width: 14px; height: 14px; }
@@ -715,7 +728,7 @@ body:hover .football-cursor { opacity: .85; }
 .newsletter-form button .line-icon { width: 20px; height: 20px; }
 .newsletter-form p { flex-basis: 100%; margin-top: .6rem; color: #9fe0b0; font-size: .85rem; }
 .footer-bottom { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .8rem 1.5rem; margin-top: 3.5rem; padding-top: 1.3rem; color: rgba(255, 255, 255, .5); border-top: 1px solid var(--line-dark); font-size: .74rem; font-weight: 600; font-stretch: 78%; letter-spacing: .1em; text-transform: uppercase; }
-.footer-bottom span { color: var(--red-on-dark); }
+.footer-bottom span { color: var(--light); }
 .footer-bottom a { color: inherit; }
 
 /* =====================================================================
@@ -1094,7 +1107,7 @@ body:hover .football-cursor { opacity: .85; }
 
   .huddle-story__media { min-height: 420px; }
   .huddle-story__content { padding: 2.6rem var(--gutter) 3rem; }
-  .featured-product__media { transform: none; box-shadow: 10px 10px 0 var(--red); }
+  .featured-product__media { transform: none; box-shadow: 10px 10px 0 var(--navy); }
   .featured-product__media img { transform: none; min-height: 360px; }
 
   .cart-item { grid-template-columns: 84px minmax(0, 1fr); gap: .8rem; }

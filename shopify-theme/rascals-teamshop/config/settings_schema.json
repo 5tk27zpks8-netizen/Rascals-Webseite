@@ -39,19 +39,19 @@
         "type": "color",
         "id": "color_ink",
         "label": "Dunkel (Servicezeile, Footer)",
-        "default": "#050b14"
+        "default": "#050a14"
       },
       {
         "type": "color",
         "id": "color_ink_soft",
         "label": "Dunkel, Flächen (Header, Kacheln)",
-        "default": "#0a1322"
+        "default": "#0a1222"
       },
       {
         "type": "color",
         "id": "color_navy",
-        "label": "Navy (Schrift auf hellem Grund, Hero)",
-        "default": "#21254b"
+        "label": "Dunkel (Goldener Schnitt: Hauptfarbton 221°, Helligkeit 27 %)",
+        "default": "#0e1f44"
       },
       {
         "type": "color",
