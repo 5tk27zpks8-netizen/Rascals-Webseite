@@ -1,0 +1,1749 @@
+[
+ {
+  "id": "balaclava",
+  "slide": 1,
+  "name": "Elastic Balaclava",
+  "articleNo": "KX062",
+  "group": "kopf",
+  "description": "Elastische Sturmhaube in Navy mit weißem RASCALS-Schriftzug vor dem Mund.",
+  "price": null,
+  "sizes": null,
+  "base": "balaclava",
+  "fabric": "jersey",
+  "colorHex": "#0f1825",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "mund",
+    "widthCm": 14,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "morf-microfleece",
+  "slide": 2,
+  "name": "Morf® Microfleece",
+  "articleNo": "CB930",
+  "group": "kopf",
+  "description": "Schlauchschal aus Microfleece in Navy mit großem weißem RASCALS-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "fleece-schlauchschal",
+  "fabric": "fleece",
+  "colorHex": "#0e131f",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 20,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "morf",
+  "slide": 3,
+  "name": "Morf",
+  "articleNo": "CB915R",
+  "group": "kopf",
+  "description": "Multifunktionstuch in Navy mit weißem RASCALS-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "morf",
+  "fabric": "jersey",
+  "colorHex": "#04182f",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 18,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "stirnband",
+  "slide": 4,
+  "name": "Terry Headband",
+  "articleNo": "MB042",
+  "group": "kopf",
+  "description": "Frottee-Stirnband in Schwarz mit weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "stirnband",
+  "fabric": "frottee",
+  "colorHex": "#171717",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 5,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "safari-hut",
+  "slide": 5,
+  "name": "Safari Bucket Hat",
+  "articleNo": "NE93062",
+  "group": "kopf",
+  "description": "Safari-Hut in Schwarz mit Kinnkordel, seitlich hochklappbarer Krempe und weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "safari-hut",
+  "fabric": "twill",
+  "colorHex": "#171717",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 6,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "side",
+   "back"
+  ],
+  "reconstructed": [],
+  "variantGroup": null
+ },
+ {
+  "id": "hoodie-navy-vertikal",
+  "slide": 6,
+  "name": "Hoodie",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Hoodie in Navy mit kleinem RASCALS-Schriftzug auf der Brust und vertikalem RASCALS-Rückenprint.",
+  "price": null,
+  "sizes": null,
+  "base": "hoodie",
+  "fabric": "sweat",
+  "colorHex": "#131928",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 9,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "ruecken-vertikal",
+    "widthCm": 44,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-hellenstein-rot",
+    "zone": "ruecken-vertikal-neben",
+    "widthCm": 22,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "hoodie-navy"
+ },
+ {
+  "id": "hoodie-navy-college",
+  "slide": 7,
+  "name": "Hoodie",
+  "articleNo": "021042",
+  "group": "hoodie",
+  "description": "Hoodie in Navy mit großem rot-weißem RASCALS-Schriftzug vorn und farbigem Helmlogo auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "hoodie",
+  "fabric": "sweat",
+  "colorHex": "#101524",
+  "prints": [
+   {
+    "motif": "text-rascals-college-rot",
+    "zone": "brust-mitte",
+    "widthCm": 26,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "ruecken-oben",
+    "widthCm": 12,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "hoodie-navy"
+ },
+ {
+  "id": "sweater-navy",
+  "slide": 8,
+  "name": "Sweater",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Sweater in Navy mit kleinem RASCALS-Schriftzug auf der Brust und vertikalem RASCALS-Rückenprint.",
+  "price": null,
+  "sizes": null,
+  "base": "sweater",
+  "fabric": "sweat",
+  "colorHex": "#151b2b",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 9,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "ruecken-vertikal",
+    "widthCm": 44,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-hellenstein-rot",
+    "zone": "ruecken-vertikal-neben",
+    "widthCm": 22,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "sweater"
+ },
+ {
+  "id": "sweater-grau",
+  "slide": 9,
+  "name": "Sweater",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Sweater in Grau meliert mit Hellenstein-Rascals-Schriftzug und farbigem Helmlogo auf der Brust, Rücken ohne Druck.",
+  "price": null,
+  "sizes": null,
+  "base": "sweater",
+  "fabric": "sweat",
+  "colorHex": "#a3a4a9",
+  "prints": [
+   {
+    "motif": "text-hellenstein-rascals-bogen",
+    "zone": "brust-mitte",
+    "widthCm": 24,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "brust-mitte-unten",
+    "widthCm": 12,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "sweater"
+ },
+ {
+  "id": "half-zip",
+  "slide": 10,
+  "name": "Zip-Pullover",
+  "articleNo": "F383",
+  "group": "hoodie",
+  "description": "Pullover mit kurzem Reißverschluss in Navy, farbiges Helmlogo links auf der Brust und kleiner RASCALS-Schriftzug im Nacken.",
+  "price": null,
+  "sizes": null,
+  "base": "half-zip",
+  "fabric": "sweat",
+  "colorHex": "#111726",
+  "prints": [
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "brust-links",
+    "widthCm": 9,
+    "technique": "stick"
+   },
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "nacken",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "washed-tshirt",
+  "slide": 12,
+  "name": "Washed T-Shirt",
+  "articleNo": "BY070",
+  "group": "shirt",
+  "description": "Gewaschenes T-Shirt in Navy mit großem RASCALS-2023-Helm-Motiv.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt-oversize",
+  "fabric": "washed-navy",
+  "colorHex": "#0a101e",
+  "prints": [
+   {
+    "motif": "rascals-2023-helm",
+    "zone": "brust-mitte",
+    "widthCm": 26,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "tshirt-schwarz",
+  "slide": 14,
+  "name": "T-Shirt",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "T-Shirt in Schwarz mit kleinem Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt",
+  "fabric": "jersey",
+  "colorHex": "#131313",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "tshirt-basic"
+ },
+ {
+  "id": "oversize-tonintong",
+  "slide": 15,
+  "name": "Oversize T-Shirt",
+  "articleNo": "JT009",
+  "group": "shirt",
+  "description": "Oversize T-Shirt in Schwarz mit großem RASCALS-Schriftzug Ton in Ton und rotem HELLENSTEIN darunter.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt-oversize",
+  "fabric": "jersey",
+  "colorHex": "#111111",
+  "prints": [
+   {
+    "motif": "text-rascals-tonintong",
+    "zone": "brust-mitte",
+    "widthCm": 40,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-hellenstein-rot",
+    "zone": "brust-mitte-unten",
+    "widthCm": 14,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "oversize-washed",
+  "slide": 16,
+  "name": "Oversize T-Shirt",
+  "articleNo": "AM019",
+  "group": "shirt",
+  "description": "Gewaschenes Oversize T-Shirt in Schwarz mit kleinem weißem RASCALS-Schriftzug vorn und RASCALS mit farbigem Helmlogo auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt-oversize",
+  "fabric": "washed-schwarz",
+  "colorHex": "#19191d",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 8,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-rascals-college-weiss",
+    "zone": "ruecken-oben",
+    "widthCm": 26,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "ruecken-mitte",
+    "widthCm": 24,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "cropped-shirt",
+  "slide": 17,
+  "name": "Cropped Shirt",
+  "articleNo": "BY436",
+  "group": "shirt",
+  "description": "Ärmelloses, gewaschenes Cropped Shirt in Schwarz, kleines Helmlogo vorn, cremefarbener Hellenstein-Rascals-Schriftzug auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "cropped-shirt",
+  "fabric": "washed-schwarz",
+  "colorHex": "#292828",
+  "prints": [
+   {
+    "motif": "helm-logo-navy-sand",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-hellenstein-creme",
+    "zone": "ruecken-oben",
+    "widthCm": 24,
+    "technique": "druck"
+   },
+   {
+    "motif": "rascals-script-creme",
+    "zone": "ruecken-mitte",
+    "widthCm": 28,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "polo-hrm",
+  "slide": 18,
+  "name": "Polo-Shirt",
+  "articleNo": "HRM501",
+  "group": "shirt",
+  "description": "Polo-Shirt in Navy mit farbigem Helmlogo und RASCALS-Schriftzug links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "polo",
+  "fabric": "jersey",
+  "colorHex": "#15182b",
+  "prints": [
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "polo-prestige",
+  "slide": 19,
+  "name": "Men's Prestige Polo",
+  "articleNo": "Daiber L02949",
+  "group": "shirt",
+  "description": "Polo-Shirt in Navy mit rot-weißen Kontraststreifen an Kragen und Ärmeln, Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "polo",
+  "fabric": "jersey",
+  "colorHex": "#1e2133",
+  "prints": [
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "brust-links",
+    "widthCm": 7,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null,
+  "trims": [
+   "kontraststreifen-rot-weiss"
+  ]
+ },
+ {
+  "id": "polo-aq",
+  "slide": 20,
+  "name": "Polo-Shirt",
+  "articleNo": "Daiber AQ012",
+  "group": "shirt",
+  "description": "Polo-Shirt in Navy mit roter Knopfleiste innen und Hellenstein-Rascals-Logo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "polo",
+  "fabric": "jersey",
+  "colorHex": "#1c1d36",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-links",
+    "widthCm": 7,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null,
+  "trims": [
+   "knopfleiste-rot"
+  ]
+ },
+ {
+  "id": "sportshirt",
+  "slide": 21,
+  "name": "Sportshirt",
+  "articleNo": null,
+  "group": "training",
+  "description": "Enges Sportshirt in Weiß mit kleinem Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "sportshirt-eng",
+  "fabric": "jersey",
+  "colorHex": "#ebeaea",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 7,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "sportshirt-langarm",
+  "slide": 22,
+  "name": "Langarm-Sportshirt",
+  "articleNo": null,
+  "group": "training",
+  "description": "Enges Langarm-Sportshirt in Weiß mit kleinem Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "sportshirt-langarm-eng",
+  "fabric": "jersey",
+  "colorHex": "#ebe9ea",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 7,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "ballertubes",
+  "slide": 23,
+  "name": "Ballertubes",
+  "articleNo": "20.P032",
+  "group": "training",
+  "description": "Wadentubes in Weiß mit vertikalem RASCALS- und HELLENSTEIN-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "wadentubes",
+  "fabric": "strick",
+  "colorHex": "#e8e7ec",
+  "prints": [
+   {
+    "motif": "text-rascals-schwarz",
+    "zone": "schaft-vertikal",
+    "widthCm": 12,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "arm-sleeve",
+  "slide": 24,
+  "name": "Arm Sleeve",
+  "articleNo": "20.P032",
+  "group": "training",
+  "description": "Arm Sleeve in Weiß mit schwarzem Abschluss und vertikalem RASCALS-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "arm-sleeve",
+  "fabric": "strick",
+  "colorHex": "#e9e9eb",
+  "prints": [
+   {
+    "motif": "text-rascals-schwarz",
+    "zone": "schaft-vertikal",
+    "widthCm": 12,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null,
+  "trims": [
+   "abschluss-schwarz"
+  ]
+ },
+ {
+  "id": "muskelshirt",
+  "slide": 25,
+  "name": "Muskelshirt",
+  "articleNo": null,
+  "group": "training",
+  "description": "Ärmelloses Muskelshirt in Weiß mit Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "muskelshirt",
+  "fabric": "jersey",
+  "colorHex": "#ebebeb",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "socken",
+  "slide": 26,
+  "name": "Socken",
+  "articleNo": null,
+  "group": "training",
+  "description": "Sportsocken in Weiß mit vertikalem RASCALS-Schriftzug am Schaft.",
+  "price": null,
+  "sizes": null,
+  "base": "socken",
+  "fabric": "strick",
+  "colorHex": "#e9e9eb",
+  "prints": [
+   {
+    "motif": "text-rascals-schwarz",
+    "zone": "schaft-vertikal",
+    "widthCm": 10,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "side"
+  ],
+  "reconstructed": [
+   "front",
+   "back"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "windbreaker",
+  "slide": 27,
+  "name": "Windbreaker",
+  "articleNo": "56.0096",
+  "group": "jacke-hose",
+  "description": "Windbreaker in Schwarz mit Halbreißverschluss und Kängurutasche, weißer RASCALS-Schriftzug vorn, RASCALS mit farbigem Helmlogo hinten.",
+  "price": null,
+  "sizes": null,
+  "base": "windbreaker",
+  "fabric": "nylon",
+  "colorHex": "#25232b",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 12,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-rascals-college-rot",
+    "zone": "ruecken-oben",
+    "widthCm": 26,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "ruecken-mitte",
+    "widthCm": 20,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "regenjacke-kragen",
+  "slide": 28,
+  "name": "Regenjacke",
+  "articleNo": "RY5079",
+  "group": "jacke-hose",
+  "description": "Regenjacke in Schwarz mit Stehkragen und weißem Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "regenjacke-kragen",
+  "fabric": "nylon",
+  "colorHex": "#1a1a1a",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 9,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "regenjacke-coach",
+  "slide": 29,
+  "name": "Regenjacke",
+  "articleNo": null,
+  "group": "jacke-hose",
+  "description": "Regenjacke in Schwarz mit Kapuze, weißem Helmlogo links und „coach“ rechts auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "regenjacke-kapuze",
+  "fabric": "nylon",
+  "colorHex": "#161616",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 9,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-coach-weiss",
+    "zone": "brust-rechts",
+    "widthCm": 7,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "winterjacke",
+  "slide": 30,
+  "name": "Winterjacke",
+  "articleNo": "JN1370",
+  "group": "jacke-hose",
+  "description": "Gesteppte Winterjacke in Schwarz mit Kapuze, RASCALS-Schriftzug rechts und Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "winterjacke",
+  "fabric": "steppstoff",
+  "colorHex": "#232323",
+  "prints": [
+   {
+    "motif": "text-rascals-weiss",
+    "zone": "brust-rechts",
+    "widthCm": 9,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "bomberjacke",
+  "slide": 31,
+  "name": "Bomberjacke",
+  "articleNo": "BYB3149",
+  "group": "jacke-hose",
+  "description": "Bomberjacke in Schwarz mit kleinem Logo vorn und RASCALS mit Helm-Motiv Ton in Ton auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "bomberjacke",
+  "fabric": "nylon",
+  "colorHex": "#0b0c0b",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 7,
+    "technique": "stick"
+   },
+   {
+    "motif": "text-rascals-tonintong",
+    "zone": "ruecken-oben",
+    "widthCm": 30,
+    "technique": "stick"
+   },
+   {
+    "motif": "helm-logo-tonintong",
+    "zone": "ruecken-mitte",
+    "widthCm": 22,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "patch",
+  "slide": 32,
+  "name": "Patch",
+  "articleNo": null,
+  "group": "accessoire",
+  "description": "Gestickter Patch mit farbigem Helm- und Wortlogo.",
+  "price": null,
+  "sizes": null,
+  "base": "patch",
+  "fabric": "twill",
+  "colorHex": "#29364e",
+  "prints": [
+   {
+    "motif": "rascals-wappen",
+    "zone": "flaeche",
+    "widthCm": 10,
+    "technique": "patch"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "handschuh",
+  "slide": 34,
+  "name": "JAKO-Feldspielerhandschuhe",
+  "articleNo": null,
+  "group": "accessoire",
+  "description": "Feldspielerhandschuhe in Schwarz mit weißem Hellenstein-Rascals-Logo auf dem Handrücken.",
+  "price": null,
+  "sizes": null,
+  "base": "handschuh",
+  "fabric": "strick",
+  "colorHex": "#232323",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "handruecken",
+    "widthCm": 6,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "kosmetikbeutel",
+  "slide": 35,
+  "name": "Kosmetikbeutel",
+  "articleNo": null,
+  "group": "accessoire",
+  "description": "Kosmetikbeutel in Braun mit weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "kosmetikbeutel",
+  "fabric": "leder",
+  "colorHex": "#563126",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "bucket-hat",
+  "slide": 36,
+  "name": "Bucket Hat",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Bucket Hat in Navy mit weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "bucket-hat",
+  "fabric": "twill",
+  "colorHex": "#18233c",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "front-mitte",
+    "widthCm": 8,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "cap-flach-helm",
+  "slide": 37,
+  "name": "Cap mit flacherem Schirm",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Cap mit flachem Schirm in Navy mit farbigem Helmlogo.",
+  "price": null,
+  "sizes": null,
+  "base": "cap-flach",
+  "fabric": "twill",
+  "colorHex": "#141b29",
+  "prints": [
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "front-mitte",
+    "widthCm": 11,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "cap-flach"
+ },
+ {
+  "id": "cap-flach-schriftzug",
+  "slide": 38,
+  "name": "Cap mit flacherem Schirm",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Cap mit flachem Schirm in Navy mit rotem Hellenstein-Rascals-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "cap-flach",
+  "fabric": "twill",
+  "colorHex": "#151b29",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-rot",
+    "zone": "front-mitte",
+    "widthCm": 11,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "cap-flach"
+ },
+ {
+  "id": "cap-gebogen-helm",
+  "slide": 39,
+  "name": "Cap mit gebogenem Schirm",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Cap mit gebogenem Schirm in Navy mit farbigem Helmlogo.",
+  "price": null,
+  "sizes": null,
+  "base": "cap-gebogen",
+  "fabric": "twill",
+  "colorHex": "#252b38",
+  "prints": [
+   {
+    "motif": "helm-logo-farbig",
+    "zone": "front-mitte",
+    "widthCm": 10,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "cap-gebogen"
+ },
+ {
+  "id": "cap-gebogen-schriftzug",
+  "slide": 40,
+  "name": "Cap mit gebogenem Schirm",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Cap mit gebogenem Schirm in Navy mit rotem Hellenstein-Rascals-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "cap-gebogen",
+  "fabric": "twill",
+  "colorHex": "#252b38",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-rot",
+    "zone": "front-mitte",
+    "widthCm": 10,
+    "technique": "stick"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "cap-gebogen"
+ },
+ {
+  "id": "beanie-schwarz",
+  "slide": 41,
+  "name": "Beanie",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Rippstrick-Beanie in Schwarz mit Umschlag und Patch mit rotem Hellenstein-Rascals-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "beanie",
+  "fabric": "strick",
+  "colorHex": "#0a0909",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-rot",
+    "zone": "umschlag-mitte",
+    "widthCm": 8,
+    "technique": "patch"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "beanie"
+ },
+ {
+  "id": "beanie-navy",
+  "slide": 42,
+  "name": "Beanie",
+  "articleNo": null,
+  "group": "kopf",
+  "description": "Rippstrick-Beanie in Navy mit Umschlag und schwarzem Patch mit weißem Rascals-Schriftzug.",
+  "price": null,
+  "sizes": null,
+  "base": "beanie",
+  "fabric": "strick",
+  "colorHex": "#040716",
+  "prints": [
+   {
+    "motif": "rascals-script-weiss",
+    "zone": "umschlag-mitte",
+    "widthCm": 8,
+    "technique": "patch"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "beanie"
+ },
+ {
+  "id": "zip-hoodie",
+  "slide": 43,
+  "name": "Zip-Hoodie",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Zip-Hoodie in Navy mit großem weißem Hellenstein-Rascals-Logo, geteilt vom Reißverschluss.",
+  "price": null,
+  "sizes": null,
+  "base": "zip-hoodie",
+  "fabric": "sweat",
+  "colorHex": "#252748",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 22,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "hoodie-navy-logo",
+  "slide": 44,
+  "name": "Hoodie",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Hoodie in Navy mit großem weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "hoodie",
+  "fabric": "sweat",
+  "colorHex": "#2b2c49",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 22,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "hoodie-navy"
+ },
+ {
+  "id": "langarm-navy",
+  "slide": 45,
+  "name": "B&C Langarmshirt",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "Langarmshirt in Navy mit großem weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "langarm",
+  "fabric": "jersey",
+  "colorHex": "#191f2d",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 20,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "sweater-oversize",
+  "slide": 46,
+  "name": "Sweater Oversize",
+  "articleNo": "BY409",
+  "group": "hoodie",
+  "description": "Oversize Sweater in Navy mit sandfarbenem Helmlogo vorn und sandfarbenem RASCALS-Schriftzug auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "sweater-oversize",
+  "fabric": "sweat",
+  "colorHex": "#1b2337",
+  "prints": [
+   {
+    "motif": "helm-logo-navy-sand",
+    "zone": "brust-links",
+    "widthCm": 9,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-rascals-sand",
+    "zone": "ruecken-oben",
+    "widthCm": 26,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "langarm-weiss",
+  "slide": 52,
+  "name": "B&C Langarmshirt",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "Langarmshirt in Weiß mit navyfarbenem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "langarm",
+  "fabric": "jersey",
+  "colorHex": "#e5e5e5",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-navy",
+    "zone": "brust-mitte",
+    "widthCm": 20,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "langarm-bc"
+ },
+ {
+  "id": "tshirt-weiss",
+  "slide": 53,
+  "name": "T-Shirt",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "T-Shirt in Weiß mit kleinem Helmlogo links auf der Brust.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt",
+  "fabric": "jersey",
+  "colorHex": "#ececec",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "tshirt-basic"
+ },
+ {
+  "id": "langarm-dunkelgrau",
+  "slide": 54,
+  "name": "B&C Langarmshirt",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "Langarmshirt in Dunkelgrau mit weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "langarm",
+  "fabric": "jersey",
+  "colorHex": "#333946",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 20,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "langarm-bc"
+ },
+ {
+  "id": "langarm-tailliert-weiss",
+  "slide": 55,
+  "name": "Langarmshirt tailliert",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "Tailliertes Langarmshirt in Weiß mit navyfarbenem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "langarm-tailliert",
+  "fabric": "jersey",
+  "colorHex": "#e3e3e1",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-navy",
+    "zone": "brust-mitte",
+    "widthCm": 18,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "langarm-tailliert"
+ },
+ {
+  "id": "langarm-tailliert-dunkel",
+  "slide": 56,
+  "name": "Langarmshirt tailliert",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "Tailliertes Langarmshirt in dunklem Navy mit weißem Hellenstein-Rascals-Logo.",
+  "price": null,
+  "sizes": null,
+  "base": "langarm-tailliert",
+  "fabric": "jersey",
+  "colorHex": "#24252e",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "brust-mitte",
+    "widthCm": 18,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "langarm-tailliert"
+ },
+ {
+  "id": "shorts-87",
+  "slide": 57,
+  "name": "Shorts 87",
+  "articleNo": null,
+  "group": "training",
+  "description": "Mesh-Shorts in Schwarz mit weißem Hellenstein-Rascals-Logo und weißer 87.",
+  "price": null,
+  "sizes": null,
+  "base": "shorts",
+  "fabric": "jersey",
+  "colorHex": "#222226",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "bein-rechts",
+    "widthCm": 10,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-87-weiss",
+    "zone": "bein-links",
+    "widthCm": 10,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "jogginghose-weiss",
+  "slide": 58,
+  "name": "Jogginghose 87",
+  "articleNo": null,
+  "group": "jacke-hose",
+  "description": "Jogginghose in Schwarz mit weißem Hellenstein-Rascals-Logo und weißer 87.",
+  "price": null,
+  "sizes": null,
+  "base": "jogginghose",
+  "fabric": "sweat",
+  "colorHex": "#1f1f1f",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "bein-rechts",
+    "widthCm": 10,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-87-weiss",
+    "zone": "bein-links",
+    "widthCm": 10,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "jogginghose"
+ },
+ {
+  "id": "jogginghose-rot",
+  "slide": 59,
+  "name": "Jogginghose 87",
+  "articleNo": null,
+  "group": "jacke-hose",
+  "description": "Jogginghose in Schwarz mit rotem Hellenstein-Rascals-Schriftzug und roter 87.",
+  "price": null,
+  "sizes": null,
+  "base": "jogginghose",
+  "fabric": "sweat",
+  "colorHex": "#201f1f",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-rot",
+    "zone": "bein-rechts",
+    "widthCm": 12,
+    "technique": "druck"
+   },
+   {
+    "motif": "text-87-rot",
+    "zone": "bein-links",
+    "widthCm": 10,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": "jogginghose"
+ },
+ {
+  "id": "badeschlappen",
+  "slide": 60,
+  "name": "Badeschlappen",
+  "articleNo": null,
+  "group": "accessoire",
+  "description": "Badeschlappen in Navy mit weißem Hellenstein-Rascals-Logo auf dem Riemen.",
+  "price": null,
+  "sizes": null,
+  "base": "badeschlappen",
+  "fabric": "gummi",
+  "colorHex": "#323442",
+  "prints": [
+   {
+    "motif": "hellenstein-rascals-weiss",
+    "zone": "riemen",
+    "widthCm": 6,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front"
+  ],
+  "reconstructed": [
+   "back",
+   "side"
+  ],
+  "variantGroup": null
+ },
+ {
+  "id": "tshirt-spieler",
+  "slide": 61,
+  "name": "T-Shirt mit Spieler-Motiv",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "T-Shirt in Schwarz mit weißem Helmlogo auf der Brust und farbigem Spieler-Motiv auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt",
+  "fabric": "jersey",
+  "colorHex": "#1a1a1a",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   },
+   {
+    "motif": "spieler",
+    "zone": "ruecken-mitte",
+    "widthCm": 30,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "tshirt-motiv"
+ },
+ {
+  "id": "tshirt-helm",
+  "slide": 62,
+  "name": "T-Shirt mit Helm-Motiv",
+  "articleNo": null,
+  "group": "shirt",
+  "description": "T-Shirt in Schwarz mit weißem Helmlogo auf der Brust und großem Helm-Motiv auf dem Rücken.",
+  "price": null,
+  "sizes": null,
+  "base": "tshirt",
+  "fabric": "jersey",
+  "colorHex": "#090808",
+  "prints": [
+   {
+    "motif": "helm-logo-sw",
+    "zone": "brust-links",
+    "widthCm": 8,
+    "technique": "druck"
+   },
+   {
+    "motif": "helm-vertikal",
+    "zone": "ruecken-mitte",
+    "widthCm": 26,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "front",
+   "back"
+  ],
+  "reconstructed": [
+   "side"
+  ],
+  "variantGroup": "tshirt-motiv"
+ },
+ {
+  "id": "hoodie-spieler",
+  "slide": 63,
+  "name": "Hoodie mit Spieler-Motiv",
+  "articleNo": null,
+  "group": "hoodie",
+  "description": "Hoodie in Schwarz mit farbigem Spieler-Motiv auf dem Rücken. Der Katalog zeigt nur den Rücken, die Front bleibt schlicht.",
+  "price": null,
+  "sizes": null,
+  "base": "hoodie",
+  "fabric": "sweat",
+  "colorHex": "#101111",
+  "prints": [
+   {
+    "motif": "spieler",
+    "zone": "ruecken-mitte",
+    "widthCm": 32,
+    "technique": "druck"
+   }
+  ],
+  "viewsFromCatalog": [
+   "back"
+  ],
+  "reconstructed": [
+   "front",
+   "side"
+  ],
+  "variantGroup": null
+ }
+]

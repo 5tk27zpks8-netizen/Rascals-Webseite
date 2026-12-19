@@ -1,0 +1,164 @@
+{
+ "helm-logo-farbig": {
+  "w": 1075,
+  "h": 609,
+  "aspect": 1.7652,
+  "quelle": "folie 11"
+ },
+ "rascals-2023-helm": {
+  "w": 1179,
+  "h": 1015,
+  "aspect": 1.1616,
+  "quelle": "folie 13"
+ },
+ "rascals-wappen": {
+  "w": 1476,
+  "h": 1047,
+  "aspect": 1.4097,
+  "quelle": "folie 33"
+ },
+ "helm-logo-sw": {
+  "w": 1621,
+  "h": 929,
+  "aspect": 1.7449,
+  "quelle": "folie 41"
+ },
+ "helm-logo-tonintong": {
+  "w": 1621,
+  "h": 929,
+  "aspect": 1.7449,
+  "quelle": "folie 41"
+ },
+ "rascals-script-weiss": {
+  "w": 1729,
+  "h": 844,
+  "aspect": 2.0486,
+  "quelle": "folie 42"
+ },
+ "rascals-script-creme": {
+  "w": 1729,
+  "h": 844,
+  "aspect": 2.0486,
+  "quelle": "folie 42"
+ },
+ "helm-logo-navy-sand": {
+  "w": 1486,
+  "h": 825,
+  "aspect": 1.8012,
+  "quelle": "folie 47"
+ },
+ "rascals-script-rot": {
+  "w": 1986,
+  "h": 734,
+  "aspect": 2.7057,
+  "quelle": "folie 48"
+ },
+ "hellenstein-rascals-weiss": {
+  "w": 1144,
+  "h": 1214,
+  "aspect": 0.9423,
+  "quelle": "folie 49"
+ },
+ "hellenstein-rascals-schwarz": {
+  "w": 1146,
+  "h": 1216,
+  "aspect": 0.9424,
+  "quelle": "folie 50"
+ },
+ "hellenstein-rascals-navy": {
+  "w": 1146,
+  "h": 1216,
+  "aspect": 0.9424,
+  "quelle": "folie 50"
+ },
+ "hellenstein-rascals-rot": {
+  "w": 1809,
+  "h": 894,
+  "aspect": 2.0235,
+  "quelle": "folie 51"
+ },
+ "helm-vertikal": {
+  "w": 683,
+  "h": 1035,
+  "aspect": 0.6599,
+  "quelle": "folie 64"
+ },
+ "spieler": {
+  "w": 654,
+  "h": 655,
+  "aspect": 0.9985,
+  "quelle": "folie 64"
+ },
+ "text-rascals-weiss": {
+  "w": 941,
+  "h": 177,
+  "aspect": 5.3164,
+  "quelle": "schrift"
+ },
+ "text-rascals-schwarz": {
+  "w": 941,
+  "h": 177,
+  "aspect": 5.3164,
+  "quelle": "schrift"
+ },
+ "text-rascals-sand": {
+  "w": 941,
+  "h": 177,
+  "aspect": 5.3164,
+  "quelle": "schrift"
+ },
+ "text-rascals-tonintong": {
+  "w": 951,
+  "h": 187,
+  "aspect": 5.0856,
+  "quelle": "schrift"
+ },
+ "text-rascals-college-rot": {
+  "w": 1057,
+  "h": 339,
+  "aspect": 3.118,
+  "quelle": "schrift"
+ },
+ "text-rascals-college-weiss": {
+  "w": 1002,
+  "h": 316,
+  "aspect": 3.1709,
+  "quelle": "schrift"
+ },
+ "text-hellenstein-rot": {
+  "w": 1522,
+  "h": 177,
+  "aspect": 8.5989,
+  "quelle": "schrift"
+ },
+ "text-hellenstein-creme": {
+  "w": 1613,
+  "h": 360,
+  "aspect": 4.4806,
+  "quelle": "schrift"
+ },
+ "text-hellenstein-rascals-bogen": {
+  "w": 1665,
+  "h": 740,
+  "aspect": 2.25,
+  "quelle": "schrift"
+ },
+ "text-coach-weiss": {
+  "w": 648,
+  "h": 174,
+  "aspect": 3.7241,
+  "quelle": "schrift"
+ },
+ "text-87-weiss": {
+  "w": 259,
+  "h": 177,
+  "aspect": 1.4633,
+  "quelle": "schrift"
+ },
+ "text-87-rot": {
+  "w": 259,
+  "h": 177,
+  "aspect": 1.4633,
+  "quelle": "schrift"
+ }
+}
