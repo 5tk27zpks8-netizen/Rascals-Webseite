@@ -43,7 +43,19 @@ def text_motif(s):
     if s.get("font") == "manrope":
         try: font.set_variation_by_axes([800])
         except Exception: pass
-    sw = s.get("strokeWidth", 0); fill = hexrgba(s["fill"]); stroke = hexrgba(s.get("stroke", "#00000000"))
+    sw0 = s.get("strokeWidth", 0); fett = s.get("fett", 0)
+    fill = hexrgba(s["fill"]); stroke = hexrgba(s.get("stroke", "#00000000"))
+    sw = sw0 + fett  # Gesamtrand für die Maße
+
+    def glyph(draw, xy, txt):
+        # "fett": Strichstärke der Schrift wird mit einem Rand in Füllfarbe verdickt,
+        # der farbige Außenrand (strokeWidth) liegt darunter.
+        if fett:
+            if sw0:
+                draw.text(xy, txt, font=font, fill=stroke, stroke_width=sw, stroke_fill=stroke)
+            draw.text(xy, txt, font=font, fill=fill, stroke_width=fett, stroke_fill=fill)
+        else:
+            draw.text(xy, txt, font=font, fill=fill, stroke_width=sw, stroke_fill=stroke)
     rendered = []
     for ln in lines:
         if s.get("bogen"):
@@ -57,7 +69,7 @@ def text_motif(s):
             for c, w in zip(ln, widths):
                 ang = (x + w / 2) / R
                 g = Image.new("RGBA", (int(w + 2 * sw + 20), size + 2 * sw + 40), (0, 0, 0, 0))
-                ImageDraw.Draw(g).text((10 + sw, 10 + sw), c, font=font, fill=fill, stroke_width=sw, stroke_fill=stroke)
+                glyph(ImageDraw.Draw(g), (10 + sw, 10 + sw), c)
                 g = g.rotate(-math.degrees(ang), resample=Image.BICUBIC, expand=True)
                 cx = canvas.width / 2 + R * math.sin(ang); cy = 20 + g.height / 2 + R * (1 - math.cos(ang))
                 canvas.alpha_composite(g, (int(cx - g.width / 2), int(cy - g.height / 2)))
@@ -66,7 +78,7 @@ def text_motif(s):
         else:
             bb = font.getbbox(ln, stroke_width=sw)
             im = Image.new("RGBA", (bb[2] + 2 * sw + 20, bb[3] + 2 * sw + 20), (0, 0, 0, 0))
-            ImageDraw.Draw(im).text((10 + sw, 10 + sw), ln, font=font, fill=fill, stroke_width=sw, stroke_fill=stroke)
+            glyph(ImageDraw.Draw(im), (10 + sw, 10 + sw), ln)
             rendered.append(trim(im, 0))
     W = max(r.width for r in rendered); H = sum(r.height for r in rendered) + 30 * (len(rendered) - 1)
     out = Image.new("RGBA", (W, H)); y = 0

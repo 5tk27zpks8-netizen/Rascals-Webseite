@@ -1,0 +1,646 @@
+"""Baut einen Grundschnitt headless mit Blender (bpy) und exportiert GLB + Zonen-JSON.
+
+Aufruf:  /opt/tools/bpyenv/bin/python build_base.py BASE OUTDIR [--lod detail|rack|both] [--preview PNG --color #hex]
+Ablauf:  SDF-Schnittform -> Marching Cubes -> Öffnungen entfernen -> glätten -> dezimieren
+         -> Stoff-Fall (Cloth-Sim, am Bügel fixiert) -> AO/Rippe/Naht als Vertexfarbe -> UV (Box, 10 cm je Einheit)
+         -> Stoffdicke (Solidify, Innenseite eigenes Material) -> Details -> GLB.
+"""
+import argparse
+import json
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import bpy  # noqa: E402  (zuerst: macht bmesh/mathutils verfügbar)
+import bmesh  # noqa: E402
+import numpy as np  # noqa: E402
+from mathutils import Vector  # noqa: E402
+from mathutils.bvhtree import BVHTree  # noqa: E402
+from scipy.ndimage import map_coordinates  # noqa: E402
+from skimage.measure import marching_cubes  # noqa: E402
+
+import bases  # noqa: E402
+
+TARGET_TRIS = {"detail": 56000, "rack": 9000}
+
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def material(name, color=(0.8, 0.8, 0.8), rough=0.85, metal=0.0, sheen=0.0):
+    m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if sheen > 0:
+        bsdf.inputs["Sheen Weight"].default_value = sheen
+        bsdf.inputs["Sheen Roughness"].default_value = 0.5
+    return m
+
+
+def hex2rgb(h):
+    h = h.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(((v + 0.055) / 1.055) ** 2.4 if v > 0.04045 else v / 12.92 for v in c)
+
+
+def evaluate_volume(b):
+    (x0, x1), (y0, y1), (z0, z1) = b.bounds
+    h = b.voxel
+    xs = np.arange(x0, x1 + h, h)
+    ys = np.arange(y0, y1 + h, h)
+    zs = np.arange(z0, z1 + h, h)
+    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+    P = (X.ravel(), Y.ravel(), Z.ravel())
+    d = b.solid(P)
+    for o in b.openings(P).values():
+        d = np.maximum(d, -o)
+    vol = d.reshape(X.shape).astype(np.float32)
+    return vol, (x0, y0, z0), h
+
+
+def sample(vol, origin, h, pts):
+    idx = [(pts[:, i] - origin[i]) / h for i in range(3)]
+    return map_coordinates(vol, idx, order=1, mode="nearest")
+
+
+def mesh_from_volume(b, vol, origin, h):
+    verts, faces, _, _ = marching_cubes(vol, 0.0, spacing=(h, h, h))
+    verts = verts + np.array(origin)
+    P = (verts[:, 0], verts[:, 1], verts[:, 2])
+    raw = b.solid(P)
+    inside = raw < -0.3 * h  # liegt auf einer Öffnungsfläche
+    bm = bmesh.new()
+    bv = [bm.verts.new(v) for v in verts]
+    bm.verts.ensure_lookup_table()
+    for f in faces:
+        if inside[f[0]] and inside[f[1]] and inside[f[2]]:
+            continue
+        try:
+            bm.faces.new((bv[f[0]], bv[f[1]], bv[f[2]]))
+        except ValueError:
+            pass
+    loose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+    # kleine Splitter entfernen
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    comps = []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack = [f]
+        comp = []
+        seen.add(f.index)
+        while stack:
+            g = stack.pop()
+            comp.append(g)
+            for e in g.edges:
+                for n in e.link_faces:
+                    if n.index not in seen:
+                        seen.add(n.index)
+                        stack.append(n)
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    small = [f for c in comps[1:] if len(c) < 400 for f in c]
+    bmesh.ops.delete(bm, geom=small, context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=h * 0.05)
+    bmesh.ops.dissolve_degenerate(bm, dist=h * 0.15, edges=bm.edges)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for _ in range(2):
+        bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    me = bpy.data.meshes.new(b.kind)
+    bm.to_mesh(me)
+    bm.free()
+    # Normalen nach außen: Stichprobe gegen SDF-Gradient
+    ob = bpy.data.objects.new("stoff", me)
+    bpy.context.scene.collection.objects.link(ob)
+    v = np.array([vv.co for vv in me.vertices])
+    n = np.array([vv.normal for vv in me.vertices])
+    s_out = sample(vol, origin, h, v + n * h)
+    if np.mean(s_out > 0) < 0.5:
+        me.flip_normals()
+    return ob
+
+
+def apply_modifier(ob, mod):
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(dg)
+    me = bpy.data.meshes.new_from_object(ev)
+    ob.modifiers.remove(mod)
+    old = ob.data
+    ob.data = me
+    bpy.data.meshes.remove(old)
+
+
+def decimate(ob, target_tris):
+    tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if tris <= target_tris:
+        return
+    m = ob.modifiers.new("dec", "DECIMATE")
+    m.ratio = target_tris / tris
+    m.use_collapse_triangulate = True
+    apply_modifier(ob, m)
+
+
+def drape(ob, b):
+    """Kurzer Stoff-Fall: oben am Bügel fixiert, Schwerkraft, leichte Schrumpfung erzeugt Zugfalten."""
+    if b.kind != "top":
+        return
+    frames = b.p.get("drape_frames", 12)
+    me = ob.data
+    v = np.array([vv.co for vv in me.vertices])
+    S = b.S(v[:, 0])
+    pin = (v[:, 2] > S - 0.035) | (v[:, 2] > -0.02)
+    vg = ob.vertex_groups.new(name="pin")
+    vg.add([int(i) for i in np.nonzero(pin)[0]], 1.0, "REPLACE")
+    cl = ob.modifiers.new("cloth", "CLOTH")
+    st = cl.settings
+    st.quality = 6
+    st.mass = 0.25
+    st.tension_stiffness = 80
+    st.compression_stiffness = 80
+    st.shear_stiffness = 10
+    st.bending_stiffness = 0.6
+    st.shrink_min = 0.012
+    st.vertex_group_mass = "pin"
+    cl.collision_settings.use_self_collision = False
+    sc = bpy.context.scene
+    sc.frame_start = 1
+    sc.frame_end = frames
+    cl.point_cache.frame_start = 1
+    cl.point_cache.frame_end = frames
+    for f in range(1, frames + 1):
+        sc.frame_set(f)
+    apply_modifier(ob, cl)
+    sc.frame_set(1)
+    # Spitzen (einzelne instabile Punkte) erkennen: Versatz weicht stark vom Nachbarmittel ab
+    me = ob.data
+    after = np.array([vv.co for vv in me.vertices])
+    delta = after - v
+    nb = [[] for _ in range(len(v))]
+    for e in me.edges:
+        a, c = e.vertices
+        nb[a].append(c)
+        nb[c].append(a)
+    fixed = 0
+    for _ in range(8):
+        mean_nb = np.array([delta[n].mean(0) if n else delta[i] for i, n in enumerate(nb)])
+        dev = np.linalg.norm(delta - mean_nb, axis=1)
+        bad = dev > 0.006
+        if not bad.any():
+            break
+        fixed += int(bad.sum())
+        delta[bad] = mean_nb[bad]
+    me.vertices.foreach_set("co", (v + delta).ravel())
+    me.update()
+    mag = np.linalg.norm(delta, axis=1)
+    print("Stoff-Fall: Punkte", len(v), "Spitzen geglättet:", fixed, "Versatz p50/p95/max", *np.round(np.percentile(mag, [50, 95, 100]), 4))
+
+
+def vertex_attributes(ob, b, vol, origin, h):
+    me = ob.data
+    v = np.array([vv.co for vv in me.vertices])
+    n = np.array([vv.normal for vv in me.vertices])
+    occ = np.zeros(len(v))
+    wsum = 0
+    for i in range(1, 6):
+        dlt = 0.008 * i
+        s = sample(vol, origin, h, v + n * dlt)
+        w = 1 / 2 ** i
+        occ += w * np.clip((dlt - s) / dlt, 0, 1)
+        wsum += w
+    # Verdeckung begrenzen: aufgesetzte Teile (Kängurutasche) dürfen nicht schwarz werden
+    ao = np.clip(1 - 1.1 * occ / wsum, 0.55, 1)
+    rib, seam = b.masks((v[:, 0], v[:, 1], v[:, 2]))
+    col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+    data = np.stack([ao, rib, seam, np.ones_like(ao)], 1).astype(np.float32)
+    col.data.foreach_set("color", data.ravel())
+    me.color_attributes.active_color = col
+
+
+def box_uv(ob, scale=0.1):
+    me = ob.data
+    uv = me.uv_layers.new(name="UVMap")
+    for poly in me.polygons:
+        nx, ny, nz = (abs(c) for c in poly.normal)
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            if ny >= nx and ny >= nz:
+                u, w = co.x, co.z
+            elif nx >= nz:
+                u, w = co.y, co.z
+            else:
+                u, w = co.x, co.y
+            uv.data[li].uv = (u / scale, w / scale)
+
+
+def solidify(ob, t):
+    m = ob.modifiers.new("dick", "SOLIDIFY")
+    m.thickness = t
+    m.offset = -1
+    m.use_rim = True
+    m.material_offset = 1
+    m.material_offset_rim = 0
+    m.use_even_offset = False
+    m.thickness_clamp = 1.0
+    apply_modifier(ob, m)
+
+
+def raycaster(ob):
+    me = ob.data
+    return BVHTree.FromPolygons([v.co.copy() for v in me.vertices], [tuple(p.vertices) for p in me.polygons], all_triangles=False)
+
+
+def to_gltf(v):
+    return [round(float(v[0]), 5), round(float(v[2]), 5), round(float(-v[1]), 5)]
+
+
+def zones(b, bvh):
+    out = {}
+    for name, (side, a, z) in b.p.get("zones", {}).items():
+        if side in ("front", "back"):
+            o = Vector((a, -1.0 if side == "front" else 1.0, z))
+            d = Vector((0, 1 if side == "front" else -1, 0))
+        else:
+            o = Vector((-1.0 if side == "left" else 1.0, a, z))
+            d = Vector((1 if side == "left" else -1, 0, 0))
+        hit = bvh.ray_cast(o, d)
+        if hit[0] is None:
+            continue
+        p, n = hit[0], hit[1]
+        if n.dot(d) > 0:
+            n = -n
+        out[name] = {"position": to_gltf(p), "normal": to_gltf(n), "side": side}
+    return out
+
+
+def cord(points, r, mat, name, res=3):
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = r
+    cu.bevel_resolution = res
+    sp = cu.splines.new("POLY")
+    sp.points.add(len(points) - 1)
+    for i, p in enumerate(points):
+        sp.points[i].co = (*p, 1.0)
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.scene.collection.objects.link(ob)
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    mo = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(mo)
+    bpy.data.objects.remove(ob)
+    me.materials.append(mat)
+    return mo
+
+
+def cylinder(p0, p1, r, mat, name, seg=12):
+    p0, p1 = Vector(p0), Vector(p1)
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=(p1 - p0).length)
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = (p0 + p1) / 2
+    ob.rotation_mode = "QUATERNION"
+    ob.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(p1 - p0)
+    me.materials.append(mat)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def details(b, garment, bvh, mats, lod="detail"):
+    rack = lod == "rack"
+    objs = []
+    for d in b.p.get("details", []):
+        if d == "kordeln":
+            neck = b.p["neck"]
+            for sx in (-1, 1):
+                x0 = sx * 0.034
+                pts = []
+                zs = np.linspace(neck["c"][2] - neck["r"][2] * 0.93, -0.33, 22)
+                for i, z in enumerate(zs):
+                    x = x0 + sx * 0.012 * (i / len(zs)) ** 1.5
+                    hit = bvh.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
+                    y = (hit[0].y if hit[0] is not None else -0.04) - 0.0042
+                    pts.append((x, y, z))
+                objs.append(cord(pts, 0.0028, mats["kordel"], f"kordel_{'l' if sx < 0 else 'r'}", 1 if rack else 3))
+                e = pts[-1]
+                objs.append(cylinder((e[0], e[1], e[2] + 0.004), (e[0], e[1], e[2] - 0.026), 0.0034, mats["metall"], f"spitze_{sx}"))
+                s = pts[0]
+                bpy.ops.mesh.primitive_torus_add(major_radius=0.0052, minor_radius=0.0014, major_segments=20, minor_segments=8,
+                                                 location=(s[0], s[1] + 0.0015, s[2] + 0.004), rotation=(math.pi / 2, 0, 0))
+                ro = bpy.context.active_object
+                ro.name = f"oese_{sx}"
+                ro.data.materials.append(mats["metall"])
+                objs.append(ro)
+        if d == "schirm":
+            V, F, sm = b.brim_mesh(40, 8) if rack else b.brim_mesh()
+            me = bpy.data.meshes.new("schirm")
+            me.from_pydata([tuple(v) for v in V], [], F)
+            me.update()
+            ob = bpy.data.objects.new("schirm", me)
+            bpy.context.scene.collection.objects.link(ob)
+            col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+            col.data.foreach_set("color", np.stack([np.full(len(V), 0.95), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+            me.color_attributes.active_color = col
+            box_uv(ob)
+            me.materials.append(mats["stoff"])
+            me.materials.append(mats["unterschirm"])
+            # Normalen nach oben
+            if np.mean([pp.normal.z for pp in me.polygons]) < 0:
+                me.flip_normals()
+            sol = ob.modifiers.new("s", "SOLIDIFY")
+            sol.thickness = 0.0034
+            sol.offset = -1
+            sol.use_rim = True
+            sol.material_offset = 1
+            sol.material_offset_rim = 0
+            apply_modifier(ob, sol)
+            for pp in ob.data.polygons:
+                pp.use_smooth = True
+            objs.append(ob)
+        if d == "schweissband":
+            rx, ry = b.p["rx"] * 0.965, b.p["ry"] * 0.965
+            bm = bmesh.new()
+            n = 32 if rack else 72
+            lo, hi = [], []
+            for i in range(n):
+                a = 2 * math.pi * i / n
+                lo.append(bm.verts.new((rx * math.sin(a), -ry * math.cos(a), 0.0015)))
+                hi.append(bm.verts.new((rx * 0.985 * math.sin(a), -ry * 0.985 * math.cos(a), 0.026)))
+            for i in range(n):
+                j = (i + 1) % n
+                bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
+            me = bpy.data.meshes.new("schweissband")
+            bm.to_mesh(me)
+            bm.free()
+            ob = bpy.data.objects.new("schweissband", me)
+            bpy.context.scene.collection.objects.link(ob)
+            sol = ob.modifiers.new("s", "SOLIDIFY")
+            sol.thickness = 0.0015
+            apply_modifier(ob, sol)
+            me = ob.data
+            me.materials.append(mats["band"])
+            for p in me.polygons:
+                p.use_smooth = True
+            objs.append(ob)
+        if d == "riemen":
+            p = b.p
+            n = 12 if rack else 28
+            bm = bmesh.new()
+            rows = []
+            xs = np.linspace(-0.05, 0.05, n)
+            for zz in (0.005, 0.019):
+                row = []
+                for x in xs:
+                    yy = p["ry"] * math.sqrt(max(1 - (x / p["rx"]) ** 2, 0)) + 0.0012
+                    row.append(bm.verts.new((float(x), yy, zz)))
+                rows.append(row)
+            for i in range(n - 1):
+                bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+            me = bpy.data.meshes.new("riemen")
+            bm.to_mesh(me)
+            bm.free()
+            ob = bpy.data.objects.new("riemen", me)
+            bpy.context.scene.collection.objects.link(ob)
+            col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+            V = np.array([v.co for v in me.vertices])
+            sm = np.clip(np.exp(-((np.abs(V[:, 2] - 0.012) - 0.0052) / 0.0009) ** 2) * 0.8, 0, 1)
+            col.data.foreach_set("color", np.stack([np.full(len(V), 0.85), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+            me.color_attributes.active_color = col
+            box_uv(ob)
+            me.materials.append(mats["stoff"])
+            me.materials.append(mats["innen"])
+            sol = ob.modifiers.new("s", "SOLIDIFY")
+            sol.thickness = 0.0016
+            sol.offset = 1
+            sol.use_rim = True
+            sol.material_offset = 1
+            apply_modifier(ob, sol)
+            for pp in ob.data.polygons:
+                pp.use_smooth = True
+            objs.append(ob)
+            # Metallschnalle (Rahmen) rechts der Mitte
+            bx = 0.016
+            by = p["ry"] * math.sqrt(1 - (bx / p["rx"]) ** 2) + 0.0042
+            w2, h0, h1 = 0.0075, 0.0025, 0.0215
+            corners = [(bx - w2, h0), (bx + w2, h0), (bx + w2, h1), (bx - w2, h1)]
+            for i in range(4):
+                a0, a1 = corners[i], corners[(i + 1) % 4]
+                objs.append(cylinder((a0[0], by, a0[1]), (a1[0], by, a1[1]), 0.0011, mats["metall"], f"schnalle_{i}", 8))
+            objs.append(cylinder((bx, by, h0), (bx, by, h1), 0.0009, mats["metall"], "schnalle_steg", 8))
+    return objs
+
+
+def assign_cap_materials(ob, b):
+    """Unterseite des Schirms bekommt eigenes Material (Index 2)."""
+    me = ob.data
+    for poly in me.polygons:
+        c = poly.center
+        if poly.material_index == 0 and c.z < 0.01 and -c.y > b.p["ry"] * 0.9 and poly.normal.z < -0.3:
+            poly.material_index = 2
+
+
+def smoothstep_f(a, b, x):
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def blende(b, mats):
+    """Dunkle Innenblende in der Mittelebene eines Oberteils: verhindert den Durchblick
+    von Ärmel zu Ärmel (in der Seitenansicht), ist von außen sonst nie sichtbar."""
+    p = b.p
+    bm = bmesh.new()
+    zt = float(b.S(np.array(0.0))) - 0.05
+    zb = p["hem"] + 0.06
+    t = p["t"] * 0.72
+    vs = [bm.verts.new((0.0, -t, zb)), bm.verts.new((0.0, t, zb)), bm.verts.new((0.0, t, zt)), bm.verts.new((0.0, -t, zt))]
+    bm.faces.new(vs)
+    me = bpy.data.meshes.new("blende")
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("blende", me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mats["innen"])
+    col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+    col.data.foreach_set("color", np.tile([0.3, 0, 0, 1], 4).astype(np.float32))
+    me.color_attributes.active_color = col
+    box_uv(ob)
+    return ob
+
+
+def hanger_for(b, garment_top):
+    """Holzbügel passend zur Schulterlinie des Schnitts + Metallhaken (getrennte Objekte)."""
+    wood = material("holz", (0.32, 0.18, 0.09), 0.45)
+    metal = bpy.data.materials.get("metall")
+    xb = min(0.205, b.p["sleeve"][0][0] - 0.01)
+    pts = []
+    for i in range(41):
+        x = -xb + 2 * xb * i / 40
+        pts.append((x, 0.0, float(b.S(np.array(x))) - 0.021))
+    bu = cord(pts, 0.0085, wood, "buegel", 2)
+    bu.data.transform(__import__("mathutils").Matrix.Diagonal((1, 0.62, 1, 1)))
+    z0 = float(b.S(np.array(0.0))) - 0.02
+    ztop = max(garment_top + 0.05, 0.16)
+    hy = b.p.get("hook_y", 0.0)
+    if hy:
+        ztop = max(ztop, 0.17)
+    hk = []
+    for i in range(48):
+        t = i / 47
+        if t < 0.65:
+            s = t / 0.65
+            # vom Bügel sanft nach vorn abknicken, dann senkrecht nach oben
+            yy = hy * smoothstep_f(0.0, 0.25, s)
+            hk.append((0.0, yy, z0 + s * (ztop - z0)))
+        else:
+            a = (t - 0.65) / 0.35 * math.pi * 1.25
+            hk.append((0.021 * math.sin(a), hy, ztop + 0.021 * (1 - math.cos(a))))
+    ha = cord(hk, 0.0019, metal, "haken", 1)
+    for ob in (bu, ha):
+        for p in ob.data.polygons:
+            p.use_smooth = True
+    return [bu, ha]
+
+
+def export(objs, path):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
+                              export_apply=True, export_vertex_color="ACTIVE", export_all_vertex_colors=False)
+
+
+def preview(objs, path, color):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = 24
+    sc.render.resolution_x = 1200
+    sc.render.resolution_y = 600
+    sc.render.film_transparent = False
+    w = bpy.data.worlds.new("w")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.9, 0.9, 0.92, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.7
+    sc.world = w
+    ld = bpy.data.lights.new("k", "AREA")
+    ld.energy = 120
+    ld.size = 1.5
+    lo = bpy.data.objects.new("k", ld)
+    sc.collection.objects.link(lo)
+    lo.location = (0.8, -1.4, 0.8)
+    lo.rotation_euler = (math.radians(60), 0, math.radians(30))
+    stoff = bpy.data.materials.get("stoff")
+    stoff.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*hex2rgb(color), 1)
+    # Kopien für Front / 45° / Profil / Rücken nebeneinander
+    group = []
+    bpy.context.view_layer.update()
+    bb0 = np.array([[*(o.matrix_world @ Vector(v))] for o in objs for v in o.bound_box])
+    spacing = (bb0[:, 0].max() - bb0[:, 0].min()) * 1.12
+    for k, ang in enumerate((0, 45, 90, 180)):
+        for o in objs:
+            c = o.copy()
+            c.data = o.data
+            sc.collection.objects.link(c)
+            c.rotation_mode = "XYZ"
+            c.rotation_euler = (0, 0, math.radians(ang))
+            c.location = ((k - 1.5) * spacing, 0, 0)
+            group.append(c)
+    for o in sc.objects:
+        if o not in group and o.type == "MESH":
+            o.hide_render = True
+    bpy.context.view_layer.update()
+    cam = bpy.data.cameras.new("c")
+    cam.type = "ORTHO"
+    bb = np.array([[*(o.matrix_world @ Vector(v))] for o in group for v in o.bound_box])
+    cam.ortho_scale = max(np.ptp(bb[:, 0]), np.ptp(bb[:, 2]) * 2) * 1.08
+    co = bpy.data.objects.new("c", cam)
+    sc.collection.objects.link(co)
+    co.location = (bb[:, 0].mean(), -3, bb[:, 2].mean())
+    co.rotation_euler = (math.pi / 2, 0, 0)
+    sc.camera = co
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def build(name, outdir, lods, prev=None, color="#21254b"):
+    reset()
+    b = bases.get(name)
+    vol, origin, h = evaluate_volume(b)
+    mats = {
+        "stoff": material("stoff", (0.8, 0.8, 0.8), 0.9, 0, 0.6),
+        "innen": material("innen", (0.5, 0.5, 0.5), 0.95),
+        "unterschirm": material("unterschirm", (0.5, 0.5, 0.5), 0.9),
+        "kordel": material("kordel", (0.8, 0.8, 0.8), 0.8),
+        "metall": material("metall", (0.85, 0.85, 0.86), 0.25, 1.0),
+        "band": material("band", (0.12, 0.12, 0.13), 0.9),
+    }
+    base_ob = mesh_from_volume(b, vol, origin, h)
+    base_ob.data.name = "stoff"
+    info = {"base": name, "kind": b.kind, "lods": {}}
+    if b.kind == "cap":
+        info["cap"] = {k: round(float(b.p[k]), 4) for k in ("rx", "ry", "h", "bend", "front", "pw")}
+    for lod in lods:
+        ob = base_ob.copy()
+        ob.data = base_ob.data.copy()
+        bpy.context.scene.collection.objects.link(ob)
+        ob.name = "stoff"
+        decimate(ob, TARGET_TRIS[lod] / 2.1 * (0.62 if b.kind == "cap" else 1.0))
+        drape(ob, b)
+        vertex_attributes(ob, b, vol, origin, h)
+        box_uv(ob)
+        for m in ("stoff", "innen", "unterschirm"):
+            ob.data.materials.append(mats[m])
+        solidify(ob, b.thickness)
+        for p in ob.data.polygons:
+            p.use_smooth = True
+        bvh = raycaster(ob)
+        det = details(b, ob, bvh, mats, lod)
+        if b.kind == "top":
+            top = max(v.co.z for v in ob.data.vertices)
+            det += hanger_for(b, top)
+            det.append(blende(b, mats))
+        objs = [ob] + det
+        fn = f"{name}.glb" if lod == "detail" else f"{name}-{lod}.glb"
+        export(objs, os.path.join(outdir, fn))
+        tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
+        info["lods"][lod] = {"file": fn, "tris": tris}
+        if lod == "detail" or len(lods) == 1:
+            info["zones"] = zones(b, bvh)
+            bb = np.array([to_gltf(v.co) for o in objs for v in o.data.vertices])
+            info["bbox"] = {"min": [round(float(c), 5) for c in bb.min(0)], "max": [round(float(c), 5) for c in bb.max(0)]}
+            if prev:
+                preview(objs, prev, color)
+        for o in objs:
+            if o is not ob:
+                o.hide_set(True)
+        ob.hide_set(True)
+    with open(os.path.join(outdir, f"{name}.json"), "w") as f:
+        json.dump(info, f, indent=1)
+    print(json.dumps({k: v for k, v in info.items() if k != "zones"}), "Zonen:", list(info.get("zones", {})))
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("base")
+    ap.add_argument("outdir")
+    ap.add_argument("--lod", default="both")
+    ap.add_argument("--preview")
+    ap.add_argument("--color", default="#21254b")
+    a = ap.parse_args()
+    os.makedirs(a.outdir, exist_ok=True)
+    if True:
+        build(a.base, a.outdir, ["detail", "rack"] if a.lod == "both" else [a.lod], a.preview, a.color)

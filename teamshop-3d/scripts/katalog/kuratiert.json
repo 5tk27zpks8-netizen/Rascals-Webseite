@@ -154,13 +154,13 @@
     {
      "motif": "text-rascals-college-rot",
      "zone": "brust-mitte",
-     "widthCm": 26,
+     "widthCm": 32,
      "technique": "druck"
     },
     {
      "motif": "helm-logo-farbig",
      "zone": "ruecken-oben",
-     "widthCm": 12,
+     "widthCm": 11,
      "technique": "druck"
     }
    ],
@@ -341,20 +341,20 @@
    "prints": [
     {
      "motif": "text-rascals-weiss",
-     "zone": "brust-mitte",
-     "widthCm": 8,
+     "zone": "brust-links",
+     "widthCm": 13,
      "technique": "druck"
     },
     {
      "motif": "text-rascals-college-weiss",
      "zone": "ruecken-oben",
-     "widthCm": 26,
+     "widthCm": 38,
      "technique": "druck"
     },
     {
      "motif": "helm-logo-farbig",
      "zone": "ruecken-mitte",
-     "widthCm": 24,
+     "widthCm": 30,
      "technique": "druck"
     }
    ],
@@ -616,7 +616,7 @@
      "technique": "druck"
     },
     {
-     "motif": "text-rascals-college-rot",
+     "motif": "text-rascals-college-weiss",
      "zone": "ruecken-oben",
      "widthCm": 26,
      "technique": "druck"
@@ -882,7 +882,7 @@
     {
      "motif": "helm-logo-farbig",
      "zone": "front-mitte",
-     "widthCm": 10,
+     "widthCm": 9,
      "technique": "stick"
     }
    ],

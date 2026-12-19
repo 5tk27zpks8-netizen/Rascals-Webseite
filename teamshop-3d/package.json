@@ -5,13 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "npm run validate:data && tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
-    "lint": "eslint .",
-    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test --trace off",
-    "validate:data": "tsx scripts/validate-products.ts"
+    "validate:data": "tsx scripts/validate-products.ts",
+    "modelle": "bash ../.claude/skills/garment-3d/scripts/build_all.sh"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -32,6 +33,7 @@
     "@gltf-transform/functions": "^4.5.1",
     "@playwright/test": "^1.63.0",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",

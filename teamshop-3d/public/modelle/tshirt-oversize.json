@@ -1,0 +1,106 @@
+{
+ "base": "tshirt-oversize",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "tshirt-oversize.glb",
+   "tris": 55290
+  },
+  "rack": {
+   "file": "tshirt-oversize-rack.glb",
+   "tris": 10350
+  }
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.03908
+   ],
+   "normal": [
+    0.00696,
+    -0.01412,
+    0.99988
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.125,
+    -0.165,
+    0.03905
+   ],
+   "normal": [
+    0.00067,
+    -0.01946,
+    0.99981
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.125,
+    -0.165,
+    0.03887
+   ],
+   "normal": [
+    -0.00833,
+    -0.03313,
+    0.99942
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.165,
+    -0.03916
+   ],
+   "normal": [
+    0.00683,
+    -0.03019,
+    -0.99952
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.315,
+    -0.03752
+   ],
+   "normal": [
+    0.01157,
+    -0.00584,
+    -0.99992
+   ],
+   "side": "back"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.04141
+   ],
+   "normal": [
+    0.00245,
+    -0.00959,
+    -0.99995
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.4035,
+   -0.77462,
+   -0.04287
+  ],
+  "max": [
+   0.40215,
+   0.20385,
+   0.04492
+  ]
+ }
+}

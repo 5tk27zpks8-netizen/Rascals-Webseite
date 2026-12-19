@@ -1,32 +1,143 @@
 {
-  "_hinweis": "Druckvorlagen. 'bild' = Originalbild aus der PPTX (extract.py), 'freistellen' = Hintergrund mit rembg entfernen, 'farbe' = einfarbig umfärben (nur wo der Katalog diese Farbe zeigt), 'text' = Schriftzug in der freien College-Schrift Graduate (OFL).",
-  "motive": {
-    "helm-logo-farbig": {"bild": "s11_0.png", "folie": 11},
-    "rascals-2023-helm": {"bild": "s13_0.png", "folie": 13},
-    "rascals-wappen": {"bild": "s33_0.png", "folie": 33},
-    "helm-logo-sw": {"bild": "s41_1.png", "folie": 41},
-    "helm-logo-tonintong": {"bild": "s41_1.png", "folie": 41, "farbe": "#3a3a3d", "hinweis": "Folie 31 zeigt das Helmmotiv Ton in Ton auf Schwarz"},
-    "rascals-script-weiss": {"bild": "s42_1.png", "folie": 42},
-    "rascals-script-creme": {"bild": "s42_1.png", "folie": 42, "farbe": "#e6d9b8", "hinweis": "Folie 17 zeigt den Rascals-Schriftzug cremefarben"},
-    "helm-logo-navy-sand": {"bild": "s47_0.png", "folie": 47},
-    "rascals-script-rot": {"bild": "s48_0.png", "folie": 48},
-    "hellenstein-rascals-weiss": {"bild": "s49_0.png", "folie": 49},
-    "hellenstein-rascals-schwarz": {"bild": "s50_0.png", "folie": 50},
-    "hellenstein-rascals-navy": {"bild": "s50_0.png", "folie": 50, "farbe": "#21254b", "hinweis": "Folien 52 und 55: navyfarbenes Logo"},
-    "hellenstein-rascals-rot": {"bild": "s51_0.png", "folie": 51},
-    "helm-vertikal": {"bild": "s64_0.jpg", "folie": 64, "freistellen": "schwarz"},
-    "spieler": {"bild": "s64_1.jpg", "folie": 64, "freistellen": "schwarz"},
-    "text-rascals-weiss": {"text": "RASCALS", "fill": "#ffffff"},
-    "text-rascals-schwarz": {"text": "RASCALS", "fill": "#111114"},
-    "text-rascals-sand": {"text": "RASCALS", "fill": "#d8c49a"},
-    "text-rascals-tonintong": {"text": "RASCALS", "fill": "#00000000", "stroke": "#3a3a3d", "strokeWidth": 5},
-    "text-rascals-college-rot": {"text": "RASCALS", "fill": "#9e210f", "stroke": "#ffffff", "strokeWidth": 7, "bogen": 0.18},
-    "text-rascals-college-weiss": {"text": "RASCALS", "fill": "#ffffff", "bogen": 0.18},
-    "text-hellenstein-rot": {"text": "HELLENSTEIN", "fill": "#9e210f"},
-    "text-hellenstein-creme": {"text": "HELLENSTEIN", "fill": "#e6d9b8", "bogen": 0.14},
-    "text-hellenstein-rascals-bogen": {"text": "HELLENSTEIN|RASCALS", "fill": "#9e210f", "stroke": "#21254b", "strokeWidth": 5, "bogen": 0.16},
-    "text-coach-weiss": {"text": "coach", "fill": "#ffffff", "font": "manrope"},
-    "text-87-weiss": {"text": "87", "fill": "#ffffff"},
-    "text-87-rot": {"text": "87", "fill": "#9e210f"}
+ "_hinweis": "Druckvorlagen. 'bild' = Originalbild aus der PPTX (extract.py), 'freistellen' = Hintergrund mit rembg entfernen, 'farbe' = einfarbig umfärben (nur wo der Katalog diese Farbe zeigt), 'text' = Schriftzug in der freien College-Schrift Graduate (OFL).",
+ "motive": {
+  "helm-logo-farbig": {
+   "bild": "s11_0.png",
+   "folie": 11
+  },
+  "rascals-2023-helm": {
+   "bild": "s13_0.png",
+   "folie": 13
+  },
+  "rascals-wappen": {
+   "bild": "s33_0.png",
+   "folie": 33
+  },
+  "helm-logo-sw": {
+   "bild": "s41_1.png",
+   "folie": 41
+  },
+  "helm-logo-tonintong": {
+   "bild": "s41_1.png",
+   "folie": 41,
+   "farbe": "#3a3a3d",
+   "hinweis": "Folie 31 zeigt das Helmmotiv Ton in Ton auf Schwarz"
+  },
+  "rascals-script-weiss": {
+   "bild": "s42_1.png",
+   "folie": 42
+  },
+  "rascals-script-creme": {
+   "bild": "s42_1.png",
+   "folie": 42,
+   "farbe": "#e6d9b8",
+   "hinweis": "Folie 17 zeigt den Rascals-Schriftzug cremefarben"
+  },
+  "helm-logo-navy-sand": {
+   "bild": "s47_0.png",
+   "folie": 47
+  },
+  "rascals-script-rot": {
+   "bild": "s48_0.png",
+   "folie": 48
+  },
+  "hellenstein-rascals-weiss": {
+   "bild": "s49_0.png",
+   "folie": 49
+  },
+  "hellenstein-rascals-schwarz": {
+   "bild": "s50_0.png",
+   "folie": 50
+  },
+  "hellenstein-rascals-navy": {
+   "bild": "s50_0.png",
+   "folie": 50,
+   "farbe": "#21254b",
+   "hinweis": "Folien 52 und 55: navyfarbenes Logo"
+  },
+  "hellenstein-rascals-rot": {
+   "bild": "s51_0.png",
+   "folie": 51
+  },
+  "helm-vertikal": {
+   "bild": "s64_0.jpg",
+   "folie": 64,
+   "freistellen": "schwarz"
+  },
+  "spieler": {
+   "bild": "s64_1.jpg",
+   "folie": 64,
+   "freistellen": "schwarz"
+  },
+  "text-rascals-weiss": {
+   "text": "RASCALS",
+   "fill": "#ffffff",
+   "fett": 7
+  },
+  "text-rascals-schwarz": {
+   "text": "RASCALS",
+   "fill": "#111114",
+   "fett": 7
+  },
+  "text-rascals-sand": {
+   "text": "RASCALS",
+   "fill": "#d8c49a",
+   "fett": 7
+  },
+  "text-rascals-tonintong": {
+   "text": "RASCALS",
+   "fill": "#00000000",
+   "stroke": "#3a3a3d",
+   "strokeWidth": 5
+  },
+  "text-rascals-college-rot": {
+   "text": "RASCALS",
+   "fill": "#f1ede4",
+   "stroke": "#9e210f",
+   "strokeWidth": 6,
+   "bogen": 0.12,
+   "hinweis": "Folie 7: helle Buchstaben mit rotem Rand",
+   "fett": 7
+  },
+  "text-rascals-college-weiss": {
+   "text": "RASCALS",
+   "fill": "#ffffff",
+   "bogen": 0.12,
+   "fett": 7
+  },
+  "text-hellenstein-rot": {
+   "text": "HELLENSTEIN",
+   "fill": "#9e210f",
+   "fett": 7
+  },
+  "text-hellenstein-creme": {
+   "text": "HELLENSTEIN",
+   "fill": "#e6d9b8",
+   "bogen": 0.14,
+   "fett": 7
+  },
+  "text-hellenstein-rascals-bogen": {
+   "text": "HELLENSTEIN|RASCALS",
+   "fill": "#9e210f",
+   "stroke": "#21254b",
+   "strokeWidth": 5,
+   "bogen": 0.16,
+   "fett": 7
+  },
+  "text-coach-weiss": {
+   "text": "coach",
+   "fill": "#ffffff",
+   "font": "manrope"
+  },
+  "text-87-weiss": {
+   "text": "87",
+   "fill": "#ffffff",
+   "fett": 7
+  },
+  "text-87-rot": {
+   "text": "87",
+   "fill": "#9e210f",
+   "fett": 7
   }
+ }
 }

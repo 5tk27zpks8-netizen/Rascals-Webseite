@@ -1,0 +1,119 @@
+{
+ "base": "hoodie",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "hoodie.glb",
+   "tris": 56594
+  },
+  "rack": {
+   "file": "hoodie-rack.glb",
+   "tris": 11342
+  }
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.218,
+    0.04874
+   ],
+   "normal": [
+    -0.07686,
+    -0.01142,
+    0.99698
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.11,
+    -0.17,
+    0.04928
+   ],
+   "normal": [
+    0.00552,
+    -0.02917,
+    0.99956
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.11,
+    -0.17,
+    0.04853
+   ],
+   "normal": [
+    -0.01143,
+    -0.03605,
+    0.99928
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.2,
+    -0.05054
+   ],
+   "normal": [
+    -0.03073,
+    -0.01529,
+    -0.99941
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.04652
+   ],
+   "normal": [
+    0.04831,
+    -0.03169,
+    -0.99833
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.04652
+   ],
+   "normal": [
+    0.04831,
+    -0.03169,
+    -0.99833
+   ],
+   "side": "back"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.17,
+    -0.05097
+   ],
+   "normal": [
+    -0.00574,
+    -0.00093,
+    -0.99998
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.31869,
+   -0.67603,
+   -0.07225
+  ],
+  "max": [
+   0.3189,
+   0.21385,
+   0.05782
+  ]
+ }
+}
