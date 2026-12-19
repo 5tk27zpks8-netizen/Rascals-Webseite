@@ -1,0 +1,137 @@
+{
+ "base": "muskelshirt",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "muskelshirt.glb",
+   "tris": 25622
+  },
+  "rack": {
+   "file": "muskelshirt-rack.glb",
+   "tris": 5174
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.003,
+   -1
+  ],
+  "saum": [
+   0.009,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.03492
+   ],
+   "normal": [
+    0.00584,
+    -0.0,
+    0.99998
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.03387
+   ],
+   "normal": [
+    0.01431,
+    0.00559,
+    0.99988
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.03405
+   ],
+   "normal": [
+    -0.02863,
+    0.00025,
+    0.99959
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.03466
+   ],
+   "normal": [
+    0.00694,
+    0.00176,
+    -0.99997
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.0356
+   ],
+   "normal": [
+    -0.04788,
+    0.01574,
+    -0.99873
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.33,
+    -0.03638
+   ],
+   "normal": [
+    -0.03743,
+    0.03086,
+    -0.99882
+   ],
+   "side": "back"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.03484
+   ],
+   "normal": [
+    0.00194,
+    -0.00998,
+    -0.99995
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.20743,
+   -0.69761,
+   -0.05004
+  ],
+  "max": [
+   0.20743,
+   0.20385,
+   0.05094
+  ]
+ }
+}

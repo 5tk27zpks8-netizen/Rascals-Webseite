@@ -344,7 +344,9 @@ def to_gltf(v):
 
 def zones(b, bvh):
     out = {}
-    for name, (side, a, z) in b.p.get("zones", {}).items():
+    for name, zdef in b.p.get("zones", {}).items():
+        side, a, z = zdef[:3]
+        rot = zdef[3] if len(zdef) > 3 else 0
         if side in ("front", "back"):
             o = Vector((a, -1.0 if side == "front" else 1.0, z))
             d = Vector((0, 1 if side == "front" else -1, 0))
@@ -358,6 +360,8 @@ def zones(b, bvh):
         if n.dot(d) > 0:
             n = -n
         out[name] = {"position": to_gltf(p), "normal": to_gltf(n), "side": side}
+        if rot:
+            out[name]["drehung"] = rot  # Grad, in der Stoffebene (senkrechte Schriftzüge)
     return out
 
 
@@ -471,18 +475,25 @@ def details(b, garment, bvh, mats, lod="detail"):
             bm = bmesh.new()
             n = 32 if rack else 72
             lo, hi = [], []
-            for i in range(n):
-                a = 2 * math.pi * i / n
+            # Band endet beidseits am Verschlussbogen hinten
+            a_end = math.pi - math.asin(min(0.04 / b.p["rx"], 1.0))
+            for i in range(n + 1):
+                a = -a_end + 2 * a_end * i / n
                 lo.append(bm.verts.new((rx * math.sin(a), -ry * math.cos(a), 0.0015)))
                 hi.append(bm.verts.new((rx * 0.985 * math.sin(a), -ry * 0.985 * math.cos(a), 0.026)))
             for i in range(n):
-                j = (i + 1) % n
+                j = i + 1
                 bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
             me = bpy.data.meshes.new("schweissband")
             bm.to_mesh(me)
             bm.free()
             ob = bpy.data.objects.new("schweissband", me)
             bpy.context.scene.collection.objects.link(ob)
+            if b.p.get("naht"):
+                V = np.array([v.co for v in me.vertices])
+                nv = len(V)
+                # Ripsband (Rippen-Normalmap), mit derselben Steppnaht wie die Kronenunterkante angenäht
+                naht_attrs(ob, np.full(nv, 0.85), np.ones(nv), np.ones(nv), np.abs(0.026 - V[:, 2]) + 0.0009, np.ones(nv), rib=np.ones(nv))
             sol = ob.modifiers.new("s", "SOLIDIFY")
             sol.thickness = 0.0015
             apply_modifier(ob, sol)

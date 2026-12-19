@@ -239,7 +239,10 @@ float dNoise(vec3 x) {
 // Druck auf gewaschenem Stoff: mitgewaschen, leicht grau und fleckig (Vintage)
 if (uFade > 0.5) {
   float fn = dNoise(vObj * 90.0) * 0.6 + dNoise(vObj * 240.0) * 0.4;
-  diffuseColor.rgb *= 0.86 - 0.1 * smoothstep(0.4, 0.9, fn);
+  float fc = dNoise(vObj * 28.0);
+  diffuseColor.rgb *= 0.8 - 0.14 * smoothstep(0.4, 0.9, fn) - 0.06 * fc;
+  // Farbe teils ausgewaschen: der Stoff scheint fleckig durch
+  diffuseColor.a *= 1.0 - 0.32 * smoothstep(0.5, 0.95, fn) - 0.12 * smoothstep(0.55, 0.9, fc);
 }`,
       )
       .replace(

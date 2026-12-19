@@ -10,7 +10,15 @@ Prüfer: qa-kritiker, Grundlage: Bögen mit 8 Winkeln neben dem Katalogbild (`do
 | 4 | 7,5 | 6 | 7 |
 | 5 | 7 | 6,5 | 7,5 |
 
-Ergebnis nach Runde 5: **kein Pilot bestanden.** Nach Briefing §11 wird hier angehalten und der Nutzer entscheidet.
+Ergebnis nach Runde 5: **kein Pilot bestanden.** Nach Briefing §11 wurde angehalten; der Nutzer hat entschieden: anderer Modellbau-Ansatz (Grundschnitte klassisch als Quad-Netz statt SDF/Marching Cubes, siehe ENTSCHEIDUNGEN.md).
+
+## Neuer Ansatz (Quad-Netze)
+
+| Runde | Hoodie (Folie 7) | Oversize-Tee (Folie 16) | Cap gebogen (Folie 39) |
+|---|---|---|---|
+| Q1 | 6,5 | 7 | 7,5 |
+
+Q1: Alte Mängel fast vollständig behoben (Farbe Hoodie, Kapuzenöffnung, Ärmeldeckel, Kragen, Saum, Satin, Schirmwulst, Schirmspitzen, Untersicht). Neu bemängelt: Hoodie-Silhouette (waagerechte, dicke Ärmel, Kapuzenflügel), Tee ohne überschnittene Schulter und pixelige Waschung, Cap zu hell, Schirmstiche zu lang, Schweißband ohne Struktur.
 
 ## Offene Mängel nach Runde 5
 

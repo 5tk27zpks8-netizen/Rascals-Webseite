@@ -330,7 +330,37 @@ def build_top(b, lod="detail"):
     info = {"neck_loop": neck_loop, "idx": idx, "k_ab": k_ab}
 
     for side in (1, -1):
-        sleeve(B, b, loops[side], side, det, info)
+        if p.get("aermellos"):
+            # Armloch eingefasst: Saum mit Steppnaht, doppelte Lage
+            B.tag("saum", loops[side], closed=True)
+            for i in loops[side]:
+                B.dick[i] = 1.0
+        else:
+            sleeve(B, b, loops[side], side, det, info)
+    if p.get("raglan"):
+        # Raglannaht: von der Achsel schräg zum Halsausschnitt (vorne und hinten, beide Seiten)
+        nf = [j for j in range(N) if neck[j] and front[j]]
+        nb = [j for j in range(N) if neck[j] and back[j]]
+        for s0 in (0.0, 0.5):
+            cols = [j for j in hcols if abs(((s_all[j] - s0 + 0.5) % 1.0) - 0.5) < 0.25]
+            for jh in (min(cols, key=lambda j: ((s_all[j] - s0 + 0.5) % 1.0)), max(cols, key=lambda j: ((s_all[j] - s0 + 0.5) % 1.0))):
+                face = nf if front[jh] else nb
+                jn = min(face, key=lambda j: abs(((s_all[j] - s_all[jh] + 0.5) % 1.0) - 0.5))
+                d = ((s_all[jn] - s_all[jh] + 0.5) % 1.0) - 0.5
+                path = []
+                for k in range(k_ab, R):
+                    f = (k - k_ab) / (R - 1 - k_ab)
+                    jc = int(round((s_all[jh] + d * f) * N)) % N
+                    jp = path[-1][1] if path else jc
+                    step = 1 if ((jc - jp) % N) <= N // 2 else -1
+                    jj = jp
+                    while path and jj != jc:
+                        jj = (jj + step) % N
+                        path.append((k - 1, jj))
+                    path.append((k, jc))
+                line = [idx[k, j] for k, j in path if idx[k, j] >= 0]
+                B.tag("rille", line)
+                B.tag("stepp", line)
 
     if p.get("hood"):
         hood(B, b, neck_loop, det, info)
@@ -413,7 +443,8 @@ def sleeve(B, b, loop, side, det, info):
         for i in range(n):
             i1 = (i + 1) % n
             B.quad(A[i], A[i1], Bq[i1], Bq[i])
-    B.tag("rille", loop, closed=True)
+    if not p.get("raglan"):
+        B.tag("rille", loop, closed=True)
     if p.get("stepp_armloch"):
         B.tag("stepp", loop, closed=True)
     end = rings[-1]
@@ -492,7 +523,7 @@ def hood(B, b, neck_loop, det, info):
         Tt = np.array(B.V[grid[Rh, col]])
         for r in range(1, Rh):
             t = r / Rh
-            P = (1 - t) * N0 + t * Tt + D * math.sin(math.pi * t) ** 0.6
+            P = (1 - t) * N0 + t * Tt + D * math.sin(math.pi * t) ** h.get("bulge_exp", 0.6)
             # zur Kuppel runden: Richtung Ellipsoid um die Kapuzenmitte, an der Öffnungskante weniger
             u = s if s <= 0.5 else 1 - s
             w = math.sin(math.pi * t) ** 0.5 * float(smoothstep(0.0, 0.18, u)) * h.get("rund", 0.75)

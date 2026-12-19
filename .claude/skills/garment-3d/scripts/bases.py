@@ -227,7 +227,9 @@ def hoodie(zip=False):
             "brust-rechts": ("front", -0.11, -0.17),
             "ruecken-oben": ("back", 0.0, -0.172),
             "ruecken-mitte": ("back", 0.0, -0.36),
-            "ruecken-vertikal": ("back", 0.0, -0.36),
+            "ruecken-vertikal": ("back", 0.0, -0.36, -90),
+            "ruecken-vertikal-neben": ("back", -0.078, -0.36, -90),
+            "brust-mitte-unten": ("front", 0.0, -0.32),
             "nacken": ("back", 0.0, -0.17),
         },
         details=["kordeln"],
@@ -313,11 +315,15 @@ class Cap:
             th = 2 * math.pi * j / n_th
             sx, sy = math.sin(th), -math.cos(th)
             xe, ye = rx * sx, ry * sy
-            zb = float(self.zcut(np.array(xe), np.array(ye))) - 0.003
-            # Verschlussbogen hinten (gleiche Ellipse wie openings())
-            q = 1 - (xe / 0.034) ** 2 - ((ye - 0.1) / 0.05) ** 2
-            if q > 0 and ye > 0:
-                zb = max(zb, 0.05 * math.sqrt(q))
+            # Unterkante schließt bündig mit der Schirmunterseite ab (keine Lappen)
+            zb = float(self.zcut(np.array(xe), np.array(ye))) - 0.0015
+            # Verschlussbogen hinten (Ellipse wie openings()), unten weich ausgerundet statt Ecke
+            if ye > 0:
+                ax = abs(xe)
+                q = 1 - (ax / 0.034) ** 2 - ((ye - 0.1) / 0.05) ** 2
+                arch = 0.05 * math.sqrt(q) if q > 0 else 0.0
+                fil = 0.006 * float(smoothstep(0.046, 0.033, ax))
+                zb = max(zb, arch, fil if ax > 0.025 else zb)
             c = max(0.0, -zb)
             a_b = math.asin(min(1.0, max(0.0, zb) / hz) ** (pw / 2)) if zb > 0 else 0.0
             L = c + hz * (a_top - a_b)
@@ -377,7 +383,7 @@ def cap_gebogen():
     c.p["zones"] = {"front-mitte": ("front", 0.0, 0.046), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
     c.p["details"] = ["schirm", "schweissband", "riemen"]
     # Steppnähte: Riemenkanten 1,5 mm, Kronenunterkante 6,5 mm, Schirm 7 Reihen im Abstand 6,2 mm
-    c.p["naht"] = {"stepp": [0.0015, -1], "saum": [0.0065, -1, 0, 0], "tasche": [-1, -1, 0.0062, 7]}
+    c.p["naht"] = {"stepp": [0.0015, -1], "saum": [0.0065, -1, 0, 0], "tasche": [-1, -1, 0.0068, 6], "stich": 2600}
     c.p["bounds"] = ((-0.11, 0.11), (-0.12, 0.12), (-0.04, 0.12))
     return c
 
@@ -387,10 +393,10 @@ def hoodie_quad(zip=False):
     t = Top(
         t=0.056, t_top=0.0, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.72,
         neck_w=0.074, neck_df=0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
-        sleeve=[(0.296, -0.004, -0.19), (0.299, -0.008, -0.3), (0.302, -0.01, -0.45), (0.304, -0.012, -0.588)],
-        sleeve_r=[0.068, 0.065, 0.06, 0.056], sleeve_y=0.6, cuff=0.068, cuff_r=0.045,
-        band=0.062, band_w=0.018,
-        hood=dict(c=(0.0, 0.044, -0.048), r=(0.122, 0.054, 0.138), crown=(1.32, 2.95), bx=0.16, bx_edge=0.06, by=0.045),
+        sleeve=[(0.266, -0.004, -0.245), (0.276, -0.008, -0.34), (0.282, -0.01, -0.46), (0.286, -0.012, -0.588)],
+        sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042,
+        band=0.062, band_w=0.018, folds=0.002,
+        hood=dict(c=(0.0, 0.044, -0.048), r=(0.118, 0.052, 0.134), crown=(1.32, 2.95), bx=0.13, bx_edge=0.035, by=0.038, rund=0.8, bulge_exp=1.0, kuppel_r=(0.13, 0.08, 0.145)),
         pocket=None if zip else dict(z0=-0.585, z1=-0.39, wb=0.165, wt=0.122, hs=0.04),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
@@ -400,7 +406,9 @@ def hoodie_quad(zip=False):
             "brust-rechts": ("front", -0.11, -0.17),
             "ruecken-oben": ("back", 0.0, -0.172),
             "ruecken-mitte": ("back", 0.0, -0.36),
-            "ruecken-vertikal": ("back", 0.0, -0.36),
+            "ruecken-vertikal": ("back", 0.0, -0.36, -90),
+            "ruecken-vertikal-neben": ("back", -0.078, -0.36, -90),
+            "brust-mitte-unten": ("front", 0.0, -0.32),
             "nacken": ("back", 0.0, -0.17),
         },
         details=["kordeln"],
@@ -411,10 +419,10 @@ def hoodie_quad(zip=False):
 
 def tshirt_oversize_quad():
     t = Top(
-        w=0.25, t=0.05, t_top=0.0, hem=-0.78, top=0.004, shoulder_drop=0.30, neck_x=0.075,
-        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.185, arm_extra=-0.03, collar_h=0.019,
-        sleeve=[(0.318, -0.004, -0.2), (0.36, -0.005, -0.31)],
-        sleeve_r=[0.077, 0.071], sleeve_y=0.5, drape_frames=6, folds=0.0008,
+        w=0.272, t=0.05, t_top=0.0, hem=-0.78, top=0.004, shoulder_drop=0.24, neck_x=0.075,
+        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.205, arm_extra=-0.03, collar_h=0.019,
+        sleeve=[(0.33, -0.004, -0.245), (0.352, -0.005, -0.37)],
+        sleeve_r=[0.084, 0.08], sleeve_y=0.5, drape_frames=6, folds=0.0016,
         saum_stepp=True, stepp_armloch=True,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
@@ -424,6 +432,7 @@ def tshirt_oversize_quad():
             "ruecken-oben": ("back", 0.0, -0.145),
             "ruecken-mitte": ("back", 0.0, -0.3),
             "nacken": ("back", 0.0, -0.06),
+            "brust-mitte-unten": ("front", 0.0, -0.31),
         },
         details=[],
     )
@@ -431,7 +440,123 @@ def tshirt_oversize_quad():
     return t
 
 
+ZONEN_SHIRT = {
+    "brust-mitte": ("front", 0.0, -0.2),
+    "brust-links": ("front", 0.115, -0.16),
+    "brust-rechts": ("front", -0.115, -0.16),
+    "ruecken-oben": ("back", 0.0, -0.145),
+    "ruecken-mitte": ("back", 0.0, -0.3),
+    "ruecken-vertikal": ("back", 0.0, -0.36, -90),
+    "ruecken-vertikal-neben": ("back", -0.078, -0.36, -90),
+    "brust-mitte-unten": ("front", 0.0, -0.31),
+    "nacken": ("back", 0.0, -0.06),
+}
+
+
+def quad_top(**kw):
+    """Quad-Oberteil mit gemeinsamen Vorgaben; kw überschreibt."""
+    base = dict(t_top=0.0, top=0.004, arm_extra=-0.03, drape_frames=6, folds=0.0008, stepp_armloch=True,
+                zones=dict(ZONEN_SHIRT), details=[])
+    base.update(kw)
+    t = Top(**base)
+    t.quad = True
+    return t
+
+
+def tshirt_quad():
+    # Regular Fit: eingesetzte Ärmel, schräg nach unten, Rippkragen, Saum mit Steppnaht
+    return quad_top(
+        w=0.232, t=0.046, hem=-0.72, shoulder_drop=0.40, neck_x=0.07,
+        neck_w=0.078, neck_df=0.068, neck_db=0.02, arm_z=-0.205, collar_h=0.016,
+        sleeve=[(0.29, -0.004, -0.215), (0.34, -0.005, -0.33)], sleeve_r=[0.07, 0.062], sleeve_y=0.5,
+        saum_stepp=True, naht={"stepp": [0.0035, -1], "saum": [0.02, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def langarm_quad():
+    # B&C Langarm (Katalogfoto: Rippkragen, Rippbündchen an Ärmel und Saum)
+    return quad_top(
+        w=0.235, t=0.048, hem=-0.70, shoulder_drop=0.45, neck_x=0.07,
+        neck_w=0.078, neck_df=0.07, neck_db=0.02, arm_z=-0.215, collar_h=0.018,
+        sleeve=[(0.292, -0.004, -0.2), (0.297, -0.008, -0.33), (0.3, -0.01, -0.47), (0.302, -0.012, -0.59)],
+        sleeve_r=[0.066, 0.062, 0.057, 0.052], sleeve_y=0.55, cuff=0.055, cuff_r=0.04,
+        band=0.055, band_w=0.014,
+        naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def langarm_tailliert_quad():
+    return quad_top(
+        w=0.205, t=0.042, hem=-0.70, shoulder_drop=0.42, neck_x=0.065,
+        neck_w=0.072, neck_df=0.07, neck_db=0.02, arm_z=-0.2, collar_h=0.014,
+        sleeve=[(0.262, -0.004, -0.2), (0.268, -0.008, -0.34), (0.272, -0.01, -0.49), (0.274, -0.012, -0.62)],
+        sleeve_r=[0.06, 0.055, 0.049, 0.044], sleeve_y=0.55, saum_stepp=True,
+        naht={"stepp": [0.0035, -1], "saum": [0.018, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def sweater_quad(oversize=False):
+    if oversize:
+        geo = dict(w=0.262, t=0.056, hem=-0.70, shoulder_drop=0.30, neck_x=0.075, neck_w=0.082, arm_z=-0.2,
+                   sleeve=[(0.33, -0.004, -0.2), (0.345, -0.008, -0.33), (0.352, -0.01, -0.46), (0.356, -0.012, -0.57)],
+                   sleeve_r=[0.078, 0.074, 0.068, 0.062], cuff=0.06, cuff_r=0.046, band=0.065, band_w=0.03)
+    else:
+        geo = dict(w=0.24, t=0.054, hem=-0.70, shoulder_drop=0.48, neck_x=0.07, neck_w=0.078, arm_z=-0.22,
+                   sleeve=[(0.298, -0.004, -0.2), (0.302, -0.008, -0.32), (0.305, -0.01, -0.46), (0.307, -0.012, -0.585)],
+                   sleeve_r=[0.068, 0.064, 0.059, 0.055], cuff=0.062, cuff_r=0.043, band=0.062, band_w=0.018)
+    return quad_top(neck_df=0.07, neck_db=0.02, collar_h=0.02, sleeve_y=0.6, drape_frames=8,
+                    naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [-1, -1, 0, 0]}, **geo)
+
+
+def sportshirt_quad(lang=False):
+    # eng, Raglanärmel, kleiner Rundhals
+    sl = ([(0.262, -0.004, -0.2), (0.27, -0.008, -0.34), (0.274, -0.01, -0.49), (0.276, -0.012, -0.62)], [0.058, 0.052, 0.046, 0.041]) if lang \
+        else ([(0.27, -0.004, -0.2), (0.315, -0.005, -0.3)], [0.063, 0.055])
+    return quad_top(
+        w=0.208, t=0.042, hem=-0.70, shoulder_drop=0.42, neck_x=0.065,
+        neck_w=0.07, neck_df=0.062, neck_db=0.018, arm_z=-0.2, collar_h=0.012, raglan=True, stepp_armloch=False,
+        sleeve=sl[0], sleeve_r=sl[1], sleeve_y=0.55, saum_stepp=True,
+        naht={"stepp": [0.003, -1], "saum": [0.018, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def cropped_quad():
+    # ärmellos, kastig, kurz (Katalog: Washed, breite Armausschnitte, Rippkragen)
+    return quad_top(
+        w=0.25, t=0.05, hem=-0.6, shoulder_drop=0.32, neck_x=0.075,
+        neck_w=0.084, neck_df=0.07, neck_db=0.02, arm_z=-0.27, arm_extra=0.02, collar_h=0.018,
+        aermellos=True, saum_stepp=True, sleeve=[(0.3, 0, -0.2)], sleeve_r=[0.07],
+        naht={"stepp": [0.0035, -1], "saum": [0.012, 0.022, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def muskelshirt_quad():
+    return quad_top(
+        w=0.2, t=0.042, hem=-0.70, shoulder_drop=0.30, neck_x=0.06,
+        neck_w=0.068, neck_df=0.085, neck_db=0.03, arm_z=-0.29, arm_extra=0.035, collar_h=0.01,
+        aermellos=True, saum_stepp=True, sleeve=[(0.25, 0, -0.2)], sleeve_r=[0.06],
+        naht={"stepp": [0.003, -1], "saum": [0.009, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def cap_flach():
+    c = cap_gebogen()
+    c.curved = False
+    c.p.update(bend=0.35, tilt=0.06)
+    return c
+
+
 BASES = {
+    "tshirt": tshirt_quad,
+    "langarm": langarm_quad,
+    "langarm-tailliert": langarm_tailliert_quad,
+    "sweater": sweater_quad,
+    "sweater-oversize": lambda: sweater_quad(oversize=True),
+    "sportshirt-eng": sportshirt_quad,
+    "sportshirt-langarm-eng": lambda: sportshirt_quad(lang=True),
+    "cropped-shirt": cropped_quad,
+    "muskelshirt": muskelshirt_quad,
+    "cap-flach": cap_flach,
     "hoodie": hoodie_quad,
     "zip-hoodie": lambda: hoodie_quad(zip=True),
     "tshirt-oversize": tshirt_oversize_quad,

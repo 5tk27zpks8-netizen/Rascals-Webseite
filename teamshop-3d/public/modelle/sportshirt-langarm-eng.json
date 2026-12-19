@@ -1,0 +1,137 @@
+{
+ "base": "sportshirt-langarm-eng",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "sportshirt-langarm-eng.glb",
+   "tris": 42518
+  },
+  "rack": {
+   "file": "sportshirt-langarm-eng-rack.glb",
+   "tris": 7342
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.003,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.03538
+   ],
+   "normal": [
+    -0.00866,
+    0.01756,
+    0.99981
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.03339
+   ],
+   "normal": [
+    0.0197,
+    0.00611,
+    0.99979
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.03302
+   ],
+   "normal": [
+    -0.02578,
+    0.0059,
+    0.99965
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.034
+   ],
+   "normal": [
+    -1e-05,
+    0.00515,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.03625
+   ],
+   "normal": [
+    -0.01417,
+    0.01782,
+    -0.99974
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.33,
+    -0.03693
+   ],
+   "normal": [
+    -0.01451,
+    0.02707,
+    -0.99953
+   ],
+   "side": "back"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.03439
+   ],
+   "normal": [
+    -0.00134,
+    -0.01996,
+    -0.9998
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.31965,
+   -0.69451,
+   -0.04987
+  ],
+  "max": [
+   0.31986,
+   0.20385,
+   0.05046
+  ]
+ }
+}

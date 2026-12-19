@@ -113,6 +113,8 @@ export interface NahtConfig {
   stepp: number[]
   saum: number[]
   tasche: number[]
+  /** Stiche je Meter·2π (Standard 1150 ≈ 5,5 mm je Stich); kleine Teile feiner */
+  stich?: number
 }
 
 export interface GarmentMaterialOptions {
@@ -202,7 +204,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const ribRepeat = UV_UNIT / fabricMeta('_rippe').tile
 
   const color = new THREE.Color(o.color)
-  const shade = o.part === 'innen' ? 0.62 : o.part === 'unterschirm' ? 0.82 : 1
+  const shade = (o.part === 'innen' ? 0.62 : o.part === 'unterschirm' ? 0.82 : 1) * (o.cap ? 0.66 : 1)
   if (o.part === 'band') color.set('#1d1e22')
   color.multiplyScalar(shade)
 
@@ -213,7 +215,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     aoMap: orm,
     aoMapIntensity: 0.6,
     normalMap: normal,
-    normalScale: new THREE.Vector2(o.fabric === 'twill' ? 1 : 0.55, o.fabric === 'twill' ? 1 : 0.55),
+    normalScale: new THREE.Vector2(...(o.fabric === 'twill' || o.fabric === 'sweat' ? [1.1, 1.1] : [0.55, 0.55]) as [number, number]),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.35),
@@ -237,6 +239,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uCapR: { value: new THREE.Vector3(cap?.rx ?? 1, cap?.ry ?? 1, cap?.h ?? 1) },
       uCapBend: { value: cap?.bend ?? 0 },
       uEyelet: { value: cap ? capEyelets(cap) : [0, 1, 2, 3].map(() => new THREE.Vector3(99, 99, 99)) },
+      uStich: { value: naht?.stich ?? 1150 },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
     if (naht) {
@@ -289,6 +292,7 @@ varying vec4 vMask;
 varying vec2 vNaht;
 varying vec2 vUv0;
 varying vec3 vObj;
+uniform float uStich;
 #ifdef NAHT
 uniform vec2 uStepp;
 uniform vec4 uSaum;
@@ -297,7 +301,7 @@ uniform vec4 uTasche;
 float nahtLinie(float d, float o) {
   if (o <= 0.0) return 0.0;
   float fw = fwidth(d) + 1e-6;
-  return 1.0 - smoothstep(0.00032, 0.00032 + fw * 1.2, abs(d - o));
+  return (1.0 - smoothstep(0.00032, 0.00032 + fw * 1.2, abs(d - o))) * (1.0 - smoothstep(0.0009, 0.0024, fw));
 }
 float nahtReihe(float d, vec4 c) {
   float s = nahtLinie(d, c.x) + nahtLinie(d, c.y);
@@ -362,14 +366,14 @@ float n1 = vnoise(vObj * 6.0);
 // gedrehte Achsen, damit das Korn nicht in Quadraten steht
 vec3 q1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 q2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
-float grain = vnoise(q1 * 300.0 + 1.7) * 0.5 + vnoise(q2 * 170.0 + 5.3) * 0.36 + vnoise(q1 * 75.0 + 2.9) * 0.14;
-float cloud = vnoise(q2 * 9.0 + 4.1) - 0.5;
+float grain = vnoise(q1 * 120.0 + 1.7) * 0.45 + vnoise(q2 * 70.0 + 5.3) * 0.35 + vnoise(q1 * 30.0 + 2.9) * 0.2;
+float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.085 + edgeM * 0.06 + vMask.g * 0.02 + rim * 0.015;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.05 + edgeM * 0.06 + vMask.g * 0.02 + rim * 0.015;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
-float speck = smoothstep(0.3, 0.75, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.42 + 0.85 * speck) * (1.0 + 0.45 * cloud) + vec3(bleach + 0.004 * speck);
+float speck = smoothstep(0.2, 0.85, grain);
+diffuseColor.rgb = diffuseColor.rgb * (0.66 + 0.5 * speck) * (1.0 + 0.7 * cloud) + vec3(bleach + 0.004 * speck);
 #endif
 float seamDark = seamM * 0.24;
 #ifdef CAP_DETAIL
@@ -378,7 +382,7 @@ seamDark += capD.y;
 #endif
 diffuseColor.rgb *= 1.0 - clamp(seamDark, 0.0, 0.8);
 // Nähfaden: gestrichelt, heller als der Stoff
-float dash = smoothstep(-0.35, 0.25, sin(dot(vObj, vec3(0.83, 1.07, 0.91)) * 1150.0));
+float dash = smoothstep(-0.35, 0.25, sin(dot(vObj, vec3(0.83, 1.07, 0.91)) * uStich));
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), clamp(stitch * dash, 0.0, 1.0) * 0.85);`,
       )
       .replace(

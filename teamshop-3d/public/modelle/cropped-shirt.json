@@ -1,0 +1,137 @@
+{
+ "base": "cropped-shirt",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "cropped-shirt.glb",
+   "tris": 22654
+  },
+  "rack": {
+   "file": "cropped-shirt-rack.glb",
+   "tris": 4726
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.012,
+   0.022,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.03869
+   ],
+   "normal": [
+    -0.00776,
+    -0.00238,
+    0.99997
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.03978
+   ],
+   "normal": [
+    -0.00623,
+    -0.0111,
+    0.99992
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.03993
+   ],
+   "normal": [
+    -0.0321,
+    0.01809,
+    0.99932
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.03989
+   ],
+   "normal": [
+    0.01461,
+    0.00891,
+    -0.99985
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.04481
+   ],
+   "normal": [
+    -0.24128,
+    0.07205,
+    -0.96778
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.33,
+    -0.04687
+   ],
+   "normal": [
+    -0.23339,
+    0.05669,
+    -0.97073
+   ],
+   "side": "back"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.04054
+   ],
+   "normal": [
+    -0.00172,
+    -0.02661,
+    -0.99964
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.24621,
+   -0.60079,
+   -0.0666
+  ],
+  "max": [
+   0.2487,
+   0.20385,
+   0.06452
+  ]
+ }
+}

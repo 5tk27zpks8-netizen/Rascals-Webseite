@@ -13,7 +13,7 @@ export interface BaseInfo {
   base: string
   kind: string
   lods: Record<string, { file: string; tris: number }>
-  zones: Record<string, { position: number[]; normal: number[]; side: string }>
+  zones: Record<string, { position: number[]; normal: number[]; side: string; drehung?: number }>
   bbox: { min: number[]; max: number[] }
   cap?: CapShape
   naht?: NahtConfig
@@ -175,6 +175,8 @@ function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogPro
       const helper = new THREE.Object3D()
       helper.position.copy(pos)
       helper.lookAt(pos.clone().add(new THREE.Vector3(n.x, 0, n.z).normalize()))
+      // senkrechte Schriftzüge: in der Stoffebene gedreht
+      if (zone.drehung) helper.rotateZ((zone.drehung * Math.PI) / 180)
       const depth = Math.min(0.085, Math.max(0.03, w * 0.6))
       target.matrixWorld.identity()
       const geo = new DecalGeometry(target, pos, helper.rotation, new THREE.Vector3(w, h, depth))
