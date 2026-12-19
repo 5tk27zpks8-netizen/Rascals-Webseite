@@ -44,7 +44,7 @@ uniform vec2 uCanvas;
 uniform vec2 uPivot;
 uniform vec4 uImg;
 uniform float uTurn, uLift, uLiftY, uScale, uSwing, uTilt;
-uniform float uBendX, uBendZ, uRipple, uTime, uDepth, uPersp, uFlex, uShadow;
+uniform float uBendX, uBendZ, uRipple, uTime, uDepth, uPersp, uFlex, uShadow, uZ0;
 uniform vec2 uShadowOff;
 varying vec2 vUv;
 varying vec3 vNormal;
@@ -57,7 +57,8 @@ vec3 deform(vec2 st) {
   float lag = pow(hang, 1.6) * uFlex;
   // Volumen: in der Mitte nach vorn gewoelbt, an den Seiten flach.
   float bulge = uDepth * uImg.z * pow(max(cos(u * 3.14159), 0.0), 0.75) * smoothstep(0.0, 0.32, st.y);
-  float z = bulge;
+  // uZ0: Wölbung an den Buegelspitzen = Ebene des Buegels.
+  float z = bulge - uZ0;
   x += lag * uBendX * uImg.w;
   z += lag * uBendZ * uImg.w;
   // Stoffwellen, die nach unten laufen.
@@ -137,15 +138,15 @@ void main() {
    Bild vorbereiten: weissen Hintergrund vom Rand her entfernen.
    --------------------------------------------------------------------- */
 const textureCache = new Map();
-function loadMasked(url, maxSide) {
-  const key = `${url}|${maxSide}`;
+function loadMasked(url, maxSide, single) {
+  const key = `${url}|${maxSide}|${single ? 1 : 0}`;
   if (textureCache.has(key)) return textureCache.get(key);
   const job = new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
     img.onload = () => {
-      try { resolve(maskWhite(img, maxSide)); } catch (error) { reject(error); }
+      try { resolve(maskWhite(img, maxSide, single)); } catch (error) { reject(error); }
     };
     img.onerror = () => reject(new Error('image'));
     img.src = url;
@@ -154,7 +155,7 @@ function loadMasked(url, maxSide) {
   return job;
 }
 
-function maskWhite(img, maxSide) {
+function maskWhite(img, maxSide, single) {
   const ratio = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
   const w = Math.max(8, Math.round(img.naturalWidth * ratio));
   const h = Math.max(8, Math.round(img.naturalHeight * ratio));
@@ -191,22 +192,62 @@ function maskWhite(img, maxSide) {
   // 2. Nur die grossen Flaechen behalten (Ware), kleine Inseln (Logos in den Ecken) raus.
   const label = new Int32Array(n);
   const sizes = [0];
+  const boxes = [null];
   for (let i = 0; i < n; i += 1) {
     if (bg[i] || label[i]) continue;
     const id = sizes.length;
     let size = 0;
+    const box = [w, h, 0, 0];
     top = 0; stack[top++] = i; label[i] = id;
     while (top) {
       const j = stack[--top];
       size += 1;
-      const x = j % w;
+      const x = j % w, y = (j - x) / w;
+      if (x < box[0]) box[0] = x;
+      if (y < box[1]) box[1] = y;
+      if (x > box[2]) box[2] = x;
+      if (y > box[3]) box[3] = y;
       const near = [x > 0 ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j >= w ? j - w : -1, j < n - w ? j + w : -1];
       for (const k of near) if (k >= 0 && !bg[k] && !label[k]) { label[k] = id; stack[top++] = k; }
     }
     sizes.push(size);
+    boxes.push(box);
   }
   const biggest = Math.max(...sizes);
-  const keep = sizes.map((s) => s >= biggest * 0.12);
+  let keep = sizes.map((s) => s >= biggest * 0.12);
+
+  // Fotos mit Vorder- und Rueckansicht untereinander: nur das Teil, das oben
+  // in der Mitte beginnt, kommt auf den Buegel.
+  if (single) {
+    let main = 0;
+    for (let y = 0; y < h && !main; y += 1) {
+      for (let x = Math.round(w * 0.3); x < w * 0.7; x += 1) {
+        const id = label[y * w + x];
+        if (id && sizes[id] >= biggest * 0.25) { main = id; break; }
+      }
+    }
+    if (!main) main = sizes.indexOf(biggest);
+    const m = boxes[main];
+    // Ausdehnung des Hauptteils je Zeile: Kleinteile (Reissverschluss,
+    // Kordel) bleiben nur, wenn sie innerhalb dieser Silhouette liegen –
+    // Herstellerlogos neben der Kapuze fliegen raus.
+    const rowL = new Int32Array(h).fill(w), rowR = new Int32Array(h).fill(-1);
+    for (let i = 0; i < n; i += 1) {
+      if (label[i] !== main) continue;
+      const x = i % w, y = (i - x) / w;
+      if (x < rowL[y]) rowL[y] = x;
+      if (x > rowR[y]) rowR[y] = x;
+    }
+    keep = sizes.map((size, id) => {
+      if (!id || size < biggest * 0.002) return false;
+      if (id === main) return true;
+      const b = boxes[id];
+      const cx = (b[0] + b[2]) / 2, cy = Math.round((b[1] + b[3]) / 2);
+      const inside = cy >= m[1] && cy <= m[3] && cx > rowL[cy] && cx < rowR[cy];
+      const overlap = Math.min(b[3], m[3]) - Math.max(b[1], m[1]);
+      return inside || (size >= biggest * 0.12 && overlap > (b[3] - b[1]) * 0.6);
+    });
+  }
 
   // 3. Alpha setzen, Kanten weich, Weiss aus den Kantenpixeln herausrechnen.
   for (let i = 0; i < n; i += 1) {
@@ -220,7 +261,32 @@ function maskWhite(img, maxSide) {
     d[o + 3] = Math.round(a * 255);
   }
   ctx.putImageData(image, 0, 0);
-  return canvas;
+
+  // Wurde eine zweite Ansicht darunter entfernt: Bild unten abschneiden, damit
+  // das verbleibende Teil die volle Breite bekommt.
+  let out = canvas;
+  if (single) {
+    let bottom = 0;
+    keep.forEach((k, id) => { if (k && boxes[id][3] > bottom) bottom = boxes[id][3]; });
+    const cut = Math.min(h, bottom + Math.round(h * 0.02) + 1);
+    if (cut < h * 0.85) {
+      out = document.createElement('canvas');
+      out.width = w; out.height = cut;
+      out.getContext('2d').drawImage(canvas, 0, 0);
+    }
+  }
+  const H = out.height;
+
+  // Silhouette je Zeile (links/rechts), damit der Buegel in die Schultern passt.
+  const left = new Int16Array(H).fill(-1);
+  const right = new Int16Array(H).fill(-1);
+  for (let y = 0; y < H; y += 1) {
+    for (let x = 0; x < w; x += 1) if (d[(y * w + x) * 4 + 3] > 140) { left[y] = x; break; }
+    if (left[y] < 0) continue;
+    for (let x = w - 1; x >= 0; x -= 1) if (d[(y * w + x) * 4 + 3] > 140) { right[y] = x; break; }
+  }
+  out.profile = { w, h: H, left, right };
+  return out;
 }
 
 /* ---------------------------------------------------------------------
@@ -282,7 +348,7 @@ class ClothStage {
       uniforms: {
         tMap: u(null), uCanvas: u([1, 1]), uPivot: u([0, 0]), uImg: u([0, 0, 1, 1]),
         uTurn: u(0), uLift: u(0), uLiftY: u(0), uScale: u(1), uSwing: u(0), uTilt: u(0),
-        uBendX: u(0), uBendZ: u(0), uRipple: u(0), uTime: u(0), uDepth: u(0.08), uPersp: u(1100),
+        uBendX: u(0), uBendZ: u(0), uRipple: u(0), uTime: u(0), uDepth: u(0.08), uZ0: u(0), uPersp: u(1100),
         uFlex: u(1), uShadow: u(0), uShadowOff: u([7, 12]), uAlpha: u(1), uTexel: u([0.002, 0.002])
       }
     });
@@ -302,6 +368,7 @@ class ClothStage {
       const kind = KIND[el.dataset.cloth] || KIND.garment;
       const item = {
         el, img, box, kind,
+        hanger: el.querySelector('[data-cloth-hanger]'),
         list: el.closest('[data-cloth-list]'),
         texture: null, ready: false,
         swing: { x: 0, v: 0 }, tilt: { x: 0, v: 0 },
@@ -318,11 +385,16 @@ class ClothStage {
   }
 
   async prepare(item) {
-    const url = item.img.currentSrc || item.img.src;
-    const display = Math.max(item.img.clientWidth, 120) * Math.min(window.devicePixelRatio || 1, 2);
-    const maxSide = clamp(Math.round(display * 1.6), 384, 1024);
+    const url = item.img.dataset.clothSrc || item.img.currentSrc || item.img.src;
+    const display = Math.max(item.img.clientWidth, item.img.clientHeight, 160) * Math.min(window.devicePixelRatio || 1, 2);
+    const maxSide = clamp(Math.round(display * 1.35), 512, 1280);
     try {
-      const canvas = await loadMasked(url, maxSide);
+      const canvas = await loadMasked(url, maxSide, item.kind === KIND.garment);
+      item.profile = canvas.profile;
+      item.natural = [canvas.width, canvas.height];
+      // Freigestelltes Bild auch fuer die Detailansicht der Startseite.
+      item.el.__clothSize = [canvas.width, canvas.height];
+      canvas.toBlob((blob) => { if (blob) item.el.__clothUrl = URL.createObjectURL(blob); }, 'image/png');
       const gl = this.gl;
       item.texture = new Texture(gl, {
         image: canvas,
@@ -342,10 +414,23 @@ class ClothStage {
       // Etiketten liegen sonst unter der Leinwand: auf eine eigene Ebene
       // ueber dem Stoff heben, die dieselbe Bewegung bekommt.
       const tags = [...item.el.querySelectorAll('[data-cloth-tag]')];
-      if (tags.length) {
+      const svg = item.hanger?.querySelector('svg');
+      if (tags.length || svg) {
         const follow = document.createElement('span');
         follow.className = `cloth-follow cloth-follow--${item.el.dataset.cloth}`;
         follow.setAttribute('aria-hidden', 'true');
+        // Der Haken kommt vorn aus dem Kragen: Er liegt ueber dem Stoff, die
+        // Buegelarme bleiben darunter (im Stoff verborgen).
+        if (svg) {
+          const hook = document.createElement('span');
+          hook.className = 'cloth-hook';
+          const copy = svg.cloneNode(true);
+          copy.querySelectorAll('path').forEach((path, i) => { if (i > 0) path.remove(); });
+          hook.append(copy);
+          hook.style.color = getComputedStyle(item.hanger).color;
+          follow.append(hook);
+          item.hook = hook;
+        }
         tags.forEach((tag) => follow.append(tag));
         item.box.append(follow);
         item.follow = follow;
@@ -362,6 +447,100 @@ class ClothStage {
     const value = parseFloat(raw);
     if (Number.isNaN(value)) return 0;
     return raw.endsWith('rad') ? value : value * DEG;
+  }
+
+  offset(node, until) {
+    let x = 0, y = 0;
+    while (node && node !== until) { x += node.offsetLeft; y += node.offsetTop; node = node.offsetParent; }
+    return [x, y];
+  }
+
+  // Buegel in die Schultern: Das Teil so weit anheben, dass die Spitzen der
+  // Buegelarme knapp unter der ersten Zeile liegen, die breiter ist als der
+  // Buegel. Dann verdeckt der Stoff die Arme, und nur der Haken schaut aus
+  // dem Kragen.
+  fitHanger(it, cx0, cy0, cw, ch) {
+    const hang = it.hanger, pr = it.profile;
+    if (!hang || !pr || !hang.offsetWidth) { it.z0 = 0; it.fitDx = 0; return 0; }
+    const [hx0, hy0] = this.offset(hang, it.el);
+    const hW = hang.offsetWidth, hH = hang.offsetHeight;
+    const key = [cx0, cy0, cw, ch, hx0, hy0, hW, hH].map((v) => Math.round(v)).join('|');
+    if (key === it.fitKey) return it.fitUp;
+    const hx = hx0 + hW / 2;
+    // Buegel (viewBox 120 x 52): Spitzen samt Strichkappe bei x 7 bis 113,
+    // unterer Steg bei y 50. Etwas Luft, damit kein Ende heraussticht.
+    const span = hW * (53 / 120) * 1.1;
+    // Mitte des Teils (Schulterpartie) auf die Buegelmitte: Fotos sind nicht
+    // immer mittig, am Buegel haengt das Teil aber gerade.
+    let first = -1;
+    for (let y = 0; y < pr.h && first < 0; y += 1) if (pr.left[y] >= 0) first = y;
+    let mid = 0, cnt = 0;
+    const y0 = first + Math.round(pr.h * 0.06), y1 = first + Math.round(pr.h * 0.2);
+    for (let y = Math.max(0, y0); y < Math.min(pr.h, y1); y += 1) {
+      if (pr.left[y] < 0) continue;
+      mid += (pr.left[y] + pr.right[y] + 1) / 2; cnt += 1;
+    }
+    const dx = cnt ? clamp(hx - (cx0 + (mid / cnt / pr.w) * cw), -cw * 0.08, cw * 0.08) : 0;
+    // Erste Zeile, die breiter ist als der Buegel (Massstab sc).
+    const shoulderRow = (sc) => {
+      for (let y = 0; y < pr.h; y += 1) {
+        if (pr.left[y] < 0) continue;
+        const l = cx0 + dx + (pr.left[y] / pr.w) * cw;
+        const r = cx0 + dx + ((pr.right[y] + 1) / pr.w) * cw;
+        if (l <= hx - span * sc && r >= hx + span * sc) return y;
+      }
+      return -1;
+    };
+    // Halbe Stoffbreite (um die Buegelmitte) in einer Hoehe y (Elementkoordinaten).
+    const halfAt = (y) => {
+      const row = clamp(Math.round(((y - cy0) / ch) * pr.h), 0, pr.h - 1);
+      if (pr.left[row] < 0) return 0;
+      const l = cx0 + dx + (pr.left[row] / pr.w) * cw;
+      const r = cx0 + dx + ((pr.right[row] + 1) / pr.w) * cw;
+      return Math.max(0, Math.min(hx - l, r - hx));
+    };
+    const topY = cy0 + (first / pr.h) * ch;
+    const lift = (sc) => {
+      const row = shoulderRow(sc);
+      return row < 0 ? 0 : cy0 + (row / pr.h) * ch + ch * 0.03 - (hy0 + hH * sc * (51 / 52));
+    };
+    // Die Hakenschlaufe ueber der Stange bleibt frei: Das Teil darf hoechstens
+    // bis knapp unter die Schlaufe reichen. Reicht die Hoehe dann nicht fuer
+    // die Schultern (hohe Kapuze), wird dieser Buegel etwas schmaler.
+    let scale = 1;
+    let up = lift(1);
+    for (let n = 0; n < 4; n += 1) {
+      const maxUp = topY - (hy0 + hH * scale * 0.32);
+      if (up <= maxUp) break;
+      up = maxUp;
+      const bar = hy0 + hH * scale * (51 / 52) - up + ch * 0.03;
+      const need = clamp(halfAt(bar) / (span), 0.6, 1);
+      if (Math.abs(need - scale) < 0.01) break;
+      scale = need;
+      up = Math.min(lift(scale), topY - (hy0 + hH * scale * 0.32));
+    }
+    up = clamp(up, -ch * 0.08, ch * 0.3);
+    const tipsS = hy0 + hH * scale * (51 / 52);
+    const spanS = span * scale;
+    it.hanger.style.transform = scale < 0.995 ? `scale(${scale.toFixed(3)})` : '';
+    it.el.style.setProperty('--hanger-scale', scale.toFixed(3));
+    // Woelbung an den Buegelspitzen (gleiche Formel wie im Shader): Diese
+    // Stelle soll in der Buegelebene liegen, sonst wandert der Stoff beim
+    // seitlichen Drehen vom Buegel weg.
+    const k = it.kind;
+    const uTip = Math.min(0.5, spanS / cw);
+    const t = clamp((tipsS + up - cy0) / ch / 0.32, 0, 1);
+    it.z0 = k.depth * cw * Math.pow(Math.max(Math.cos(uTip * Math.PI), 0), 0.75) * t * t * (3 - 2 * t);
+    it.fitKey = key;
+    it.fitUp = up;
+    it.fitDx = dx;
+    // Sitz relativ zur Bildbreite, damit andere Groessen ihn uebernehmen koennen.
+    it.el.__clothFit = { top: (cy0 - up - hy0) / cw, dx: dx / cw, hanger: hW / cw, scale };
+    if (it.hook) Object.assign(it.hook.style, { left: `${hx0 + (hW * (1 - scale)) / 2}px`, top: `${hy0}px`, width: `${hW * scale}px` });
+    it.el.style.setProperty('--cloth-dx', `${dx.toFixed(1)}px`);
+    // Das (unsichtbare) Foto ruecken wir mit, damit Flug und Messungen passen.
+    it.el.style.setProperty('--cloth-up', `${up.toFixed(1)}px`);
+    return up;
   }
 
   state(item) {
@@ -435,9 +614,14 @@ class ClothStage {
       // bewegt Buehne und Teil gemeinsam, ist aber trotzdem Fahrt.
       it.qx = br.left + br.width / 2;
       it.qy = br.top + pad;
-      let ox = 0, oy = 0, node = it.img;
-      while (node && node !== it.el) { ox += node.offsetLeft; oy += node.offsetTop; node = node.offsetParent; }
-      it.rect = [ox - it.el.offsetWidth / 2, oy, it.img.offsetWidth, it.img.offsetHeight];
+      // Bildflaeche wie im CSS (object-fit: contain, oben mittig), nicht die ganze Box.
+      const [ox, oy] = this.offset(it.img, it.el);
+      const bw = it.img.offsetWidth, bh = it.img.offsetHeight;
+      const sc = Math.min(bw / it.natural[0], bh / it.natural[1]);
+      const cw = it.natural[0] * sc, ch = it.natural[1] * sc;
+      const cx0 = ox + (bw - cw) / 2;
+      it.up = this.fitHanger(it, cx0, oy, cw, ch);
+      it.rect = [cx0 + (it.fitDx || 0) - it.el.offsetWidth / 2, oy - it.up, cw, ch];
       it.alpha = parseFloat(getComputedStyle(it.el).opacity);
       if (it.follow) it.followBox = [it.el.offsetLeft, it.el.offsetTop, it.el.offsetWidth, it.el.offsetHeight];
       it.st = this.state(it);
@@ -486,7 +670,7 @@ class ClothStage {
       // Maus streift durch: anstossen.
       if (it.hit) it.swing.v = clamp(it.swing.v - pointer.vx * 0.00055, -3, 3);
       // Auswahl: einmal kraeftig anschubsen.
-      if (it.st.picked && !it.picked) it.swing.v += (it.swing.x > 0 ? -1 : 1) * 2.2;
+      if (it.st.picked && !it.picked) it.swing.v += (it.swing.x > 0 ? -1 : 1) * 1.2;
       it.picked = it.st.picked;
 
       // Zustaende (Drehen nach vorn, anheben) als Feder mit leichtem Ueberschwingen.
@@ -547,6 +731,7 @@ class ClothStage {
         uni.uBendZ.value = clamp(it.tilt.x * 0.4 + it.tilt.v * 0.05, -0.05, 0.22);
         uni.uRipple.value = Math.min(0.03, 0.0035 + (Math.abs(it.swing.v) + Math.abs(it.tilt.v)) * 0.008) * k.flex;
         uni.uDepth.value = k.depth;
+        uni.uZ0.value = it.z0 || 0;
         uni.uPersp.value = k.persp;
         uni.uFlex.value = k.flex;
         uni.uShadow.value = pass;

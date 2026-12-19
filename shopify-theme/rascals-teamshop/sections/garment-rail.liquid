@@ -61,9 +61,9 @@
           {%- endif -%}
           <li class="garment" style="--i: {{ shown }};">
             <button class="garment__hang" type="button" data-cloth="garment" data-garment-open="{{ shown }}" aria-label="{{ product.title | escape }} ansehen">
-              <span class="garment__hanger" aria-hidden="true">{%- render 'garment-hanger' -%}</span>
+              <span class="garment__hanger" data-cloth-hanger aria-hidden="true">{%- render 'garment-hanger' -%}</span>
               <span class="garment__body">
-                <img src="{{ product.featured_image | image_url: width: 600 }}" srcset="{{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w, {{ product.featured_image | image_url: width: 900 }} 900w" sizes="(min-width: 760px) 14vw, 40vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-trim-src="{{ product.featured_image | image_url: width: 160 }}">
+                <img src="{{ product.featured_image | image_url: width: 600 }}" srcset="{{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w, {{ product.featured_image | image_url: width: 900 }} 900w" sizes="(min-width: 760px) 14vw, 40vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-trim-src="{{ product.featured_image | image_url: width: 160 }}" data-cloth-src="{{ product.featured_image | image_url: width: 1000 }}">
               </span>
             </button>
           </li>

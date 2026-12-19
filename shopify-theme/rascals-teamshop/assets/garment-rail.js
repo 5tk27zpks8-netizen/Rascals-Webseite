@@ -104,6 +104,33 @@
       return `translate(${dx}px, ${dy}px) scale(${s}) perspective(${1100 / s}px) rotateY(${turn})`;
     }
 
+    // Lebendige Fassung (rascals-cloth.js): freigestelltes Bild und den an der
+    // Stange gemessenen Sitz am Buegel uebernehmen. So steckt der Buegel auch
+    // hier im Kleidungsstueck, und kein weisses Fotofeld verdeckt den Haken.
+    let hook = null;
+    function fitFromRack(opener) {
+      const fit = opener.__clothFit;
+      const hanger = figure.querySelector('.garment__hanger');
+      if (!figure.classList.contains('is-cutout') || !fit || !hanger || !hanger.offsetWidth) return;
+      const [nw, nh] = opener.__clothSize;
+      const content = Math.min(img.offsetWidth, img.offsetHeight * (nw / nh));
+      const scale = (fit.hanger * fit.scale * content) / hanger.offsetWidth;
+      figure.style.setProperty('--hanger-scale', scale.toFixed(3));
+      const top = fit.top * content;
+      const now = img.offsetTop - hanger.offsetTop;
+      img.style.setProperty('--cloth-up', `${(now - top).toFixed(1)}px`);
+      img.style.setProperty('--cloth-dx', `${(fit.dx * content).toFixed(1)}px`);
+      if (!hook) {
+        hook = document.createElement('span');
+        hook.className = 'garment-detail__hook';
+        hook.setAttribute('aria-hidden', 'true');
+        const svg = hanger.querySelector('svg').cloneNode(true);
+        svg.querySelectorAll('path').forEach((path, i) => { if (i > 0) path.remove(); });
+        hook.append(svg);
+        figure.append(hook);
+      }
+    }
+
     function findVariant(selected) {
       return current.product.variants.find((v) => v.options.every((value, i) => value === selected[i]));
     }
@@ -191,15 +218,26 @@
       // Das Original verschwindet sofort, sonst haengt das Teil kurz doppelt da.
       opener.classList.add('is-away');
       img.style.removeProperty('--trim');
+      img.style.removeProperty('--cloth-up');
+      img.style.removeProperty('--cloth-dx');
+      figure.style.removeProperty('--hanger-scale');
       const rackImg = opener.querySelector('.garment__body img');
-      const rackTrim = rackImg?.style.getPropertyValue('--trim');
-      if (rackTrim) img.style.setProperty('--trim', rackTrim);
-      img.width = product.w || 1000;
-      img.height = product.h || 1000;
-      img.src = product.image;
+      const cutout = opener.__clothUrl && opener.__clothSize && opener.__clothFit;
+      figure.classList.toggle('is-cutout', Boolean(cutout));
+      if (cutout) {
+        [img.width, img.height] = opener.__clothSize;
+        img.src = opener.__clothUrl;
+      } else {
+        const rackTrim = rackImg?.style.getPropertyValue('--trim');
+        if (rackTrim) img.style.setProperty('--trim', rackTrim);
+        img.width = product.w || 1000;
+        img.height = product.h || 1000;
+        img.src = product.image;
+      }
       const before = stage.offsetHeight;
       detail.hidden = false;
       stage.classList.add('is-open');
+      fitFromRack(opener);
       resize(before);
       if (img.decode) { try { await img.decode(); } catch (e) { /* Bild laedt weiter */ } }
       const to = img.getBoundingClientRect();
