@@ -205,6 +205,24 @@
   .showroom__rail { left: -1rem; right: -1rem; }
 }
 
+/* ---------------------------------------------------------------------
+   Lebendige Fassung (assets/rascals-cloth.js): Sobald ein Teil als Stoff
+   in WebGL gezeichnet wird, traegt es .is-cloth. Das Foto im DOM wird
+   unsichtbar, Buegel und Etikett bleiben und folgen der Bewegung; die
+   Transformation schreibt das Skript selbst.
+   --------------------------------------------------------------------- */
+.cloth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-cloth].is-cloth { z-index: auto !important; transform-origin: 50% 0 !important; transition-property: opacity !important; transition-duration: .35s; animation: none !important; will-change: transform; }
+[data-cloth].is-cloth img { opacity: 0; }
+.showroom__scene { position: relative; }
+/* Preisschilder liegen bei aktivem Stoff auf einer eigenen Ebene ueber der
+   Leinwand; das Script gibt ihr dieselbe Bewegung wie dem Teil. */
+.cloth-follow { position: absolute; z-index: 3; display: block; pointer-events: none; transform-origin: 50% 0; will-change: transform; }
+.cloth-follow--garment .sr-tag { top: 30px; left: 66%; }
+.cloth-follow--cap .sr-tag { top: 14px; left: calc(50% + 14px); }
+.cloth-follow.is-focus .sr-tag { outline: 3px solid #ffca28; outline-offset: 2px; }
+.is-cloth .sr-garment__swing { animation: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .sr-garment, .sr-garment__swing, .sr-cap, .sr-tag, .showroom__status, .product-card.is-sr-leaving, .product-card.is-sr-entering { transition: none; animation: none; }
   .showroom { --turn: 0deg; }

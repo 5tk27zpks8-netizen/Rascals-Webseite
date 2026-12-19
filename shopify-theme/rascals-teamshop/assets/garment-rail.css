@@ -183,6 +183,17 @@
   .garment-detail__back { top: 0; left: 0; width: 40px; height: 40px; }
 }
 
+/* ---------------------------------------------------------------------
+   Lebendige Fassung (assets/rascals-cloth.js): Sobald ein Teil als Stoff
+   in WebGL gezeichnet wird, traegt es .is-cloth. Das Foto im DOM wird
+   unsichtbar, Buegel und Etikett bleiben und folgen der Bewegung; die
+   Transformation schreibt das Skript selbst.
+   --------------------------------------------------------------------- */
+.cloth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-cloth].is-cloth { z-index: auto !important; transform-origin: 50% 0 !important; transition-property: opacity !important; transition-duration: .35s; animation: none !important; will-change: transform; }
+[data-cloth].is-cloth img { opacity: 0; }
+.garment__hang.is-cloth:focus-visible { outline: 3px solid #ffca28; outline-offset: 6px; }
+
 @media (prefers-reduced-motion: reduce) {
   .garment__hang, .garment-rail__list, .hang-tag, .garment-detail__tags, .garment-detail__info, .garment-detail__back { transition: none; }
   .garment-detail__figure.is-swinging, .hang-tag-wrap.is-swinging { animation: none; }

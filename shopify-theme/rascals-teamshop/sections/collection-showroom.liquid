@@ -47,10 +47,10 @@
     {%- endfor -%}
     {%- unless match -%}{%- continue -%}{%- endunless -%}
     <li class="sr-item" data-sr-item>
-      <a class="sr-garment" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
+      <a class="sr-garment" data-cloth="garment" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
         <span class="sr-garment__swing">
         <span class="sr-garment__hanger" aria-hidden="true">{%- render 'garment-hanger' -%}</span>
-        <span class="sr-tag" aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
+        <span class="sr-tag" data-cloth-tag aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
         <span class="sr-garment__body">
           <img src="{{ product.featured_image | image_url: width: 500 }}" srcset="{{ product.featured_image | image_url: width: 300 }} 300w, {{ product.featured_image | image_url: width: 500 }} 500w, {{ product.featured_image | image_url: width: 700 }} 700w" sizes="(min-width: 990px) 12vw, 36vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-sr-probe="{{ product.featured_image | image_url: width: 160 }}">
         </span>
@@ -73,9 +73,9 @@
     {%- endfor -%}
     {%- unless match -%}{%- continue -%}{%- endunless -%}
     <li class="sr-item sr-item--cap" data-sr-item>
-      <a class="sr-cap" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
+      <a class="sr-cap" data-cloth="cap" href="{{ product.url }}" data-sr-pick="{{ product.handle }}" data-sr-title="{{ product.title | escape }}" aria-label="{{ product.title | escape }}, {{ product.price | money | strip_html }}">
         <span class="sr-cap__peg" aria-hidden="true"></span>
-        <span class="sr-tag" aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
+        <span class="sr-tag" data-cloth-tag aria-hidden="true">{{ product.price | money_without_trailing_zeros | strip_html }}</span>
         <img src="{{ product.featured_image | image_url: width: 400 }}" srcset="{{ product.featured_image | image_url: width: 260 }} 260w, {{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w" sizes="(min-width: 990px) 11vw, 34vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-sr-probe="{{ product.featured_image | image_url: width: 160 }}">
       </a>
     </li>
@@ -86,8 +86,9 @@
 {%- if rail_count > 0 or wall_count > 0 -%}
   {{ 'collection-showroom.css' | asset_url | stylesheet_tag }}
   <script src="{{ 'collection-showroom.js' | asset_url }}" defer></script>
+  <script src="{{ 'rascals-cloth.js' | asset_url }}" defer></script>
 
-  <section class="showroom" data-showroom aria-labelledby="ShowroomTitle-{{ section.id }}">
+  <section class="showroom" data-showroom data-cloth-root aria-labelledby="ShowroomTitle-{{ section.id }}">
     <div class="page-width">
       <div class="showroom__head">
         <div>
@@ -97,18 +98,18 @@
         {%- if section.settings.hint != blank -%}<p class="showroom__hint">{{ section.settings.hint | escape }}</p>{%- endif -%}
       </div>
 
-      <div class="showroom__scene{% if rail_count > 0 and wall_count > 0 %} showroom__scene--split{% endif %}">
+      <div class="showroom__scene{% if rail_count > 0 and wall_count > 0 %} showroom__scene--split{% endif %}" data-cloth-stage>
         {%- if rail_count > 0 -%}
           <div class="showroom__zone showroom__zone--rail" data-sr-zone>
             <p class="showroom__label">{{ section.settings.apparel_label | escape }}</p>
             <div class="showroom__rail" aria-hidden="true"></div>
-            <ul class="showroom__list showroom__list--rail" role="list">{{ rail_items }}</ul>
+            <ul class="showroom__list showroom__list--rail" role="list" data-cloth-list>{{ rail_items }}</ul>
           </div>
         {%- endif -%}
         {%- if wall_count > 0 -%}
           <div class="showroom__zone showroom__zone--wall" data-sr-zone>
             <p class="showroom__label">{{ section.settings.headwear_label | escape }}</p>
-            <ul class="showroom__list showroom__list--wall" role="list">{{ wall_items }}</ul>
+            <ul class="showroom__list showroom__list--wall" role="list" data-cloth-list>{{ wall_items }}</ul>
           </div>
         {%- endif -%}
       </div>

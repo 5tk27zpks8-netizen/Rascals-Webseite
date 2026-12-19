@@ -34,17 +34,18 @@
 
 {{ 'garment-rail.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'garment-rail.js' | asset_url }}" defer></script>
+<script src="{{ 'rascals-cloth.js' | asset_url }}" defer></script>
 
-<section class="garment-rail" data-garment-rail aria-labelledby="GarmentRailTitle-{{ section.id }}">
+<section class="garment-rail" data-garment-rail data-cloth-root aria-labelledby="GarmentRailTitle-{{ section.id }}">
   <div class="page-width">
     <div class="garment-rail__head">
       {%- if section.settings.eyebrow != blank -%}<p class="eyebrow eyebrow--red">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
       <h2 id="GarmentRailTitle-{{ section.id }}">{{ section.settings.heading | escape }}</h2>
     </div>
 
-    <div class="garment-rail__stage" data-garment-stage>
+    <div class="garment-rail__stage" data-garment-stage data-cloth-stage>
       <div class="garment-rail__bar" aria-hidden="true"><span></span></div>
-      <ul class="garment-rail__list" role="list" data-garment-list>
+      <ul class="garment-rail__list" role="list" data-garment-list data-cloth-list>
         {%- assign shown = 0 -%}
         {%- for product in source -%}
           {%- if shown >= max_items -%}{%- break -%}{%- endif -%}
@@ -59,7 +60,7 @@
             {%- unless type_ok -%}{%- continue -%}{%- endunless -%}
           {%- endif -%}
           <li class="garment" style="--i: {{ shown }};">
-            <button class="garment__hang" type="button" data-garment-open="{{ shown }}" aria-label="{{ product.title | escape }} ansehen">
+            <button class="garment__hang" type="button" data-cloth="garment" data-garment-open="{{ shown }}" aria-label="{{ product.title | escape }} ansehen">
               <span class="garment__hanger" aria-hidden="true">{%- render 'garment-hanger' -%}</span>
               <span class="garment__body">
                 <img src="{{ product.featured_image | image_url: width: 600 }}" srcset="{{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w, {{ product.featured_image | image_url: width: 900 }} 900w" sizes="(min-width: 760px) 14vw, 40vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-trim-src="{{ product.featured_image | image_url: width: 160 }}">
