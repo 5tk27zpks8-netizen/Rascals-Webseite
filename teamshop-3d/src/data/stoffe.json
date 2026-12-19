@@ -2,12 +2,12 @@
  "jersey": {
   "tile": 0.016,
   "roughness": 0.92,
-  "sheen": 0.35
+  "sheen": 0.25
  },
  "sweat": {
   "tile": 0.016,
   "roughness": 0.92,
-  "sheen": 0.55
+  "sheen": 0.28
  },
  "fleece": {
   "tile": 0.04,

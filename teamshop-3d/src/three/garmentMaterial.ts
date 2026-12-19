@@ -53,6 +53,9 @@ export function fabricMeta(name: string): FabricMeta {
   return m
 }
 
+/** Stärke der groben Baumwollstruktur (Korn und Relief), die auch auf Shop-Größe sichtbar bleibt. */
+const MACRO: Record<string, number> = { sweat: 1, jersey: 0.6, fleece: 1.2, frottee: 1.2, strick: 0.8 }
+
 /** UV-Einheit im GLB = 10 cm. */
 const UV_UNIT = 0.1
 
@@ -106,6 +109,7 @@ export interface CapShape {
   front: number
   pw: number
   bend?: number
+  cut_back?: number
 }
 
 /** Steppnähte je Grundschnitt (Abstände in m, <= 0 = keine). saum/tasche: [o1, o2, Raster, Anzahl]. */
@@ -150,17 +154,22 @@ function capEyelets(c: CapShape): THREE.Vector3[] {
 const CAP_GLSL = /* glsl */ `
 uniform vec3 uCapR;
 uniform float uCapBend;
+uniform float uCapCut;
 uniform vec3 uEyelet[4];
 vec2 capDetail(vec3 p) {
   float rr = (p.x / uCapR.x) * (p.x / uCapR.x) + (p.z / uCapR.y) * (p.z / uCapR.y);
   // Steppnaht 6 mm über der Schirmnaht (Kronenunterkante), exakt aus der Position statt aus Vertexwerten
-  float zc = -uCapBend * p.x * p.x * smoothstep(0.03, -0.045, -p.z);
+  float zc = -uCapBend * p.x * p.x * smoothstep(uCapCut, -0.05, -p.z);
   float bd = abs(p.y - (zc + 0.006));
   float bfw = fwidth(bd) + 1e-5;
   float bph = fract(atan(p.x, p.z) * length(p.xz) / 0.0036);
   float bdash = smoothstep(0.1, 0.25, bph) * (1.0 - smoothstep(0.7, 0.85, bph));
   float bline = (1.0 - smoothstep(0.00025, 0.0006 + bfw, bd)) * step(rr, 1.02) * step(0.85, rr);
+#ifdef NAHT
+  vec2 bottom = vec2(0.0);
+#else
   vec2 bottom = vec2(bline * bdash * 0.6, bline * (0.05 + 0.1 * bdash));
+#endif
   float fade = 1.0 - smoothstep(0.972, 0.99, rr);
   if (fade <= 0.0) return bottom;
   float ang = atan(p.x, p.z);
@@ -187,6 +196,18 @@ vec2 capDetail(vec3 p) {
     dark += hole * 0.55 - ring * 0.04;
   }
   return vec2(h, dark) * fade + bottom;
+}
+// Innenseite: Nahtband über jeder Paneelnaht (12 mm breit, mit zwei Steppnähten), endet am Knopf
+vec2 capTape(vec3 p) {
+  float ang = atan(p.x, p.z);
+  float r = length(p.xz);
+  float seg = 3.14159265 / 3.0;
+  float da = ang - seg * floor(ang / seg + 0.5);
+  float d = abs(da) * r;
+  float fw = fwidth(d) + 1e-5;
+  float on = (1.0 - smoothstep(0.0058, 0.0058 + fw, d)) * smoothstep(0.008, 0.014, r);
+  float st = (1.0 - smoothstep(0.0003, 0.0003 + fw, abs(d - 0.0045))) * on;
+  return vec2(on, st);
 }
 `
 
@@ -217,8 +238,8 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     normalMap: normal,
     normalScale: new THREE.Vector2(...(o.fabric === 'twill' || o.fabric === 'sweat' ? [1.1, 1.1] : [0.55, 0.55]) as [number, number]),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
-    sheenRoughness: 0.55,
-    sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.35),
+    sheenRoughness: 0.8,
+    sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.15),
     side: o.part === 'stoff' ? THREE.FrontSide : THREE.DoubleSide,
   })
   m.name = o.part
@@ -226,6 +247,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const washed = o.fabric.startsWith('washed')
   const variation = washed ? 0.05 : 0.1
   const cap = o.part === 'stoff' && o.cap ? o.cap : undefined
+  const capInnen = o.part === 'innen' && o.cap ? o.cap : undefined
   const naht = o.naht
 
   m.onBeforeCompile = (shader) => {
@@ -236,12 +258,16 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uOrmRepeat: { value: repeat },
       uVariation: { value: variation },
       uRough: { value: meta.roughness },
-      uCapR: { value: new THREE.Vector3(cap?.rx ?? 1, cap?.ry ?? 1, cap?.h ?? 1) },
-      uCapBend: { value: cap?.bend ?? 0 },
+      uCapR: { value: new THREE.Vector3((cap ?? capInnen)?.rx ?? 1, (cap ?? capInnen)?.ry ?? 1, (cap ?? capInnen)?.h ?? 1) },
+      uCapBend: { value: (cap ?? capInnen)?.bend ?? 0 },
+      uCapCut: { value: (cap ?? capInnen)?.cut_back ?? 0.03 },
       uEyelet: { value: cap ? capEyelets(cap) : [0, 1, 2, 3].map(() => new THREE.Vector3(99, 99, 99)) },
       uStich: { value: naht?.stich ?? 1150 },
+      uFine: { value: new THREE.Vector2(...(washed ? [0.0025, 0.008] : [0.03, 0.12]) as [number, number]) },
+      uMacro: { value: MACRO[o.fabric] ?? 0 },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
+    if (capInnen) shader.defines = { ...shader.defines, CAP_INNEN: '' }
     if (naht) {
       shader.defines = { ...shader.defines, NAHT: '' }
       const v4 = (a: number[]) => new THREE.Vector4(a[0] ?? -1, a[1] ?? -1, a[2] ?? 0, a[3] ?? 0)
@@ -293,6 +319,8 @@ varying vec2 vNaht;
 varying vec2 vUv0;
 varying vec3 vObj;
 uniform float uStich;
+uniform vec2 uFine;
+uniform float uMacro;
 #ifdef NAHT
 uniform vec2 uStepp;
 uniform vec4 uSaum;
@@ -301,7 +329,7 @@ uniform vec4 uTasche;
 float nahtLinie(float d, float o) {
   if (o <= 0.0) return 0.0;
   float fw = fwidth(d) + 1e-6;
-  return (1.0 - smoothstep(0.00032, 0.00032 + fw * 1.2, abs(d - o))) * (1.0 - smoothstep(0.0009, 0.0024, fw));
+  return (1.0 - smoothstep(0.00032, 0.00032 + fw * 1.2, abs(d - o))) * (1.0 - smoothstep(0.0006, 0.0016, fw));
 }
 float nahtReihe(float d, vec4 c) {
   float s = nahtLinie(d, c.x) + nahtLinie(d, c.y);
@@ -356,8 +384,15 @@ float edgeM = 0.0;
 #endif
 float wiped = wipeMask(vObj);
 ${o.part === 'band' ? '' : `diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);`}
+// feine Kachelstruktur ausblenden, sobald sie nicht mehr aufgelöst wird (sonst Moiré)
+float fineK = 1.0 - smoothstep(uFine.x, uFine.y, length(fwidth(vUv0 * uOrmRepeat)));
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;
-diffuseColor.rgb *= 1.0 + var * uVariation;
+diffuseColor.rgb *= 1.0 + var * uVariation * fineK;
+// Baumwollmelange: weiches Korn von wenigen Millimetern, auf Shop-Größe sichtbar
+vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
+vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
+float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
+diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.16 * uMacro;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
@@ -370,29 +405,37 @@ float grain = vnoise(q1 * 120.0 + 1.7) * 0.45 + vnoise(q2 * 70.0 + 5.3) * 0.35 +
 float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.05 + edgeM * 0.06 + vMask.g * 0.02 + rim * 0.015;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.08 + edgeM * 0.09 + vMask.g * 0.035 + rim * 0.015;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.2, 0.85, grain);
 diffuseColor.rgb = diffuseColor.rgb * (0.66 + 0.5 * speck) * (1.0 + 0.7 * cloud) + vec3(bleach + 0.004 * speck);
 #endif
 float seamDark = seamM * 0.24;
+#ifdef CAP_INNEN
+vec2 tape = capTape(vObj);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.45 + vec3(0.015), tape.x);
+diffuseColor.rgb *= 1.0 - tape.y * 0.35;
+#endif
 #ifdef CAP_DETAIL
 vec2 capD = capDetail(vObj);
 seamDark += capD.y;
 #endif
 diffuseColor.rgb *= 1.0 - clamp(seamDark, 0.0, 0.8);
 // Nähfaden: gestrichelt, heller als der Stoff
-float dash = smoothstep(-0.35, 0.25, sin(dot(vObj, vec3(0.83, 1.07, 0.91)) * uStich));
+float dashArg = dot(vObj, vec3(0.83, 1.07, 0.91)) * uStich;
+// Stiche nicht mehr auflösbar: gleichmäßiger Faden statt Treppenmuster
+float dash = mix(smoothstep(-0.35, 0.25, sin(dashArg)), 0.6, smoothstep(0.9, 2.2, fwidth(dashArg)));
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), clamp(stitch * dash, 0.0, 1.0) * 0.85);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, 0.3, 1.0);`,
+roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRough > 0.8 ? 0.84 : 0.3, 1.0);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
         `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
+mapN.xy *= mix(1.0, fineK, 1.0 - vMask.g);
 vec3 ribN = texture2D( uRib, vUv0 * uRibRepeat ).xyz * 2.0 - 1.0;
 mapN = normalize(mix(mapN, ribN, vMask.g));
 mapN.xy *= normalScale * (1.0 + vMask.g * 0.8);
@@ -405,6 +448,7 @@ float seamH = -seamM * 0.0016;
 #ifdef CAP_DETAIL
 seamH += capD.x * 0.0007;
 #endif
+seamH += (macroN - 0.5) * 0.00042 * uMacro * (1.0 - vMask.g);
 normal = seamNormal(-vViewPosition, normal, seamH);`,
       )
       .replace(
@@ -416,10 +460,10 @@ reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
 reflectedLight.indirectSpecular *= vao;`,
       )
   }
-  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${naht ? 'naht' : ''}`
+  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${capInnen ? 'ci' : ''}-${naht ? 'naht' : ''}`
   return m
 }
 
 export function createMetalMaterial(): THREE.MeshStandardMaterial {
-  return new THREE.MeshStandardMaterial({ color: '#d9dadc', metalness: 1, roughness: 0.28, name: 'metall' })
+  return new THREE.MeshStandardMaterial({ color: '#b4b7bd', metalness: 1, roughness: 0.34, name: 'metall' })
 }

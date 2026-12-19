@@ -161,6 +161,26 @@ def catmull(points, n):
     return pts, tan, ts
 
 
+def fold_field(x, z, y, lines, hem, z_sh):
+    """Weiche Hängefalten: jede Falte läuft als Grat von (x0, z0) nach (x1, Saum), wird nach unten breiter.
+    Gaußförmiger Grat mit flachen Tälern daneben; vorne und hinten leicht versetzt."""
+    off = 0.012 if y > 0 else 0.0
+    d_out = 0.0
+    for x0, z0, x1, amp in lines:
+        for sx in (-1.0, 1.0):
+            if z > z0:
+                continue
+            f = (z0 - z) / max(z0 - hem, 1e-6)
+            xc = sx * (x0 + (x1 - x0) * f) + sx * off
+            sig = 0.012 + 0.03 * f
+            d = (x - xc) / sig
+            g = math.exp(-d * d) - 0.3 * math.exp(-d * d / 6.0)
+            env = float(smoothstep(z0, z0 - 0.08, z)) * (1 - 0.35 * float(smoothstep(hem + 0.12, hem, z)))
+            d_out += amp * g * env
+    # nicht über der Schulter (Bügel liegt dort auf)
+    return d_out * float(smoothstep(0.0, 0.04, z_sh - z))
+
+
 def build_top(b, lod="detail"):
     p = b.p
     det = lod == "detail"
@@ -255,7 +275,9 @@ def build_top(b, lod="detail"):
             x, y = stadium(np.array([s_eff(s_all[j], k)]), W(z), T(z) * taper)
             x, y = float(x[0]), float(y[0])
             # weiche senkrechte Zugfalten unter den Bügelenden
-            if folds > 0:
+            if p.get("fold_lines"):
+                y += np.sign(y) * fold_field(x, z, y, p["fold_lines"], hem, zsh[j])
+            elif folds > 0:
                 y += np.sign(y) * folds * math.sin(x * 38.0 + 0.6 * math.sin(z * 9.0)) * float(smoothstep(0.0, -0.25, z)) * (1 - float(smoothstep(-0.55, -0.62, z)))
             rib = 1.0 if p["band"] > 0 and z < hem + p["band"] else 0.0
             idx[k, j] = B.v((x, y, z), rib=rib, dick=rib)
@@ -478,12 +500,103 @@ def sleeve(B, b, loop, side, det, info):
     info.setdefault("sleeve_end", {})[side] = end
 
 
+def _slerp(a, b, t):
+    d = float(np.clip(a @ b, -1.0, 1.0))
+    om = math.acos(d)
+    if om < 1e-6:
+        return a
+    return (math.sin((1 - t) * om) * a + math.sin(t * om) * b) / math.sin(om)
+
+
+def hood_v2(B, b, neck_loop, det, info):
+    """Kapuze als Schale um einen gedachten Kopf (Ellipsoid ce/R). Jede Spalte läuft vom Halspunkt über
+    einen Mittelpunkt (Azimut phi0..pi, Gesichtsöffnung vorne) zum Scheitel in der Ebene x = 0.
+    Der Radius wächst vom Halsansatz weich auf das Ellipsoid, dadurch keine Kante und kein Umschlag."""
+    h = b.p["hood"]
+    ce = np.array(h["ce"])
+    R = np.array(h["R"])
+    M = len(neck_loop)
+    Rh = 18 if det else 7
+    Nk = np.array([B.V[i] for i in neck_loop])
+    sgn = 1.0 if Nk[M // 4, 0] > 0 else -1.0
+    g0, g1 = h.get("crown", (1.25, 2.55))
+    phi0 = math.radians(h.get("phi0", 28))
+    em = math.radians(h.get("em", 8))
+    tb = h.get("tb", 0.4)
+    flach = h.get("flach", 0.0)  # Rücken der Kapuze liegt auf: hintere Hälfte in y abgeflacht
+
+    def unit(v):
+        return v / (np.linalg.norm(v) + 1e-12)
+
+    grid = np.full((Rh + 1, M + 1), -1, dtype=int)
+    for col in range(M + 1):
+        grid[0, col] = neck_loop[col % M]
+    tops = {}
+    for col in range(0, M // 2 + 1):
+        u = col / M
+        g = g0 + (g1 - g0) * (2 * u)
+        d = np.array([0.0, -math.cos(g), math.sin(g)])
+        tops[col] = d
+        Rd = R.copy()
+        if d[1] > 0:
+            Rd[1] = R[1] * (1 - flach)
+        vi = B.v(ce + Rd * d)
+        grid[Rh, col] = vi
+        grid[Rh, M - col] = vi
+    for col in range(M + 1):
+        s = col / M
+        u = s if s <= 0.5 else 1 - s
+        sg = sgn if s < 0.5 else -sgn
+        N0 = Nk[col % M]
+        Rn = R.copy()
+        if N0[1] > ce[1]:
+            Rn[1] = R[1] * (1 - flach)
+        q0 = (N0 - ce) / Rn
+        rho0 = float(np.linalg.norm(q0))
+        db = q0 / rho0
+        phi = phi0 + (math.pi - phi0) * (2 * u)
+        dm = np.array([sg * math.sin(phi) * math.cos(em), -math.cos(phi) * math.cos(em), math.sin(em)])
+        dt = tops[min(col, M - col)]
+        for r in range(1, Rh):
+            t = r / Rh
+            d = unit(_slerp(unit(_slerp(db, dm, t)), unit(_slerp(dm, dt, t)), t))
+            # liegt der Halspunkt außerhalb der Schale, wölbt sich die Kapuze unten weiter (kein Einziehen)
+            kcol = max(1.0, rho0 / h.get("rho_max", 0.92))
+            target = kcol + (1 - kcol) * float(smoothstep(tb * 0.5, 1.0, t))
+            # Kapuze läuft unten an den Seiten breit über die Schulter aus (kein "Hals")
+            target += h.get("flare", 0.0) * abs(math.sin(phi)) * (1 - float(smoothstep(0.1, 0.6, t)))
+            rho = rho0 + (target - rho0) * float(smoothstep(0.0, tb, t))
+            Rd = R.copy()
+            if d[1] > 0:
+                Rd[1] = R[1] * (1 - flach)  # Rückseite liegt flacher auf dem Rücken
+            P = ce + Rd * d * rho
+            grid[r, col] = B.v(P)
+    for r in range(Rh):
+        for col in range(M):
+            B.quad(grid[r, col], grid[r, col + 1], grid[r + 1, col + 1], grid[r + 1, col])
+    B.tag("rille", neck_loop, closed=True)
+    B.tag("stepp", neck_loop, closed=True)
+    mid = [grid[r, M // 2] for r in range(Rh + 1)] + [grid[Rh, col] for col in range(M // 2 - 1, -1, -1)]
+    B.tag("rille", mid)
+    B.tag("stepp", mid)
+    edge_l = [grid[r, 0] for r in range(Rh + 1)]
+    edge_r = [grid[r, M] for r in range(Rh + 1)]
+    B.tag("saum", edge_l)
+    B.tag("saum", edge_r)
+    for col in (0, 1, M - 1, M):
+        for r in range(Rh + 1):
+            B.dick[grid[r, col]] = 1.0
+    info["oesen"] = [(grid[2, 1], grid[2, 0]), (grid[2, M - 1], grid[2, M])]
+
+
 def hood(B, b, neck_loop, det, info):
     """Kapuze: Spalten entlang der Halsschleife (vorne Mitte -> rechts -> Rücken -> links -> vorne Mitte),
     Reihen vom Halsansatz bis zur Scheitelnaht (oberste Reihe paarweise vernäht). Die Spalten 0 und M
     sind die beiden Vorderkanten der Kapuzenöffnung."""
     p = b.p
     h = p["hood"]
+    if "ce" in h:
+        return hood_v2(B, b, neck_loop, det, info)
     c = np.array(h["c"])
     rx, ry, rz = h["r"]
     M = len(neck_loop)
@@ -523,10 +636,11 @@ def hood(B, b, neck_loop, det, info):
         Tt = np.array(B.V[grid[Rh, col]])
         for r in range(1, Rh):
             t = r / Rh
-            P = (1 - t) * N0 + t * Tt + D * math.sin(math.pi * t) ** h.get("bulge_exp", 0.6)
+            ramp = float(smoothstep(0.0, h.get("ramp", 1e-6), t))
+            P = (1 - t) * N0 + t * Tt + D * math.sin(math.pi * t) ** h.get("bulge_exp", 0.6) * ramp
             # zur Kuppel runden: Richtung Ellipsoid um die Kapuzenmitte, an der Öffnungskante weniger
             u = s if s <= 0.5 else 1 - s
-            w = math.sin(math.pi * t) ** 0.5 * float(smoothstep(0.0, 0.18, u)) * h.get("rund", 0.75)
+            w = math.sin(math.pi * t) ** 0.5 * float(smoothstep(0.0, 0.18, u)) * h.get("rund", 0.75) * ramp
             q = (P - ce) / re
             ln = np.linalg.norm(q)
             if ln > 1e-6:

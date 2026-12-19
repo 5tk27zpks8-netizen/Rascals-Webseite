@@ -357,6 +357,22 @@ def zones(b, bvh):
         if hit[0] is None:
             continue
         p, n = hit[0], hit[1]
+        # Normale aus einer Ebene durch Nachbartreffer (einzelne Dreiecke nach dem Ausdünnen sind schief)
+        pts = []
+        for du in (-0.024, -0.012, 0.0, 0.012, 0.024):
+            for dv in (-0.024, -0.012, 0.0, 0.012, 0.024):
+                if side in ("front", "back"):
+                    o2 = o + Vector((du, 0.0, dv))
+                else:
+                    o2 = o + Vector((0.0, du, dv))
+                h2 = bvh.ray_cast(o2, d)
+                if h2[0] is not None and (h2[0] - p).length < 0.06:
+                    pts.append(np.array(h2[0]))
+        if len(pts) >= 6:
+            A = np.array(pts)
+            _, _, vt = np.linalg.svd(A - A.mean(0))
+            nn = Vector(vt[2])
+            n = nn if nn.dot(n) >= 0 else -nn
         if n.dot(d) > 0:
             n = -n
         out[name] = {"position": to_gltf(p), "normal": to_gltf(n), "side": side}
@@ -479,8 +495,10 @@ def details(b, garment, bvh, mats, lod="detail"):
             a_end = math.pi - math.asin(min(0.04 / b.p["rx"], 1.0))
             for i in range(n + 1):
                 a = -a_end + 2 * a_end * i / n
-                lo.append(bm.verts.new((rx * math.sin(a), -ry * math.cos(a), 0.0015)))
-                hi.append(bm.verts.new((rx * 0.985 * math.sin(a), -ry * 0.985 * math.cos(a), 0.026)))
+                # folgt der Kronenunterkante (vorne tiefer gezogen beim gebogenen Schirm)
+                zl = float(b.zcut(np.array(b.p["rx"] * math.sin(a)), np.array(-b.p["ry"] * math.cos(a)))) + 0.0015
+                lo.append(bm.verts.new((rx * math.sin(a), -ry * math.cos(a), zl)))
+                hi.append(bm.verts.new((rx * 0.985 * math.sin(a), -ry * 0.985 * math.cos(a), zl + 0.0245)))
             for i in range(n):
                 j = i + 1
                 bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
@@ -493,7 +511,8 @@ def details(b, garment, bvh, mats, lod="detail"):
                 V = np.array([v.co for v in me.vertices])
                 nv = len(V)
                 # Ripsband (Rippen-Normalmap), mit derselben Steppnaht wie die Kronenunterkante angenäht
-                naht_attrs(ob, np.full(nv, 0.85), np.ones(nv), np.ones(nv), np.abs(0.026 - V[:, 2]) + 0.0009, np.ones(nv), rib=np.ones(nv))
+                zl_v = np.array([float(b.zcut(np.array(v[0] / 0.965), np.array(v[1] / 0.965))) for v in V]) + 0.0015
+                naht_attrs(ob, np.full(nv, 0.85), np.ones(nv), np.ones(nv), np.abs(zl_v + 0.0245 - V[:, 2]) + 0.0009, np.ones(nv), rib=np.ones(nv))
             sol = ob.modifiers.new("s", "SOLIDIFY")
             sol.thickness = 0.0015
             apply_modifier(ob, sol)
@@ -548,8 +567,8 @@ def details(b, garment, bvh, mats, lod="detail"):
             corners = [(bx - w2, h0), (bx + w2, h0), (bx + w2, h1), (bx - w2, h1)]
             for i in range(4):
                 a0, a1 = corners[i], corners[(i + 1) % 4]
-                objs.append(cylinder((a0[0], by, a0[1]), (a1[0], by, a1[1]), 0.0011, mats["metall"], f"schnalle_{i}", 8))
-            objs.append(cylinder((bx, by, h0), (bx, by, h1), 0.0009, mats["metall"], "schnalle_steg", 8))
+                objs.append(cylinder((a0[0], by, a0[1]), (a1[0], by, a1[1]), 0.0016, mats["metall"], f"schnalle_{i}", 8))
+            objs.append(cylinder((bx, by, h0), (bx, by, h1), 0.0013, mats["metall"], "schnalle_steg", 8))
     return objs
 
 
@@ -707,6 +726,7 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
     info = {"base": name, "kind": b.kind, "lods": {}}
     if b.kind == "cap":
         info["cap"] = {k: round(float(b.p[k]), 4) for k in ("rx", "ry", "h", "bend", "front", "pw")}
+        info["cap"]["cut_back"] = round(float(b.p.get("cut_back", 0.03)), 4)
     if b.p.get("naht"):
         info["naht"] = b.p["naht"]
     for lod in lods:
@@ -833,8 +853,9 @@ def add_pocket(ob, b, lod):
     dist = B2.distances(["tasche", "saum"])
     V = np.array(B2.V)
     # aufgesetzt: Nahtkanten liegen auf, die Fläche wölbt sich leicht ab
-    lift = 0.0009 + 0.0026 * np.clip(dist["tasche"] / 0.02, 0, 1)
-    lift = np.where(dist["saum"] < 0.002, 0.0022, lift)
+    lift = 0.0012 + 0.0038 * np.clip(dist["tasche"] / 0.02, 0, 1)
+    # Eingriff steht ab: die offene Kante hebt sich, darunter entsteht ein Schattenspalt
+    lift = lift + 0.0045 * (1 - quad.smoothstep(0.0, 0.03, dist["saum"])) * np.clip(dist["tasche"] / 0.012, 0, 1)
     V[:, 1] -= lift
     del nx, sewn
     return V, B2.F, dist
@@ -954,7 +975,7 @@ def details_quad(b, garment, g, mats, lod):
             for i, z in enumerate(zs):
                 x = s.x + sx * 0.012 * (i / len(zs)) ** 1.5
                 hit = bvh.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
-                y = (hit[0].y if hit[0] is not None else s.y) - 0.0042
+                y = (hit[0].y if hit[0] is not None else s.y) - 0.0031
                 pts.append((x, min(y, s.y - 0.002) if i == 0 else y, z))
             objs.append(cord(pts, 0.0028, mats["kordel"], f"kordel_{k}", 1 if rack else 3))
             e = pts[-1]

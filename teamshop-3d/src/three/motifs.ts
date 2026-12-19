@@ -40,9 +40,14 @@ const SATIN_WINKEL = [30, -30, 60, -60, 15, -75].map((g) => (g * Math.PI) / 180)
  * Höhenfeld für Satinstich: Flächen je Garnfarbe mit eigener Fadenrichtung (weiche, glänzende Fäden),
  * der Rand als erhabene Kontur, deren Fäden quer zur Kante laufen; Farbwechsel bekommen eine feine Fuge.
  */
-function satin(h: Float32Array, ha: Uint8ClampedArray, col: Uint8ClampedArray, W: number, H: number) {
+function fadenHash(n: number): number {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return s - Math.floor(s)
+}
+
+function satin(h: Float32Array, faden: Float32Array, ha: Uint8ClampedArray, hb: Uint8ClampedArray, col: Uint8ClampedArray, W: number, H: number) {
   // feine Stichbreite (rund 1 mm am Modell), Fäden nur leicht abgesetzt
-  const period = 6
+  const period = 7
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x
@@ -64,15 +69,31 @@ function satin(h: Float32Array, ha: Uint8ClampedArray, col: Uint8ClampedArray, W
         rand = 0.6 * Math.sin(Math.min(1, a) * Math.PI)
       } else {
         const k = garnKey(col, i)
-        const w = SATIN_WINKEL[k % SATIN_WINKEL.length]!
-        ridge = Math.sin(((x * -Math.sin(w) + y * Math.cos(w)) / period) * Math.PI)
+        // Randband (weit geglättetes Alpha < 0,9): Satinstich quer zur Kontur wie beim echten Umrandungsstich
+        const b0 = hb[i * 4 + 3]! / 255
+        const bl = hb[(y * W + Math.max(0, x - 3)) * 4 + 3]! - hb[(y * W + Math.min(W - 1, x + 3)) * 4 + 3]!
+        const bu = hb[(Math.max(0, y - 3) * W + x) * 4 + 3]! - hb[(Math.min(H - 1, y + 3) * W + x) * 4 + 3]!
+        const bg = Math.hypot(bl, bu)
+        let proj: number
+        if (b0 < 0.9 && bg > 3) {
+          proj = (x * (-bu / bg) + y * (bl / bg)) / (period * 2.2)
+          rand = 0.12
+        } else {
+          const w = SATIN_WINKEL[k % SATIN_WINKEL.length]!
+          proj = (x * -Math.sin(w) + y * Math.cos(w)) / period
+        }
+        // jeder Faden etwas anders hoch: wirkt wie einzelne Fäden statt Raster
+        const jit = (fadenHash(Math.floor(proj) + k * 13.0) - 0.5) * 0.5
+        ridge = Math.sin(proj * Math.PI) * (1 + jit) + jit * 0.4
         const kr = garnKey(col, y * W + Math.min(W - 1, x + 2))
         const kd = garnKey(col, Math.min(H - 1, y + 2) * W + x)
         if (kr !== k || kd !== k) rand = -0.45
       }
       // weich gerundete Fäden statt harter Punkte
-      const soft = 0.5 + 0.5 * ridge
+      const soft = Math.min(1, Math.max(0, 0.5 + 0.5 * ridge))
       h[i] = a * (1 + rand) + 0.32 * (soft * soft - 0.5) * Math.min(1, a * 1.4)
+      // Fadenschattierung für die Farbe; Randband (rand > 0) deutlicher, weil weißes Garn sonst glatt wirkt
+      faden[i] = rand > 0 ? 0.76 + 0.24 * soft : 0.9 + 0.1 * soft
     }
   }
 }
@@ -127,7 +148,17 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   else b.drawImage(color, 0, 0)
   const ha = b.getImageData(0, 0, W, H).data
   const h = new Float32Array(W * H)
-  if (technique === 'stick') satin(h, ha, px.data, W, H)
+  const faden = new Float32Array(W * H).fill(1)
+  if (technique === 'stick') {
+    // weit geglättetes Alpha: Abstand zur Außenkante für das Randband
+    const wide = document.createElement('canvas')
+    wide.width = W
+    wide.height = H
+    const wc = wide.getContext('2d', { willReadFrequently: true })!
+    wc.filter = `blur(${Math.max(6, Math.round(Math.max(W, H) * 0.026))}px)`
+    wc.drawImage(img, pad, pad)
+    satin(h, faden, ha, wc.getImageData(0, 0, W, H).data, px.data, W, H)
+  }
   else for (let i = 0; i < W * H; i++) h[i] = ha[i * 4 + 3]! / 255
   const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 2.8 : 4.5
   const nimg = c.createImageData(W, H)
@@ -155,7 +186,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     // Fäden schattieren sich zum Rand hin selbst ab, Garn ist etwas satter als die Druckvorlage
     for (let i = 0; i < W * H; i++) {
       const a = ha[i * 4 + 3]! / 255
-      const f = 0.95 * (0.78 + 0.22 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.3)
+      const f = 0.95 * (0.78 + 0.22 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.3) * faden[i]!
       px.data[i * 4] = Math.min(255, px.data[i * 4]! * f)
       px.data[i * 4 + 1] = Math.min(255, px.data[i * 4 + 1]! * f)
       px.data[i * 4 + 2] = Math.min(255, px.data[i * 4 + 2]! * f)
@@ -238,11 +269,11 @@ float dNoise(vec3 x) {
         `#include <map_fragment>
 // Druck auf gewaschenem Stoff: mitgewaschen, leicht grau und fleckig (Vintage)
 if (uFade > 0.5) {
-  float fn = dNoise(vObj * 90.0) * 0.6 + dNoise(vObj * 240.0) * 0.4;
+  float fn = dNoise(vObj * 170.0) * 0.6 + dNoise(vObj * 420.0) * 0.4;
   float fc = dNoise(vObj * 28.0);
-  diffuseColor.rgb *= 0.8 - 0.14 * smoothstep(0.4, 0.9, fn) - 0.06 * fc;
+  diffuseColor.rgb *= 0.86 - 0.05 * smoothstep(0.4, 0.9, fn) - 0.025 * fc;
   // Farbe teils ausgewaschen: der Stoff scheint fleckig durch
-  diffuseColor.a *= 1.0 - 0.32 * smoothstep(0.5, 0.95, fn) - 0.12 * smoothstep(0.55, 0.9, fc);
+  diffuseColor.a *= 1.0 - 0.11 * smoothstep(0.5, 0.95, fn) - 0.04 * smoothstep(0.55, 0.9, fc);
 }`,
       )
       .replace(

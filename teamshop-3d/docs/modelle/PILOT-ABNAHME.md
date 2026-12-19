@@ -17,8 +17,26 @@ Ergebnis nach Runde 5: **kein Pilot bestanden.** Nach Briefing §11 wurde angeha
 | Runde | Hoodie (Folie 7) | Oversize-Tee (Folie 16) | Cap gebogen (Folie 39) |
 |---|---|---|---|
 | Q1 | 6,5 | 7 | 7,5 |
+| Q2 | 7 | 7 | 7,5 |
+| Q3 | 7,4 | 7,5 | 7,8 |
 
 Q1: Alte Mängel fast vollständig behoben (Farbe Hoodie, Kapuzenöffnung, Ärmeldeckel, Kragen, Saum, Satin, Schirmwulst, Schirmspitzen, Untersicht). Neu bemängelt: Hoodie-Silhouette (waagerechte, dicke Ärmel, Kapuzenflügel), Tee ohne überschnittene Schulter und pixelige Waschung, Cap zu hell, Schirmstiche zu lang, Schweißband ohne Struktur.
+
+Q2: Behoben sind die Hoodie-Ärmel, die Waschung des Tees, die Cap-Farbe, die Schirmreihen und der Verschlussbogen. Neu bemängelt:
+- Hoodie: gezackte Kapuzenecken und Kapuze wie ein Lampenschirm bei 135°, Rumpf zu flach (Tiefe/Breite 0,16), Sweat-Struktur nicht sichtbar, Tasche flach.
+- Tee: Puffärmel, Moiré bei 45°, Rückendruck zu stark verwittert, Kragen zu schmal.
+- Cap: Stufe an der Kronenunterkante, Stick wirkt wie ein Aufkleber, Treppen in den Schirmnähten, Untersicht ohne Nahtbänder.
+
+Korrekturen vor Q3:
+- Hoodie: Kapuze als Schale um einen gedachten Kopf, Rumpf tiefer, Hängefalten als einzelne Grate, abstehende Taschenkante, Baumwollkorn.
+- Tee: schräg abfallende, schmalere Ärmel; Jersey-Feinstruktur blendet aus, sobald sie nicht mehr aufgelöst wird.
+- Cap: stetige Unterkante (Ursache war ein Klemmfehler auf z ≥ 0 in der hinteren Hälfte), Satinstich quer zur Kontur, vorgefilterte Stiche, Nahtbänder innen.
+- Alle: Zonen-Normalen werden aus einer Ebene durch Nachbartreffer bestimmt; vorher waren sie bis 18° schief und schnitten Schriftzüge ab.
+
+Q3: Behoben sind die gezackten Kapuzenecken, die Lampenschirm-Kapuze, der flache Rumpf, die Puffärmel, das Moiré, der zu stark verwitterte Rückendruck, die Stufe an der Cap-Unterkante, die Schirmtreppen und die fehlenden Nahtbänder. Neu bemängelt:
+- Hoodie: Kapuze wirkt wie ein Helm (Öffnung nur ein Schlitz, rund 20 % zu schmal, Pilzprofil bei 90°), Sweat-Korn nicht sichtbar, Falten wie Nadelstreifen, Taschenspalt nur eine Haarlinie, Ärmel zu kurz, Saum wellig, Kordeln zu dünn.
+- Tee: Rumpf ohne Falten (Helligkeitsstreuung 3,8 statt 8,1), Achsel zu hoch, Waschung ohne Bezug zu Nähten und Kanten, Giebelschulter und kantige Ärmelöffnung bei 90°, Kragen halb so breit wie im Katalog.
+- Cap: Logo zu groß (57 % der Kronenbreite), alle Stickflächen mit gleicher Stichrichtung, Schattenstreifen neben dem Nahtband in der Untersicht, Schweißband wie ein Gitter, Schirm zu flach gebogen.
 
 ## Offene Mängel nach Runde 5
 
