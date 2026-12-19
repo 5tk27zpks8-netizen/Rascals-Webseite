@@ -6,16 +6,16 @@ export function Studio({ intensity = 1, dark = false }: { intensity?: number; da
     <>
       <Environment resolution={256} frames={1}>
         <color attach="background" args={[dark ? '#050507' : '#d9dade']} />
-        <Lightformer form="rect" intensity={2.4 * intensity} position={[0, 2.2, 3]} scale={[6, 2.5, 1]} />
+        <Lightformer form="rect" intensity={2.0 * intensity} position={[0, 2.2, 3]} scale={[6, 2.5, 1]} />
         <Lightformer form="rect" intensity={1.4 * intensity} position={[-3.5, 0.6, 1]} rotation-y={Math.PI / 2.4} scale={[3, 4, 1]} />
         <Lightformer form="rect" intensity={1.1 * intensity} position={[3.5, 0.4, 0.5]} rotation-y={-Math.PI / 2.4} scale={[3, 4, 1]} />
         <Lightformer form="rect" intensity={0.8 * intensity} position={[0, 1, -4]} rotation-y={Math.PI} scale={[6, 3, 1]} />
         <Lightformer form="rect" intensity={0.6 * intensity} position={[0, -2.5, 0]} rotation-x={-Math.PI / 2} scale={[8, 8, 1]} />
       </Environment>
-      <ambientLight intensity={0.18 * intensity} />
+      <ambientLight intensity={0.12 * intensity} />
       <directionalLight
         position={[1.2, 2.4, 2.2]}
-        intensity={1.25 * intensity}
+        intensity={1.6 * intensity}
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0004}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { CatalogProduct } from '../../data/catalog'
@@ -66,6 +66,22 @@ export function VariantLabels({ product, variants, height }: Props) {
   useEffect(() => () => mats.forEach((m) => { m.map?.dispose(); m.dispose() }), [mats])
   const thread = useMemo(() => new THREE.MeshBasicMaterial({ color: '#8a8d99' }), [])
   const info = useStange((s) => s.infoSichtbar)
+  const { camera, size } = useThree()
+
+  // Abnahme: Bildschirmlage des ersten Etiketts einer anderen Variante
+  useEffect(() => {
+    window.__etiketten = () => {
+      const i = others.findIndex((v) => v.id !== product.id)
+      const node = group.current?.children[i]?.children[1]
+      if (!node) return null
+      const v = new THREE.Vector3()
+      node.getWorldPosition(v).project(camera)
+      return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }
+    }
+    return () => {
+      window.__etiketten = undefined
+    }
+  }, [others, product.id, camera, size])
 
   useEffect(() => {
     const t = token('hoverTurn')
@@ -95,14 +111,14 @@ export function VariantLabels({ product, variants, height }: Props) {
     if (target.id !== product.id) railApi.wipeTo(target.id)
   }
 
-  const x0 = 0.46
-  const w = 0.13
-  const h = 0.17
+  const x0 = 0.4
+  const w = 0.1
+  const h = 0.13
   return (
     <group ref={group} position={[x0, -0.02, 0.02]}>
       {others.map((v, i) => {
         const len = 0.2 + (i % 3) * 0.13 + Math.floor(i / 3) * 0.05
-        const x = (i % 3) * 0.16 + Math.floor(i / 3) * 0.06
+        const x = (i % 3) * 0.115 + Math.floor(i / 3) * 0.05
         return (
           <group key={v.id} position={[x, 0, 0]}>
             <mesh position={[0, -len / 2, 0]} material={thread}>

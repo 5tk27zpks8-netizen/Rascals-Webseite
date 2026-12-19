@@ -11,7 +11,7 @@ import { preloadModel } from '../../three/Garment'
 import { motion, physics, prefersReducedMotion, token } from '../../motion/tokens'
 import { useRouter } from '../../lib/router'
 import { useStange } from './state'
-import { dims, RAIL_Y, SHIFT, SPACING } from './layout'
+import { CAMERA, dims, RAIL_Y, SHIFT, SPACING } from './layout'
 import { VariantLabels } from './VariantLabels'
 import { nachbar } from './nachbar'
 
@@ -64,6 +64,13 @@ export function RailScene({ items, dim }: Props) {
   const vp = viewport.getCurrentViewport(camera, new THREE.Vector3(0, 0, 0))
   const worldPerPx = vp.width / size.width
   const portrait = size.width < size.height
+
+  // Hochformat: Kamera weiter zurück, damit mehrere Teile an der Stange sichtbar bleiben
+  useEffect(() => {
+    const aspect = size.width / size.height
+    camera.position.z = CAMERA.z * Math.max(1, Math.pow(0.85 / aspect, 0.6))
+    camera.updateProjectionMatrix()
+  }, [camera, size])
 
   const indexOf = (id: string | null) => (id ? items.findIndex((p) => p.id === id) : -1)
   const slotX = (i: number) => (i - (n - 1) / 2) * SPACING
@@ -449,13 +456,13 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     // Platz an der Stange
     const rx = slotX + r.offset + a.shift
     // Platz im Detail: links neben der Info (Hochformat: oben mittig)
-    const target = portrait ? 0.56 : 0.7
+    const target = portrait ? 0.46 : 0.7
     let s = (target * vp.height) / d.height
     if (portrait) s = Math.min(s, (vp.width * 0.9) / 0.7)
     const zf = a.f > 0.5 ? z.z : 1
     const sd = s * zf
-    const cx = portrait ? 0 : -vp.width * 0.13
-    const cy = portrait ? vp.height * 0.13 : 0.02
+    const cx = portrait ? 0 : -vp.width * 0.17
+    const cy = portrait ? vp.height * 0.17 : 0.02
     const panX = (0.5 - z.px) * vp.width * 0.9 * (zf - 1)
     const panY = (z.py - 0.5) * vp.height * 0.9 * (zf - 1)
     const dx = cx + a.slide * vp.width * 0.75 + panX
@@ -518,7 +525,7 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
           <meshBasicMaterial visible={false} />
         </mesh>
       </group>
-      {isDetail && variants.length > 1 && phase === 'detail' && <VariantLabels product={product} variants={variants} height={d.height} />}
+      {isDetail && variants.length > 1 && phase === 'detail' && !portrait && <VariantLabels product={product} variants={variants} height={d.height} />}
     </group>
   )
 }

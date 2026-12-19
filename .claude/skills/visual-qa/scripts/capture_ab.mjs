@@ -1,0 +1,103 @@
+// Aufnahmen für Modul A (Stange) und B (Detail) an festen Zeitpunkten der Abläufe aus MOTION-SPEC.md.
+// Aufruf: node capture_ab.mjs URL OUTDIR BREITE HÖHE [kategorie] [produkt]
+// Speichert a1-stange … b4-zurueck.png und konsole.json (Fehler und Warnungen).
+import { createRequire } from 'node:module'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const require = createRequire(path.join(process.cwd(), 'package.json'))
+const { chromium } = require('playwright')
+
+const [url, out, w = '1440', h = '900', kategorie = 'hoodie', produkt = 'hoodie-navy-college'] = process.argv.slice(2)
+if (!url || !out) {
+  console.error('Aufruf: node capture_ab.mjs URL OUTDIR BREITE HÖHE [kategorie] [produkt]')
+  process.exit(2)
+}
+fs.mkdirSync(out, { recursive: true })
+const W = Number(w)
+const H = Number(h)
+const mobil = W < 700
+
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: mobil, isMobile: mobil, deviceScaleFactor: 1 })
+const page = await ctx.newPage()
+const konsole = []
+page.on('console', (m) => (m.type() === 'error' || m.type() === 'warning') && konsole.push({ typ: m.type(), text: m.text() }))
+page.on('pageerror', (e) => konsole.push({ typ: 'pageerror', text: e.message }))
+
+const shot = (name) => page.screenshot({ path: path.join(out, `${name}.png`) })
+const wait = (ms) => page.waitForTimeout(ms)
+// Software-Renderer ist langsam: Wartezeiten großzügig, Zwischenbilder über GSAP-Zeitlupe
+const slow = (f) => page.evaluate((f) => (window.__gsapTimeScale = f), f)
+
+await page.goto(`${url}/?kategorie=${kategorie}`)
+await page.waitForFunction(() => document.querySelector('canvas'), null, { timeout: 30000 })
+await wait(9000)
+await shot('a1-stange')
+
+// Hover: Mitte des Bildes, etwas unter der Stange
+const hx = W / 2
+const hy = mobil ? H * 0.38 : H * 0.42
+if (!mobil) {
+  await page.mouse.move(hx, hy)
+  await wait(1500)
+}
+await shot('a2-hover')
+
+// Klick → Flug (Zwischenbild bei ~40 %)
+await slow(0.15)
+if (mobil) await page.touchscreen.tap(hx, hy)
+else await page.mouse.click(hx, hy)
+await wait(1200)
+await shot('a3-flug')
+await slow(1)
+await wait(5000)
+await shot('a4-detail')
+
+// Rücken
+const back = page.getByRole('button', { name: 'Back' })
+if (await back.isVisible()) {
+  await back.click()
+  await wait(3000)
+  await shot('a5-ruecken')
+  await page.getByRole('button', { name: 'Front' }).click()
+  await wait(2500)
+}
+
+// B: Farbetikett anklicken (Farbwechsel), Zwischenbild
+const etikett = await page.evaluate(() => window.__etiketten?.() ?? null)
+if (etikett) {
+  await slow(0.15)
+  await page.mouse.click(etikett.x, etikett.y)
+  await wait(1500)
+  await shot('b1-farbwechsel')
+  await slow(1)
+  await wait(4000)
+  await shot('b2-neue-farbe')
+}
+
+// B: nächstes Teil (Pfeil)
+await slow(0.2)
+await page.keyboard.press('ArrowRight')
+await wait(1500)
+await shot('b3-wechsel')
+await slow(1)
+await wait(5000)
+await shot('b3-weiter')
+
+// Schließen (Esc) → Rückflug
+await page.keyboard.press('Escape')
+await wait(5000)
+await shot('b4-zurueck')
+
+// Ziehen der Stange mit Trägheit
+await page.mouse.move(W * 0.7, hy)
+await page.mouse.down()
+for (let i = 1; i <= 10; i++) await page.mouse.move(W * 0.7 - i * W * 0.04, hy, { steps: 2 })
+await page.mouse.up()
+await wait(400)
+await shot('a6-ziehen')
+
+fs.writeFileSync(path.join(out, 'konsole.json'), JSON.stringify(konsole, null, 1))
+console.log(`${out}: ${fs.readdirSync(out).filter((f) => f.endsWith('.png')).length} Bilder, Fehler: ${konsole.filter((k) => k.typ !== 'warning').length}, Warnungen: ${konsole.filter((k) => k.typ === 'warning').length}`)
+await browser.close()

@@ -149,13 +149,25 @@ def apply_modifier(ob, mod):
     bpy.data.meshes.remove(old)
 
 
-def decimate(ob, target_tris):
+def decimate(ob, target_tris, b=None):
     tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if tris <= target_tris:
         return
     m = ob.modifiers.new("dec", "DECIMATE")
     m.ratio = target_tris / tris
     m.use_collapse_triangulate = True
+    if b is not None:
+        # Nähte, Steppnähte und Rippen schützen: dort bleiben kleine Dreiecke, flache Stoffflächen werden grob
+        v = np.array([vv.co for vv in ob.data.vertices])
+        mk = b.masks((v[:, 0], v[:, 1], v[:, 2]))
+        # Blender reduziert nach Gruppengewicht; invertiert: Gewicht 1 = frei, Nahtbereiche (kleines Gewicht) bleiben fein
+        w = np.clip(np.maximum.reduce([np.asarray(x, dtype=float) for x in mk]), 0, 1)
+        vg = ob.vertex_groups.new(name="schutz")
+        for i in range(len(w)):
+            vg.add([i], float(0.85 * w[i]), "REPLACE")
+        m.vertex_group = "schutz"
+        m.invert_vertex_group = True
+        m.vertex_group_factor = 1.0
     apply_modifier(ob, m)
 
 
@@ -228,10 +240,28 @@ def vertex_attributes(ob, b, vol, origin, h):
         wsum += w
     # Verdeckung begrenzen: aufgesetzte Teile (Kängurutasche) dürfen nicht schwarz werden
     ao = np.clip(1 - 1.1 * occ / wsum, 0.55, 1)
-    m = b.masks((v[:, 0], v[:, 1], v[:, 2]))
-    rib, seam = m[0], m[1]
+    ed = np.array([e.vertices[:] for e in me.edges])
+    pts = [v]
+    owner = [np.arange(len(v))]
+    for t in (0.18, 0.36):
+        for a_, b_ in ((0, 1), (1, 0)):
+            pts.append(v[ed[:, a_]] + t * (v[ed[:, b_]] - v[ed[:, a_]]))
+            owner.append(ed[:, a_])
+    P = np.concatenate(pts)
+    own = np.concatenate(owner)
+    mm = b.masks((P[:, 0], P[:, 1], P[:, 2]))
+    wgt = np.ones(len(P))
+    wgt[: len(v)] = 2.0
+    den = np.zeros(len(v))
+    np.add.at(den, own, wgt)
+
+    def filt(arr):
+        acc = np.zeros(len(v))
+        np.add.at(acc, own, np.asarray(arr, dtype=float) * wgt)
+        return acc / den
+    rib, seam = filt(mm[0]), filt(mm[1])
     # Alpha = 1 - Nähfaden (Shader hellt dort auf)
-    stitch = m[2] if len(m) > 2 else np.zeros_like(ao)
+    stitch = filt(mm[2]) if len(mm) > 2 else np.zeros_like(ao)
     col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
     data = np.stack([ao, rib, seam, 1 - stitch], 1).astype(np.float32)
     col.data.foreach_set("color", data.ravel())
@@ -358,14 +388,14 @@ def details(b, garment, bvh, mats, lod="detail"):
                 ro.data.materials.append(mats["metall"])
                 objs.append(ro)
         if d == "schirm":
-            V, F, sm = b.brim_mesh(40, 8) if rack else b.brim_mesh()
+            V, F, sm = b.brim_mesh(40, 8) if rack else b.brim_mesh(120, 40)
             me = bpy.data.meshes.new("schirm")
             me.from_pydata([tuple(v) for v in V], [], F)
             me.update()
             ob = bpy.data.objects.new("schirm", me)
             bpy.context.scene.collection.objects.link(ob)
             col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-            col.data.foreach_set("color", np.stack([np.full(len(V), 0.72), np.zeros(len(V)), sm, 1 - sm / 0.55 * 0.8], 1).astype(np.float32).ravel())
+            col.data.foreach_set("color", np.stack([np.full(len(V), 0.72), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
             me.color_attributes.active_color = col
             box_uv(ob)
             me.materials.append(mats["stoff"])
@@ -609,7 +639,7 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
         ob.data = base_ob.data.copy()
         bpy.context.scene.collection.objects.link(ob)
         ob.name = "stoff"
-        decimate(ob, TARGET_TRIS[lod] / 2.1 * (0.62 if b.kind == "cap" else 1.0))
+        decimate(ob, TARGET_TRIS[lod] / 2.1 * (0.62 if b.kind == "cap" else 1.0), b if lod == "detail" else None)
         drape(ob, b)
         vertex_attributes(ob, b, vol, origin, h)
         box_uv(ob)

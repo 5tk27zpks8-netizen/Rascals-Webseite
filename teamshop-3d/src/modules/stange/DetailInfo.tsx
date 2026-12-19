@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
-import type { CatalogProduct } from '../../data/catalog'
+import { variantsOf, type CatalogProduct } from '../../data/catalog'
 import { formatPrice } from '../../lib/format'
 import { useOrderList } from '../../store/orderList'
 import { motion, prefersReducedMotion } from '../../motion/tokens'
 import { useStange } from './state'
 import { railApi } from './RailScene'
 import { GRUPPEN_NAME } from './kategorien'
+import { farbname } from './VariantLabels'
 
 /** Info rechts neben dem Teil (Desktop) bzw. als Karte unten (Handy). Blendet ab 65 % des Flugs gestaffelt ein. */
 export function DetailInfo({ product }: { product: CatalogProduct }) {
@@ -43,6 +44,7 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
     return () => window.clearTimeout(t)
   }, [meldung])
 
+  const varianten = variantsOf(product)
   const sizes = product.sizes
   const brauchtGroesse = sizes !== null && sizes.length > 0
   const hinzufuegen = () => {
@@ -73,6 +75,22 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
             Back
           </button>
         </div>
+        {varianten.length > 1 && (
+          <div className="varianten" role="group" aria-label="Varianten">
+            {varianten.map((v, i) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={v.id === product.id}
+                aria-label={`Variante ${i + 1}: ${v.description}`}
+                onClick={() => v.id !== product.id && railApi.wipeTo(v.id)}
+              >
+                <i style={{ background: v.colorHex }} aria-hidden="true" />
+                {farbname(v)} {i + 1}
+              </button>
+            ))}
+          </div>
+        )}
         {brauchtGroesse ? (
           <div className="groessen" role="group" aria-label="Größe">
             {sizes.map((g) => (

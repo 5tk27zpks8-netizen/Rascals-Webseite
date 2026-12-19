@@ -131,6 +131,8 @@ p {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .ui > * {
   pointer-events: auto;
@@ -345,6 +347,10 @@ p {
 }
 .stange-name strong {
   display: block;
+  max-width: 88vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-head);
   font-size: 20px;
   color: var(--navy);
@@ -477,6 +483,43 @@ p {
   background: var(--weiss);
   color: var(--navy);
   box-shadow: 0 1px 3px rgba(20, 23, 47, 0.18);
+}
+/* Varianten: am Desktop hängen sie als Etiketten in der Szene; die Knöpfe sind dann nur für Tastatur sichtbar */
+.varianten {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.varianten button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--linie);
+  background: var(--weiss);
+  font-size: 13px;
+  font-weight: 700;
+}
+.varianten button[aria-pressed='true'] {
+  border-color: var(--rot);
+  box-shadow: 0 0 0 1px var(--rot) inset;
+}
+.varianten i {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12) inset;
+}
+@media (min-width: 761px) {
+  .varianten:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
 }
 .groessen {
   display: flex;

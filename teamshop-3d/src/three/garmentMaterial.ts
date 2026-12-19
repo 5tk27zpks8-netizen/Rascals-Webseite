@@ -105,6 +105,7 @@ export interface CapShape {
   h: number
   front: number
   pw: number
+  bend?: number
 }
 
 export interface GarmentMaterialOptions {
@@ -135,11 +136,20 @@ function capEyelets(c: CapShape): THREE.Vector3[] {
 /** GLSL: Paneelnähte mit doppelter Steppnaht und gestickte Ösen; liefert Höhe (m) und Abdunklung. */
 const CAP_GLSL = /* glsl */ `
 uniform vec3 uCapR;
+uniform float uCapBend;
 uniform vec3 uEyelet[4];
 vec2 capDetail(vec3 p) {
   float rr = (p.x / uCapR.x) * (p.x / uCapR.x) + (p.z / uCapR.y) * (p.z / uCapR.y);
+  // Steppnaht 6 mm über der Schirmnaht (Kronenunterkante), exakt aus der Position statt aus Vertexwerten
+  float zc = -uCapBend * p.x * p.x * smoothstep(0.03, -0.045, -p.z);
+  float bd = abs(p.y - (zc + 0.006));
+  float bfw = fwidth(bd) + 1e-5;
+  float bph = fract(atan(p.x, p.z) * length(p.xz) / 0.0036);
+  float bdash = smoothstep(0.1, 0.25, bph) * (1.0 - smoothstep(0.7, 0.85, bph));
+  float bline = (1.0 - smoothstep(0.00025, 0.0006 + bfw, bd)) * step(rr, 1.02) * step(0.85, rr);
+  vec2 bottom = vec2(bline * bdash * 0.6, bline * (0.05 + 0.1 * bdash));
   float fade = 1.0 - smoothstep(0.972, 0.99, rr);
-  if (fade <= 0.0) return vec2(0.0);
+  if (fade <= 0.0) return bottom;
   float ang = atan(p.x, p.z);
   float r = length(p.xz);
   float seg = 3.14159265 / 3.0;
@@ -163,7 +173,7 @@ vec2 capDetail(vec3 p) {
     h += ring * 0.7 - hole * 1.2;
     dark += hole * 0.55 - ring * 0.04;
   }
-  return vec2(h, dark) * fade;
+  return vec2(h, dark) * fade + bottom;
 }
 `
 
@@ -181,7 +191,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const ribRepeat = UV_UNIT / fabricMeta('_rippe').tile
 
   const color = new THREE.Color(o.color)
-  const shade = o.part === 'innen' ? 0.42 : o.part === 'unterschirm' ? 0.82 : 1
+  const shade = o.part === 'innen' ? 0.62 : o.part === 'unterschirm' ? 0.82 : 1
   if (o.part === 'band') color.set('#1d1e22')
   color.multiplyScalar(shade)
 
@@ -213,6 +223,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uVariation: { value: variation },
       uRough: { value: meta.roughness },
       uCapR: { value: new THREE.Vector3(cap?.rx ?? 1, cap?.ry ?? 1, cap?.h ?? 1) },
+      uCapBend: { value: cap?.bend ?? 0 },
       uEyelet: { value: cap ? capEyelets(cap) : [0, 1, 2, 3].map(() => new THREE.Vector3(99, 99, 99)) },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
@@ -259,7 +270,7 @@ float hash3(vec3 p) {
   return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
 float vnoise(vec3 x) {
-  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
@@ -284,13 +295,17 @@ diffuseColor.rgb *= 1.0 + var * uVariation;
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
 // feines Korn (4-8 mm) als fbm, dazu großflächige Wolken
 float n1 = vnoise(vObj * 6.0);
-float grain = vnoise(vObj * 180.0 + 1.7) * 0.55 + vnoise(vObj * 95.0 + 5.3) * 0.3 + vnoise(vObj * 340.0) * 0.15;
+// gedrehte Achsen, damit das Korn nicht in Quadraten steht
+vec3 q1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
+vec3 q2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
+float grain = vnoise(q1 * 260.0 + 1.7) * 0.45 + vnoise(q2 * 150.0 + 5.3) * 0.35 + vnoise(q1 * 75.0 + 2.9) * 0.2;
+float cloud = vnoise(q2 * 9.0 + 4.1) - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + vMask.b * 0.12 + rim * 0.015 + (1.0 - vMask.r) * 0.03;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + vMask.b * 0.14 + vMask.g * 0.02 + rim * 0.015;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.3, 0.75, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.55 + 0.9 * speck) + vec3(bleach + 0.004 * speck);
+diffuseColor.rgb = diffuseColor.rgb * (0.62 + 1.05 * speck) * (1.0 + 0.45 * cloud) + vec3(bleach + 0.004 * speck);
 #endif
 float seamDark = vMask.b * 0.26;
 #ifdef CAP_DETAIL
