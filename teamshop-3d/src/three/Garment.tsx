@@ -177,7 +177,13 @@ function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogPro
       target.matrixWorld.identity()
       const geo = new DecalGeometry(target, pos, helper.rotation, new THREE.Vector3(w, h, depth))
       target.matrixWorld.copy(saved)
-      const mesh = new THREE.Mesh(geo, createDecalMaterial(maps, print.technique, uniforms, mode))
+      // Motiv 0,4 mm (Stick/Patch 0,8 mm) über den Stoff heben statt großem Tiefenversatz
+      const lift = print.technique === 'druck' ? 0.0004 : 0.0008
+      const pa = geo.getAttribute('position') as THREE.BufferAttribute
+      const na = geo.getAttribute('normal') as THREE.BufferAttribute
+      for (let i = 0; i < pa.count; i++) pa.setXYZ(i, pa.getX(i) + na.getX(i) * lift, pa.getY(i) + na.getY(i) * lift, pa.getZ(i) + na.getZ(i) * lift)
+      pa.needsUpdate = true
+      const mesh = new THREE.Mesh(geo, createDecalMaterial(maps, print.technique, uniforms, mode, product.fabric.startsWith('washed')))
       mesh.name = `motiv:${print.motif}`
       mesh.renderOrder = 2
       root.add(mesh)

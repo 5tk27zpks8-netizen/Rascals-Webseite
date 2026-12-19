@@ -83,13 +83,17 @@
   "w": 1024,
   "h": 127
  },
+ "text-rascals-college-grauweiss": {
+  "w": 892,
+  "h": 331
+ },
  "text-rascals-college-rot": {
-  "w": 1024,
-  "h": 294
+  "w": 961,
+  "h": 336
  },
  "text-rascals-college-weiss": {
-  "w": 1024,
-  "h": 290
+  "w": 892,
+  "h": 331
  },
  "text-rascals-sand": {
   "w": 955,

@@ -113,6 +113,16 @@ def mesh_from_volume(b, vol, origin, h):
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=h * 0.05)
     bmesh.ops.dissolve_degenerate(bm, dist=h * 0.15, edges=bm.edges)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # Öffnungskanten (Saum, Ärmel, Hals): Treppen der Voxel entlang der Randschleife glätten
+    bverts = [v for v in bm.verts if v.is_boundary]
+    for _ in range(16):
+        new = {}
+        for v in bverts:
+            nb = [e.other_vert(v) for e in v.link_edges if e.is_boundary]
+            if len(nb) == 2:
+                new[v] = v.co * 0.5 + (nb[0].co + nb[1].co) * 0.25
+        for v, c in new.items():
+            v.co = c
     for _ in range(2):
         bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
     me = bpy.data.meshes.new(b.kind)
@@ -218,9 +228,12 @@ def vertex_attributes(ob, b, vol, origin, h):
         wsum += w
     # Verdeckung begrenzen: aufgesetzte Teile (Kängurutasche) dürfen nicht schwarz werden
     ao = np.clip(1 - 1.1 * occ / wsum, 0.55, 1)
-    rib, seam = b.masks((v[:, 0], v[:, 1], v[:, 2]))
+    m = b.masks((v[:, 0], v[:, 1], v[:, 2]))
+    rib, seam = m[0], m[1]
+    # Alpha = 1 - Nähfaden (Shader hellt dort auf)
+    stitch = m[2] if len(m) > 2 else np.zeros_like(ao)
     col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-    data = np.stack([ao, rib, seam, np.ones_like(ao)], 1).astype(np.float32)
+    data = np.stack([ao, rib, seam, 1 - stitch], 1).astype(np.float32)
     col.data.foreach_set("color", data.ravel())
     me.color_attributes.active_color = col
 
@@ -352,7 +365,7 @@ def details(b, garment, bvh, mats, lod="detail"):
             ob = bpy.data.objects.new("schirm", me)
             bpy.context.scene.collection.objects.link(ob)
             col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-            col.data.foreach_set("color", np.stack([np.full(len(V), 0.95), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+            col.data.foreach_set("color", np.stack([np.full(len(V), 0.72), np.zeros(len(V)), sm, 1 - sm / 0.55 * 0.8], 1).astype(np.float32).ravel())
             me.color_attributes.active_color = col
             box_uv(ob)
             me.materials.append(mats["stoff"])
@@ -396,15 +409,16 @@ def details(b, garment, bvh, mats, lod="detail"):
                 p.use_smooth = True
             objs.append(ob)
         if d == "riemen":
+            # Riemen liegt innen hinter dem Rückenbogen, Schnalle sitzt im Bogen an der Kronenkante
             p = b.p
             n = 12 if rack else 28
             bm = bmesh.new()
             rows = []
-            xs = np.linspace(-0.05, 0.05, n)
-            for zz in (0.005, 0.019):
+            xs = np.linspace(-0.042, 0.042, n)
+            for zz in (0.003, 0.016):
                 row = []
                 for x in xs:
-                    yy = p["ry"] * math.sqrt(max(1 - (x / p["rx"]) ** 2, 0)) + 0.0012
+                    yy = p["ry"] * math.sqrt(max(1 - (x / p["rx"]) ** 2, 0)) - b.thickness - 0.0006
                     row.append(bm.verts.new((float(x), yy, zz)))
                 rows.append(row)
             for i in range(n - 1):
@@ -416,25 +430,22 @@ def details(b, garment, bvh, mats, lod="detail"):
             bpy.context.scene.collection.objects.link(ob)
             col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
             V = np.array([v.co for v in me.vertices])
-            sm = np.clip(np.exp(-((np.abs(V[:, 2] - 0.012) - 0.0052) / 0.0009) ** 2) * 0.8, 0, 1)
-            col.data.foreach_set("color", np.stack([np.full(len(V), 0.85), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+            sm = np.clip(np.exp(-((np.abs(V[:, 2] - 0.0095) - 0.0045) / 0.0009) ** 2) * 0.8, 0, 1)
+            col.data.foreach_set("color", np.stack([np.full(len(V), 0.9), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
             me.color_attributes.active_color = col
             box_uv(ob)
             me.materials.append(mats["stoff"])
-            me.materials.append(mats["innen"])
             sol = ob.modifiers.new("s", "SOLIDIFY")
             sol.thickness = 0.0016
-            sol.offset = 1
+            sol.offset = -1
             sol.use_rim = True
-            sol.material_offset = 1
             apply_modifier(ob, sol)
             for pp in ob.data.polygons:
                 pp.use_smooth = True
             objs.append(ob)
-            # Metallschnalle (Rahmen) rechts der Mitte
-            bx = 0.016
-            by = p["ry"] * math.sqrt(1 - (bx / p["rx"]) ** 2) + 0.0042
-            w2, h0, h1 = 0.0075, 0.0025, 0.0215
+            bx = 0.012
+            by = p["ry"] * math.sqrt(1 - (bx / p["rx"]) ** 2) - b.thickness + 0.0004
+            w2, h0, h1 = 0.0075, 0.0018, 0.0175
             corners = [(bx - w2, h0), (bx + w2, h0), (bx + w2, h1), (bx - w2, h1)]
             for i in range(4):
                 a0, a1 = corners[i], corners[(i + 1) % 4]

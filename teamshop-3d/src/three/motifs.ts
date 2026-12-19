@@ -29,12 +29,59 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   })
 }
 
+/** Garnfarben-Schlüssel: grob quantisierte Farbe, damit jede Stickfarbe eine eigene Stichrichtung bekommt. */
+function garnKey(d: Uint8ClampedArray, i: number): number {
+  return ((d[i * 4]! >> 6) << 4) | ((d[i * 4 + 1]! >> 6) << 2) | (d[i * 4 + 2]! >> 6)
+}
+
+const SATIN_WINKEL = [30, -30, 60, -60, 15, -75].map((g) => (g * Math.PI) / 180)
+
+/**
+ * Höhenfeld für Satinstich: Flächen je Garnfarbe mit eigener Fadenrichtung (weiche, glänzende Fäden),
+ * der Rand als erhabene Kontur, deren Fäden quer zur Kante laufen; Farbwechsel bekommen eine feine Fuge.
+ */
+function satin(h: Float32Array, ha: Uint8ClampedArray, col: Uint8ClampedArray, W: number, H: number) {
+  const period = 12.5
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x
+      const a = ha[i * 4 + 3]! / 255
+      if (a <= 0.01) {
+        h[i] = 0
+        continue
+      }
+      const al = ha[(y * W + Math.max(0, x - 2)) * 4 + 3]! - ha[(y * W + Math.min(W - 1, x + 2)) * 4 + 3]!
+      const au = ha[(Math.max(0, y - 2) * W + x) * 4 + 3]! - ha[(Math.min(H - 1, y + 2) * W + x) * 4 + 3]!
+      const g = Math.hypot(al, au)
+      let ridge: number
+      let rand = 0
+      if (g > 40 && a < 0.97) {
+        // Kontur: Fäden quer zur Kante -> Streifen entlang der Kante
+        const tx = -au / g
+        const ty = al / g
+        ridge = Math.sin(((x * tx + y * ty) / (period * 0.55)) * Math.PI)
+        rand = 0.35 * Math.sin(Math.min(1, a) * Math.PI)
+      } else {
+        const k = garnKey(col, i)
+        const w = SATIN_WINKEL[k % SATIN_WINKEL.length]!
+        ridge = Math.sin(((x * -Math.sin(w) + y * Math.cos(w)) / period) * Math.PI)
+        const kr = garnKey(col, y * W + Math.min(W - 1, x + 2))
+        const kd = garnKey(col, Math.min(H - 1, y + 2) * W + x)
+        if (kr !== k || kd !== k) rand = -0.35
+      }
+      // weich gerundete Fäden statt harter Punkte
+      const soft = 0.5 + 0.5 * ridge
+      h[i] = a * (1 + rand) + 0.3 * (soft * soft - 0.5) * Math.min(1, a * 1.4)
+    }
+  }
+}
+
 /**
  * Erzeugt Farbe + Normalmap je Technik:
  * druck: flach, nur leichte Kante; stick: erhabene Kante + Satinstich-Fäden; patch: Aufnäher mit Rand und Steppnaht.
  */
 function build(img: HTMLImageElement, technique: Technique): MotifMaps {
-  const pad = technique === 'patch' ? Math.round(Math.max(img.width, img.height) * 0.06) : 4
+  const pad = motifPad(img.width, img.height, technique)
   const W = img.width + pad * 2
   const H = img.height + pad * 2
   const color = document.createElement('canvas')
@@ -56,6 +103,15 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     }
     c.putImageData(d, 0, 0)
   }
+  if (technique === 'stick') {
+    // erhabene Stickerei wirft einen schmalen, weichen Schatten auf den Stoff
+    c.save()
+    c.shadowColor = 'rgba(0, 0, 0, 0.55)'
+    c.shadowBlur = pad * 0.6
+    c.shadowOffsetY = pad * 0.25
+    c.drawImage(img, pad, pad)
+    c.restore()
+  }
   c.drawImage(img, pad, pad)
   const px = c.getImageData(0, 0, W, H)
 
@@ -65,19 +121,13 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   blur.height = H
   const b = blur.getContext('2d', { willReadFrequently: true })!
   b.filter = `blur(${technique === 'druck' ? 1 : technique === 'stick' ? 2.5 : 3.5}px)`
-  b.drawImage(color, 0, 0)
+  // Höhe nur aus dem Motiv selbst (der Stick-Schatten liegt flach auf dem Stoff)
+  if (technique === 'stick') b.drawImage(img, pad, pad)
+  else b.drawImage(color, 0, 0)
   const ha = b.getImageData(0, 0, W, H).data
   const h = new Float32Array(W * H)
-  const thread = technique === 'stick' ? 0.42 : 0
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x
-      const a = ha[i * 4 + 3]! / 255
-      // Satinstich: ca. 0,45 mm breite Fäden schräg, Höhe innen voller als am Rand
-      const lines = thread ? Math.sin(((x + y) / 4.6) * Math.PI) * thread * Math.min(1, a * 1.4) : 0
-      h[i] = a + lines
-    }
-  }
+  if (technique === 'stick') satin(h, ha, px.data, W, H)
+  else for (let i = 0; i < W * H; i++) h[i] = ha[i * 4 + 3]! / 255
   const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 3.2 : 4.5
   const nimg = c.createImageData(W, H)
   for (let y = 0; y < H; y++) {
@@ -129,15 +179,21 @@ export function loadMotif(id: string, technique: Technique): Promise<MotifMaps> 
   return p
 }
 
-/** Seitenverhältnis inkl. Patch-Rand */
+function motifPad(w: number, h: number, technique: Technique): number {
+  if (technique === 'patch') return Math.round(Math.max(w, h) * 0.06)
+  if (technique === 'stick') return Math.round(Math.max(w, h) * 0.014) + 4
+  return 4
+}
+
+/** Seitenverhältnis inkl. Rand (Patch-Grund, Stick-Schatten) */
 export function motifAspect(id: string, technique: Technique): number {
   const s = motifSize(id)
-  const pad = technique === 'patch' ? Math.round(Math.max(s.w, s.h) * 0.06) : 4
+  const pad = motifPad(s.w, s.h, technique)
   return (s.h + pad * 2) / (s.w + pad * 2)
 }
 
 /** Decal-Material: technikabhängiger Glanz, Wipe-Maske (alt oberhalb / neu unterhalb der Kante). */
-export function createDecalMaterial(maps: MotifMaps, technique: Technique, uniforms: GarmentUniforms, mode: 'immer' | 'alt' | 'neu'): THREE.MeshPhysicalMaterial {
+export function createDecalMaterial(maps: MotifMaps, technique: Technique, uniforms: GarmentUniforms, mode: 'immer' | 'alt' | 'neu', washed = false): THREE.MeshPhysicalMaterial {
   const m = new THREE.MeshPhysicalMaterial({
     map: maps.map,
     normalMap: maps.normal,
@@ -146,21 +202,45 @@ export function createDecalMaterial(maps: MotifMaps, technique: Technique, unifo
     alphaTest: 0.04,
     depthWrite: false,
     polygonOffset: true,
-    polygonOffsetFactor: -4,
-    polygonOffsetUnits: -4,
-    roughness: technique === 'druck' ? 0.62 : technique === 'stick' ? 0.48 : 0.82,
+    // kleiner Versatz: die Geometrie liegt schon 0,4 mm über dem Stoff; großer Faktor ließe das
+    // Motiv bei streifendem Blick durch die Kontur scheinen
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -2,
+    roughness: technique === 'druck' ? 0.62 : technique === 'stick' ? 0.38 : 0.82,
     sheen: technique === 'stick' ? 0.9 : 0.2,
     sheenRoughness: 0.4,
     sheenColor: new THREE.Color('#ffffff'),
   })
   const modeValue = mode === 'immer' ? 0 : mode === 'alt' ? 1 : 2
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms, { uMode: { value: modeValue } })
+    Object.assign(shader.uniforms, uniforms, { uMode: { value: modeValue }, uFade: { value: washed && technique === 'druck' ? 1 : 0 } })
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;')
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vObj;\nuniform float uMode;\n${WIPE_GLSL}`)
+      .replace(
+        '#include <common>',
+        `#include <common>
+varying vec3 vObj;
+uniform float uMode;
+uniform float uFade;
+${WIPE_GLSL}
+float dHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float dNoise(vec3 x) {
+  vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(dHash(i), dHash(i + vec3(1, 0, 0)), f.x), mix(dHash(i + vec3(0, 1, 0)), dHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(dHash(i + vec3(0, 0, 1)), dHash(i + vec3(1, 0, 1)), f.x), mix(dHash(i + vec3(0, 1, 1)), dHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}`,
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+// Druck auf gewaschenem Stoff: mitgewaschen, leicht grau und fleckig (Vintage)
+if (uFade > 0.5) {
+  float fn = dNoise(vObj * 90.0) * 0.6 + dNoise(vObj * 240.0) * 0.4;
+  diffuseColor.rgb *= 0.86 - 0.1 * smoothstep(0.4, 0.9, fn);
+}`,
+      )
       .replace(
         '#include <alphatest_fragment>',
         `float wm = wipeMask(vObj);
@@ -169,6 +249,6 @@ if (uMode > 1.5) diffuseColor.a *= wm;
 #include <alphatest_fragment>`,
       )
   }
-  m.customProgramCacheKey = () => `decal-${modeValue}`
+  m.customProgramCacheKey = () => `decal-${modeValue}-${washed ? 'w' : 'n'}`
   return m
 }

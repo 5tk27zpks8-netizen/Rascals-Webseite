@@ -29,10 +29,12 @@ function QaView() {
   const min = new THREE.Vector3(...(info.bbox.min as [number, number, number]))
   const max = new THREE.Vector3(...(info.bbox.max as [number, number, number]))
   const top = info.kind === 'top' ? Math.max(max.y, 0.2) : max.y
-  const center = new THREE.Vector3((min.x + max.x) / 2, (min.y + top) / 2, 0)
-  const radius = Math.max(Math.hypot(min.x, min.z), Math.hypot(max.x, max.z), Math.hypot(min.x, max.z), Math.hypot(max.x, min.z))
+  // Drehachse durch die Mitte der Grundfläche, damit kleine Teile (Caps) groß genug erscheinen
+  const pivot = new THREE.Vector3((min.x + max.x) / 2, 0, (min.z + max.z) / 2)
+  const center = new THREE.Vector3(0, (min.y + top) / 2, 0)
+  const radius = 1.04 * Math.max(max.x - pivot.x, pivot.x - min.x, max.z - pivot.z, pivot.z - min.z)
   // Bildformat 700×900: sichtbare Breite = Höhe × 0,778; Drehung braucht die volle Breite 2·Radius
-  const h = Math.max(top - min.y, (radius * 2) / (700 / 900)) * 1.1
+  const h = Math.max(top - min.y, (radius * 2) / (700 / 900)) * 1.14
   // Kopfbedeckungen wie im Katalog leicht von oben (14°), Kleidung frontal
   const dist = h / (2 * Math.tan((22 * Math.PI) / 360))
   const elev = info.kind === 'cap' ? (14 * Math.PI) / 180 : 0
@@ -49,7 +51,9 @@ function QaView() {
       <Studio />
       <Suspense fallback={null}>
         <group rotation-y={(angle * Math.PI) / 180}>
-          <HangingGarment product={product} lod={lod} onReady={() => (window.__qaReady = true)} />
+          <group position={[-pivot.x, 0, -pivot.z]}>
+            <HangingGarment product={product} lod={lod} onReady={() => (window.__qaReady = true)} />
+          </group>
         </group>
       </Suspense>
       <mesh rotation-x={-Math.PI / 2} position-y={min.y - 0.02} receiveShadow>

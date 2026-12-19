@@ -81,6 +81,8 @@ class Top:
             d, s = tube(P, pts, radii, p["sleeve_y"])
             if f > 0:
                 d = d + 1.4 * f * np.sin(s * 22.0) * smoothstep(0.6, 1.2, s)
+                if p.get("cuff_folds"):
+                    d = d + p["cuff_folds"] * np.sin(s * 52.0) * smoothstep(1.55, 1.8, s) * (1 - smoothstep(2.05, 2.15, s))
             sl = d if sl is None else np.minimum(sl, d)
         sl = smax(sl, z - (self.S(x) - 0.004), 0.02)
         parts = {"torso": torso, "sleeves": sl}
@@ -93,7 +95,7 @@ class Top:
             hz = (k["z1"] - k["z0"]) / 2
             wq = k["wb"] + (k["wt"] - k["wb"]) * np.clip((z - k["z0"]) / (k["z1"] - k["z0"]), 0, 1)
             yf = -self.tz(z)
-            parts["pocket"] = np.maximum(np.maximum(np.abs(x) - wq, np.abs(z - zc) - hz), np.abs(y - (yf + 0.002)) - 0.0045)
+            parts["pocket"] = np.maximum(np.maximum(np.abs(x) - wq, np.abs(z - zc) - hz), np.abs(y - (yf + 0.0035)) - 0.0065)
         if p["collar"]:
             c = p["collar"]
             parts["collar"] = torus_ellipse(P, c["c"], c["rx"], c["ry"], c["tilt"], c["rad"])
@@ -124,7 +126,7 @@ class Top:
             dvec = (a - b) / np.linalg.norm(a - b)
             pl = -plane(P, a, dvec)
             cyl = length(x - a[0], (y - a[1]), z - a[2]) - (self.sleeves()[0][1][-1] + 0.02)
-            o = np.maximum(np.maximum(pl, cyl), q["sleeves"] - q["torso"])
+            o = np.maximum(np.maximum(pl, cyl), 0.003 - q["torso"])
             cuffs = o if cuffs is None else np.minimum(cuffs, o)
         ops["aermel"] = cuffs
         if p["neck"]:
@@ -139,24 +141,34 @@ class Top:
         q = self.parts(P)
         rib = np.zeros_like(x)
         seam = np.zeros_like(x)
+        stitch = np.zeros_like(x)  # sichtbarer Nähfaden (heller als der Stoff)
         if p["band"] > 0:
             rib = np.maximum(rib, smoothstep(p["hem"] + p["band"] + 0.002, p["hem"] + p["band"] - 0.002, z))
             seam = np.maximum(seam, gauss(z - (p["hem"] + p["band"]), 0.003))
         else:
             seam = np.maximum(seam, 0.7 * gauss(z - (p["hem"] + 0.022), 0.0022))
+            stitch = np.maximum(stitch, gauss(z - (p["hem"] + 0.022), 0.0012))
             if p.get("hem_double"):
-                seam = np.maximum(seam, 0.7 * gauss(z - (p["hem"] + 0.029), 0.0018))
+                # 2,5 cm Umschlag: Kante als leichte Linie, zwei Steppnähte
+                seam = np.maximum(seam, 0.8 * gauss(z - (p["hem"] + 0.029), 0.0018))
+                seam = np.maximum(seam, 0.35 * gauss(z - (p["hem"] + 0.025), 0.004))
+                stitch = np.maximum(stitch, gauss(z - (p["hem"] + 0.029), 0.0011))
         for pts, _ in self.sleeves():
             a = np.array(pts[-1])
             b = np.array(pts[-2])
             dvec = (a - b) / np.linalg.norm(a - b)
             along = -plane(P, a, dvec)  # Abstand vom Ärmelende nach innen
-            near = length(x - a[0], y - a[1], z - a[2]) < 0.2
+            # nur auf der Ärmelfläche (die Schnittebene kreuzt sonst den Rumpf und zeichnet dort Streifen)
+            near = (length(x - a[0], y - a[1], z - a[2]) < 0.2) * smoothstep(0.006, 0.001, np.abs(q["sleeves"])) * (q["torso"] > 0.003)
             if p["cuff"] > 0:
                 rib = np.maximum(rib, near * smoothstep(p["cuff"] + 0.004, p["cuff"] - 0.002, along))
                 seam = np.maximum(seam, near * gauss(along - p["cuff"], 0.003))
             else:
                 seam = np.maximum(seam, near * 0.7 * gauss(along - 0.022, 0.0025))
+                stitch = np.maximum(stitch, near * gauss(along - 0.022, 0.0012))
+                if p.get("hem_double"):
+                    seam = np.maximum(seam, near * 0.8 * gauss(along - 0.029, 0.0018))
+                    stitch = np.maximum(stitch, near * gauss(along - 0.029, 0.0011))
         # Armloch: dort, wo Ärmel und Rumpf ineinander laufen (nur oben)
         arm = gauss(q["sleeves"] - q["torso"], 0.004) * smoothstep(-0.22, -0.12, z)
         seam = np.maximum(seam, arm)
@@ -164,31 +176,44 @@ class Top:
         ax = np.abs(x)
         seam = np.maximum(seam, gauss(y - 0.0, 0.003) * smoothstep(p["neck_x"] + 0.02, p["neck_x"] + 0.05, ax) * (z > self.S(x) - 0.03) * (ax < p["sleeve"][0][0] - 0.005))
         if "hood" in q:
-            seam = np.maximum(seam, gauss(x, 0.0025) * (y > 0.01) * (z > p["hood"]["c"][2] - p["hood"]["r"][2] * 0.85))
+            hm = (y > 0.01) * (z > p["hood"]["c"][2] - p["hood"]["r"][2] * 0.85)
+            seam = np.maximum(seam, gauss(x, 0.0032) * hm)
+            # Mittelnaht der Kapuze: doppelte Steppnaht links und rechts
+            stitch = np.maximum(stitch, (gauss(x - 0.0055, 0.0011) + gauss(x + 0.0055, 0.0011)) * hm)
         if "pocket" in q:
-            seam = np.maximum(seam, gauss(q["pocket"] - 0.0, 0.0022) * (y < 0))
-            # Steppnaht innen, an den schrägen Eingriffen etwas tiefer (Öffnung)
+            # Kontur in der Vorderansicht (2D): auf der Taschenfläche ist der 3D-Abstand überall 0
             k = p["pocket"]
-            side = np.clip((np.abs(x) - (k["wt"] - 0.035)) / 0.04, 0, 1) * smoothstep(k["z0"] + 0.05, k["z0"] + 0.09, z)
-            seam = np.maximum(seam, 0.75 * gauss(q["pocket"] + 0.007, 0.0016) * (y < 0) * (1 - side))
-            seam = np.maximum(seam, side * gauss(q["pocket"] + 0.0035, 0.004) * (y < 0))
+            zc = (k["z0"] + k["z1"]) / 2
+            hz = (k["z1"] - k["z0"]) / 2
+            wq = k["wb"] + (k["wt"] - k["wb"]) * np.clip((z - k["z0"]) / (k["z1"] - k["z0"]), 0, 1)
+            d2 = np.maximum(np.abs(x) - wq, np.abs(z - zc) - hz)
+            vorn = (y < 0) * (q["pocket"] < 0.008)
+            # Eingriffe schräg (~20°): Grenze wandert nach oben nach innen
+            side = np.clip((np.abs(x) - (k["wt"] - 0.035) + 0.36 * (z - k["z1"])) / 0.04, 0, 1) * smoothstep(k["z0"] + 0.05, k["z0"] + 0.09, z)
+            seam = np.maximum(seam, gauss(d2, 0.0028) * (y < 0) * (1 - 0.5 * side))
+            seam = np.maximum(seam, 0.7 * gauss(d2 + 0.007, 0.0016) * vorn * (1 - side))
+            # Eingriff: dunkler Spalt unter der Kante
+            seam = np.maximum(seam, side * 0.8 * gauss(d2 + 0.004, 0.0035) * vorn)
+            stitch = np.maximum(stitch, gauss(d2 + 0.007, 0.0011) * vorn * (1 - side))
         if p["neck"]:
             n = p["neck"]
             dn = ellipsoid(P, n["c"], n["r"])
             rib = np.maximum(rib, p.get("neck_rib", 0.0) * smoothstep(0.022, 0.012, dn))
             seam = np.maximum(seam, gauss(dn - p.get("neck_seam", 0.012), 0.0025))
+            if p.get("neck_rib", 0.0) > 0:
+                stitch = np.maximum(stitch, gauss(dn - p.get("neck_seam", 0.012) - 0.003, 0.0011))
         if "collar" in q:
             rib = np.maximum(rib, smoothstep(0.006, 0.0, q["collar"]))
-        return np.clip(rib, 0, 1), np.clip(seam, 0, 1)
+        return np.clip(rib, 0, 1), np.clip(seam, 0, 1), np.clip(stitch, 0, 1)
 
 
 def hoodie(zip=False):
     return Top(
-        t=0.046, drape_frames=8, hook_y=-0.042,
-        sleeve=[(0.212, -0.006, -0.088), (0.262, -0.016, -0.33), (0.279, -0.02, -0.592)],
-        sleeve_r=[0.074, 0.062, 0.053], sleeve_y=0.62, sleeve_k=0.008,
+        t=0.056, t_top=0.004, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.72,
+        sleeve=[(0.205, -0.006, -0.105), (0.252, -0.016, -0.345), (0.282, -0.02, -0.592)],
+        sleeve_r=[0.074, 0.062, 0.054], sleeve_y=0.62, sleeve_k=0.008, cuff_folds=0.0035,
         band=0.062, band_w=0.018, cuff=0.065, cuff_r=0.046,
-        hood=dict(c=(0.0, 0.026, -0.04), r=(0.128, 0.046, 0.125)),
+        hood=dict(c=(0.0, 0.042, -0.072), r=(0.124, 0.052, 0.118)),
         neck=dict(c=(0.0, -0.05, -0.022), r=(0.056, 0.056, 0.094)),
         neck_seam=0.014,
         pocket=None if zip else dict(z0=-0.585, z1=-0.395, wb=0.165, wt=0.125),
@@ -197,7 +222,7 @@ def hoodie(zip=False):
             "brust-mitte": ("front", 0.0, -0.218),
             "brust-links": ("front", 0.11, -0.17),
             "brust-rechts": ("front", -0.11, -0.17),
-            "ruecken-oben": ("back", 0.0, -0.2),
+            "ruecken-oben": ("back", 0.0, -0.172),
             "ruecken-mitte": ("back", 0.0, -0.36),
             "ruecken-vertikal": ("back", 0.0, -0.36),
             "nacken": ("back", 0.0, -0.17),
@@ -208,18 +233,18 @@ def hoodie(zip=False):
 
 def tshirt_oversize():
     return Top(
-        w=0.262, t=0.036, hem=-0.78, top=0.004, shoulder_drop=0.34, neck_x=0.075,
-        sleeve=[(0.235, 0.0, -0.075), (0.295, -0.004, -0.25), (0.33, -0.005, -0.40)],
-        sleeve_r=[0.098, 0.092, 0.086], sleeve_y=0.42, sleeve_k=0.01, drape_frames=6,
-        neck=dict(c=(0.0, -0.035, 0.012), r=(0.082, 0.07, 0.075)), neck_rib=0.0, neck_seam=0.0,
+        w=0.25, t=0.05, t_top=0.004, hem=-0.78, top=0.004, shoulder_drop=0.30, neck_x=0.075,
+        sleeve=[(0.205, 0.0, -0.08), (0.25, -0.004, -0.23), (0.275, -0.005, -0.375)],
+        sleeve_r=[0.08, 0.072, 0.066], sleeve_y=0.5, sleeve_k=0.012, drape_frames=6,
+        neck=dict(c=(0.0, -0.035, 0.012), r=(0.082, 0.07, 0.075)), neck_rib=1.0, neck_seam=0.02,
         collar=dict(c=(0.0, 0.0, -0.022), rx=0.088, ry=0.034, tilt=0.55, rad=0.0085), hem_double=True,
-        folds=0.0014,
+        folds=0.0008,
         zones={
             "brust-mitte": ("front", 0.0, -0.2),
             "brust-links": ("front", 0.125, -0.165),
             "brust-rechts": ("front", -0.125, -0.165),
-            "ruecken-oben": ("back", 0.0, -0.165),
-            "ruecken-mitte": ("back", 0.0, -0.315),
+            "ruecken-oben": ("back", 0.0, -0.145),
+            "ruecken-mitte": ("back", 0.0, -0.3),
             "nacken": ("back", 0.0, -0.06),
         },
         details=[],
@@ -236,7 +261,7 @@ class Cap:
 
     def __init__(self, curved=True, **kw):
         self.curved = curved
-        self.p = dict(rx=0.092, ry=0.102, h=0.092, front=0.006, pw=2.3, bend=3.0 if curved else 0.35, brim=0.074, tilt=0.16 if curved else 0.06)
+        self.p = dict(rx=0.092, ry=0.102, h=0.092, front=0.0, pw=2.15, bend=3.0 if curved else 0.35, brim=0.074, tilt=0.16 if curved else 0.06)
         self.p.update(kw)
 
     def zcut(self, x, y):
@@ -254,15 +279,15 @@ class Cap:
 
     def solid(self, P):
         x, y, z = P
-        c = np.maximum(self.crown(P), self.zcut(x, y) - z)
+        c = np.maximum(self.crown(P), self.zcut(x, y) - 0.003 - z)
         btn = ellipsoid(P, (0, 0.0, self.p["h"] + 0.0005), (0.0085, 0.0085, 0.0058))
         return np.minimum(c, btn)
 
     def openings(self, P):
         x, y, z = P
         inner = np.sqrt((x / (self.p["rx"] * 0.995)) ** 2 + (y / (self.p["ry"] * 0.995)) ** 2) - 1
-        bottom = np.maximum(z - self.zcut(x, y), inner * 0.05)
-        arch = ellipsoid(P, (0, 0.1, 0.0), (0.03, 0.05, 0.028))
+        bottom = np.maximum(z - (self.zcut(x, y) - 0.003), inner * 0.05)
+        arch = ellipsoid(P, (0, 0.1, 0.0), (0.034, 0.05, 0.05))
         return {"boden": bottom, "verschluss": arch}
 
     def masks(self, P):
@@ -272,7 +297,8 @@ class Cap:
         seam = np.zeros_like(x)
         # Steppnaht unten an der Krone
         seam = np.maximum(seam, 0.8 * gauss(z - self.zcut(x, y) - 0.006, 0.0012))
-        return np.zeros_like(x), np.clip(seam, 0, 1)
+        stitch = gauss(z - self.zcut(x, y) - 0.006, 0.0009)
+        return np.zeros_like(x), np.clip(seam, 0, 1), np.clip(stitch, 0, 1)
 
     def brim_mesh(self, n_phi=96, n_r=20):
         p = self.p

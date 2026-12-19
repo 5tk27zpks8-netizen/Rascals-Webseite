@@ -443,7 +443,7 @@
     "technique": "druck"
    },
    {
-    "motif": "text-rascals-college-weiss",
+    "motif": "text-rascals-college-grauweiss",
     "zone": "ruecken-oben",
     "widthCm": 38,
     "technique": "druck"
@@ -1146,7 +1146,7 @@
    {
     "motif": "helm-logo-farbig",
     "zone": "front-mitte",
-    "widthCm": 9,
+    "widthCm": 10.5,
     "technique": "stick"
    }
   ],

@@ -12,16 +12,37 @@ interface FabricMeta {
 const loader = new THREE.TextureLoader()
 const cache = new Map<string, THREE.Texture>()
 
+/** Klone warten auf das Bild des Originals und werden erst dann hochgeladen. */
+const pendingClones = new Map<string, THREE.Texture[]>()
+
 function tex(url: string, srgb = false): THREE.Texture {
   let t = cache.get(url)
   if (!t) {
-    t = loader.load(url)
+    t = loader.load(url, () => {
+      for (const c of pendingClones.get(url) ?? []) c.needsUpdate = true
+      pendingClones.delete(url)
+    })
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.anisotropy = 8
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
     cache.set(url, t)
   }
   return t
+}
+
+/** Eigene Kachelung je Material, gleiche Bilddaten. */
+function texClone(url: string): THREE.Texture {
+  const src = tex(url)
+  // nicht clone(): das markiert sofort zum Hochladen, auch solange das Bild noch lädt
+  const c = new THREE.Texture()
+  c.source = src.source
+  c.wrapS = src.wrapS
+  c.wrapT = src.wrapT
+  c.anisotropy = src.anisotropy
+  c.colorSpace = src.colorSpace
+  if (src.image) c.needsUpdate = true
+  else pendingClones.set(url, [...(pendingClones.get(url) ?? []), c])
+  return c
 }
 
 const base = import.meta.env.BASE_URL
@@ -153,12 +174,9 @@ vec2 capDetail(vec3 p) {
 export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhysicalMaterial {
   const meta = fabricMeta(o.fabric)
   const repeat = UV_UNIT / meta.tile
-  const normal = tex(`${base}stoffe/${o.fabric}-n.webp`).clone()
-  const orm = tex(`${base}stoffe/${o.fabric}-orm.webp`).clone()
-  for (const t of [normal, orm]) {
-    t.repeat.set(repeat, repeat)
-    t.needsUpdate = true
-  }
+  const normal = texClone(`${base}stoffe/${o.fabric}-n.webp`)
+  const orm = texClone(`${base}stoffe/${o.fabric}-orm.webp`)
+  for (const t of [normal, orm]) t.repeat.set(repeat, repeat)
   const rib = tex(`${base}stoffe/rippe-n.webp`)
   const ribRepeat = UV_UNIT / fabricMeta('_rippe').tile
 
@@ -174,7 +192,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     aoMap: orm,
     aoMapIntensity: 0.6,
     normalMap: normal,
-    normalScale: new THREE.Vector2(0.55, 0.55),
+    normalScale: new THREE.Vector2(o.fabric === 'twill' ? 1 : 0.55, o.fabric === 'twill' ? 1 : 0.55),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.55,
     sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.35),
@@ -238,9 +256,7 @@ uniform vec3 uWipeColor;
 ${WIPE_GLSL}
 ${CAP_GLSL}
 float hash3(vec3 p) {
-  p = fract(p * 0.3183099 + 0.1);
-  p *= 17.0;
-  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
 }
 float vnoise(vec3 x) {
   vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -265,18 +281,27 @@ float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;
 diffuseColor.rgb *= 1.0 + var * uVariation;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
-// feine Sprenkel (1-3 cm) wie im Katalogfoto, dazu sehr flache großflächige Wolken
-float n1 = vnoise(vObj * 5.0);
-float mott = vnoise(vObj * 38.0 + 3.1) * 0.55 + vnoise(vObj * 140.0 + 9.7) * 0.45;
-float bleach = 0.016 * smoothstep(0.3, 0.9, n1) + 0.032 * smoothstep(0.35, 0.95, mott) + vMask.b * 0.075 + (1.0 - vMask.r) * 0.02;
-diffuseColor.rgb = diffuseColor.rgb * (0.88 + 0.24 * mott) + vec3(bleach);
+// ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
+// feines Korn (4-8 mm) als fbm, dazu großflächige Wolken
+float n1 = vnoise(vObj * 6.0);
+float grain = vnoise(vObj * 180.0 + 1.7) * 0.55 + vnoise(vObj * 95.0 + 5.3) * 0.3 + vnoise(vObj * 340.0) * 0.15;
+vec3 vdir = normalize(vViewPosition);
+float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + vMask.b * 0.12 + rim * 0.015 + (1.0 - vMask.r) * 0.03;
+// Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
+float speck = smoothstep(0.3, 0.75, grain);
+diffuseColor.rgb = diffuseColor.rgb * (0.55 + 0.9 * speck) + vec3(bleach + 0.004 * speck);
 #endif
-float seamDark = vMask.b * 0.18;
+float seamDark = vMask.b * 0.26;
 #ifdef CAP_DETAIL
 vec2 capD = capDetail(vObj);
 seamDark += capD.y;
 #endif
-diffuseColor.rgb *= 1.0 - clamp(seamDark, 0.0, 0.8);`,
+diffuseColor.rgb *= 1.0 - clamp(seamDark, 0.0, 0.8);
+// Nähfaden: gestrichelt, heller als der Stoff (Alpha-Kanal = 1 - Faden)
+float stitch = 1.0 - vMask.a;
+float dash = smoothstep(-0.35, 0.25, sin(dot(vObj, vec3(0.83, 1.07, 0.91)) * 1150.0));
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), clamp(stitch * dash, 0.0, 1.0) * 0.85);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',

@@ -93,17 +93,30 @@
   "text-rascals-college-rot": {
    "text": "RASCALS",
    "fill": "#f1ede4",
-   "stroke": "#9e210f",
-   "strokeWidth": 6,
-   "bogen": 0.12,
+   "stroke": "#8e1f2c",
+   "strokeWidth": 5,
+   "bogen": 0.11,
    "hinweis": "Folie 7: helle Buchstaben mit rotem Rand",
-   "fett": 7
+   "fett": 4,
+   "glyphX": 0.84,
+   "glyphY": 1.32
   },
   "text-rascals-college-weiss": {
    "text": "RASCALS",
    "fill": "#ffffff",
-   "bogen": 0.12,
-   "fett": 7
+   "bogen": 0.14,
+   "fett": 4,
+   "glyphX": 0.84,
+   "glyphY": 1.32
+  },
+  "text-rascals-college-grauweiss": {
+   "text": "RASCALS",
+   "fill": "#dedede",
+   "bogen": 0.14,
+   "fett": 4,
+   "glyphX": 0.84,
+   "glyphY": 1.32,
+   "hinweis": "Folie 16: Rückendruck auf gewaschenem Schwarz wirkt grauweiß"
   },
   "text-hellenstein-rot": {
    "text": "HELLENSTEIN",
