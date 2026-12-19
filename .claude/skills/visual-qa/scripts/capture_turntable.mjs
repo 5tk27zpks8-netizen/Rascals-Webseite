@@ -36,6 +36,13 @@ for (const id of ids) {
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
     await page.screenshot({ path: join(dir, `w${String(a).padStart(3, '0')}.png`) })
   }
+  // Kopfbedeckungen zusätzlich von unten vorne (Unterschirm, Schweißband, Innenseite)
+  if ((await page.evaluate(() => window.__qaKind)) === 'cap') {
+    await page.evaluate(() => { window.__qaAngle(0); window.__qaTilt(-62) })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))))
+    await page.screenshot({ path: join(dir, 'u000.png') })
+    await page.evaluate(() => window.__qaTilt(0))
+  }
   writeFileSync(join(dir, 'konsole.json'), JSON.stringify(errors, null, 1))
   console.log(`${id}: 8 Winkel, Konsolenfehler: ${errors.length}`)
   if (errors.length) failed++

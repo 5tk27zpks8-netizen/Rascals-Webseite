@@ -11,6 +11,8 @@ declare global {
   interface Window {
     __qaReady?: boolean
     __qaAngle?: (deg: number) => void
+    __qaTilt?: (deg: number) => void
+    __qaKind?: string
   }
 }
 
@@ -19,12 +21,16 @@ function QaView() {
   const q = new URLSearchParams(location.search)
   const product = byId.get(q.get('id') ?? '')
   const [angle, setAngle] = useState(Number(q.get('winkel') ?? 0))
+  // Neigung nach vorne (negativ = Unterseite zur Kamera), für die Untersicht von Kopfbedeckungen
+  const [tilt, setTilt] = useState(Number(q.get('neigung') ?? 0))
   const lod = q.get('lod') === 'rack' ? 'rack' : 'detail'
   useEffect(() => {
     window.__qaAngle = (d: number) => setAngle(d)
+    window.__qaTilt = (d: number) => setTilt(d)
   }, [])
   if (!product) return <p style={{ font: '16px sans-serif', padding: 24 }}>Unbekanntes Produkt.</p>
   const info = baseInfo[product.base]
+  window.__qaKind = info?.kind
   if (!info) return <p style={{ font: '16px sans-serif', padding: 24 }}>Für {product.base} gibt es noch kein Modell.</p>
   const min = new THREE.Vector3(...(info.bbox.min as [number, number, number]))
   const max = new THREE.Vector3(...(info.bbox.max as [number, number, number]))
@@ -43,17 +49,19 @@ function QaView() {
     <Canvas
       shadows
       dpr={[1, 2]}
-      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.88, preserveDrawingBuffer: true }}
+      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.12, preserveDrawingBuffer: true }}
       camera={{ fov: 22, position: camPos, near: 0.05, far: 20 }}
       onCreated={({ camera }) => camera.lookAt(center)}
     >
       <color attach="background" args={['#dcdde1']} />
       <Studio />
       <Suspense fallback={null}>
-        <group rotation-y={(angle * Math.PI) / 180}>
+        <group position={[0, center.y, 0]} rotation-x={(tilt * Math.PI) / 180}>
+        <group position={[0, -center.y, 0]} rotation-y={(angle * Math.PI) / 180}>
           <group position={[-pivot.x, 0, -pivot.z]}>
             <HangingGarment product={product} lod={lod} onReady={() => (window.__qaReady = true)} />
           </group>
+        </group>
         </group>
       </Suspense>
       <mesh rotation-x={-Math.PI / 2} position-y={min.y - 0.02} receiveShadow>

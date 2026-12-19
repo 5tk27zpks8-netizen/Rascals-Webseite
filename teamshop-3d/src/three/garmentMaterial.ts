@@ -108,13 +108,24 @@ export interface CapShape {
   bend?: number
 }
 
+/** Steppnähte je Grundschnitt (Abstände in m, <= 0 = keine). saum/tasche: [o1, o2, Raster, Anzahl]. */
+export interface NahtConfig {
+  stepp: number[]
+  saum: number[]
+  tasche: number[]
+}
+
 export interface GarmentMaterialOptions {
   color: string
   fabric: string
   part: Part
   uniforms: GarmentUniforms
   cap?: CapShape
+  naht?: NahtConfig
 }
+
+/** Abstände im GLB sind durch diese Länge geteilt (siehe build_base.py NAHT_SKALA). */
+const NAHT_SKALA = 0.06
 
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
@@ -213,6 +224,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const washed = o.fabric.startsWith('washed')
   const variation = washed ? 0.05 : 0.1
   const cap = o.part === 'stoff' && o.cap ? o.cap : undefined
+  const naht = o.naht
 
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u, {
@@ -227,6 +239,15 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uEyelet: { value: cap ? capEyelets(cap) : [0, 1, 2, 3].map(() => new THREE.Vector3(99, 99, 99)) },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
+    if (naht) {
+      shader.defines = { ...shader.defines, NAHT: '' }
+      const v4 = (a: number[]) => new THREE.Vector4(a[0] ?? -1, a[1] ?? -1, a[2] ?? 0, a[3] ?? 0)
+      Object.assign(shader.uniforms, {
+        uStepp: { value: new THREE.Vector2(naht.stepp[0] ?? -1, naht.stepp[1] ?? -1) },
+        uSaum: { value: v4(naht.saum) },
+        uTasche: { value: v4(naht.tasche) },
+      })
+    }
     if (washed) shader.defines = { ...shader.defines, WASHED: '' }
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -235,7 +256,11 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
 uniform float uSway;
 uniform float uTime;
 attribute vec4 color;
+#if defined(NAHT) && !defined(USE_UV1)
+attribute vec2 uv1;
+#endif
 varying vec4 vMask;
+varying vec2 vNaht;
 varying vec2 vUv0;
 varying vec3 vObj;`,
       )
@@ -243,6 +268,12 @@ varying vec3 vObj;`,
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vMask = color;
+#ifdef NAHT
+// glTF speichert v gespiegelt (1 - v); Blender-Export kehrt es um
+vNaht = vec2(uv1.x, 1.0 - uv1.y);
+#else
+vNaht = vec2(1.0);
+#endif
 vUv0 = uv;
 // Stoff schwingt: unten mehr als am Bügel
 float hang = clamp(-position.y, 0.0, 1.0);
@@ -255,8 +286,28 @@ vObj = position;`,
         '#include <common>',
         `#include <common>
 varying vec4 vMask;
+varying vec2 vNaht;
 varying vec2 vUv0;
 varying vec3 vObj;
+#ifdef NAHT
+uniform vec2 uStepp;
+uniform vec4 uSaum;
+uniform vec4 uTasche;
+// Faden: 0,65 mm breit, scharf über den linear interpolierten Abstand zur Naht
+float nahtLinie(float d, float o) {
+  if (o <= 0.0) return 0.0;
+  float fw = fwidth(d) + 1e-6;
+  return 1.0 - smoothstep(0.00032, 0.00032 + fw * 1.2, abs(d - o));
+}
+float nahtReihe(float d, vec4 c) {
+  float s = nahtLinie(d, c.x) + nahtLinie(d, c.y);
+  if (c.w > 0.5 && c.z > 0.0) {
+    float k = floor(d / c.z + 0.5);
+    if (k >= 1.0 && k <= c.w) s += nahtLinie(d, k * c.z);
+  }
+  return clamp(s, 0.0, 1.0);
+}
+#endif
 uniform sampler2D uRib;
 uniform float uRibRepeat;
 uniform sampler2D uOrm;
@@ -286,6 +337,19 @@ vec3 seamNormal(vec3 pos, vec3 n, float h) {
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
+#ifdef NAHT
+float dG = vMask.b * ${NAHT_SKALA.toFixed(3)};
+float dT = vMask.a * ${NAHT_SKALA.toFixed(3)};
+float dH = vNaht.x * ${NAHT_SKALA.toFixed(3)};
+float dP = vNaht.y * ${NAHT_SKALA.toFixed(3)};
+float seamM = exp(-(dG * dG) / (0.0016 * 0.0016));
+float stitch = clamp(nahtLinie(dT, uStepp.x) + nahtLinie(dT, uStepp.y) + nahtReihe(dH, uSaum) + nahtReihe(dP, uTasche), 0.0, 1.0);
+float edgeM = exp(-(dH * dH) / (0.0035 * 0.0035));
+#else
+float seamM = vMask.b;
+float stitch = 1.0 - vMask.a;
+float edgeM = 0.0;
+#endif
 float wiped = wipeMask(vObj);
 ${o.part === 'band' ? '' : `diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);`}
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;
@@ -298,23 +362,22 @@ float n1 = vnoise(vObj * 6.0);
 // gedrehte Achsen, damit das Korn nicht in Quadraten steht
 vec3 q1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 q2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
-float grain = vnoise(q1 * 260.0 + 1.7) * 0.45 + vnoise(q2 * 150.0 + 5.3) * 0.35 + vnoise(q1 * 75.0 + 2.9) * 0.2;
+float grain = vnoise(q1 * 300.0 + 1.7) * 0.5 + vnoise(q2 * 170.0 + 5.3) * 0.36 + vnoise(q1 * 75.0 + 2.9) * 0.14;
 float cloud = vnoise(q2 * 9.0 + 4.1) - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + vMask.b * 0.14 + vMask.g * 0.02 + rim * 0.015;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.085 + edgeM * 0.06 + vMask.g * 0.02 + rim * 0.015;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.3, 0.75, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.62 + 1.05 * speck) * (1.0 + 0.45 * cloud) + vec3(bleach + 0.004 * speck);
+diffuseColor.rgb = diffuseColor.rgb * (0.42 + 0.85 * speck) * (1.0 + 0.45 * cloud) + vec3(bleach + 0.004 * speck);
 #endif
-float seamDark = vMask.b * 0.26;
+float seamDark = seamM * 0.24;
 #ifdef CAP_DETAIL
 vec2 capD = capDetail(vObj);
 seamDark += capD.y;
 #endif
 diffuseColor.rgb *= 1.0 - clamp(seamDark, 0.0, 0.8);
-// Nähfaden: gestrichelt, heller als der Stoff (Alpha-Kanal = 1 - Faden)
-float stitch = 1.0 - vMask.a;
+// Nähfaden: gestrichelt, heller als der Stoff
 float dash = smoothstep(-0.35, 0.25, sin(dot(vObj, vec3(0.83, 1.07, 0.91)) * 1150.0));
 diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), clamp(stitch * dash, 0.0, 1.0) * 0.85);`,
       )
@@ -330,7 +393,11 @@ vec3 ribN = texture2D( uRib, vUv0 * uRibRepeat ).xyz * 2.0 - 1.0;
 mapN = normalize(mix(mapN, ribN, vMask.g));
 mapN.xy *= normalScale * (1.0 + vMask.g * 0.8);
 normal = normalize( tbn * mapN );
-float seamH = -vMask.b * 0.0016;
+#ifdef NAHT
+float seamH = -seamM * 0.0011 + stitch * (dash * 0.00032 - (1.0 - dash) * 0.00012);
+#else
+float seamH = -seamM * 0.0016;
+#endif
 #ifdef CAP_DETAIL
 seamH += capD.x * 0.0007;
 #endif
@@ -345,7 +412,7 @@ reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
 reflectedLight.indirectSpecular *= vao;`,
       )
   }
-  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}`
+  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${naht ? 'naht' : ''}`
   return m
 }
 

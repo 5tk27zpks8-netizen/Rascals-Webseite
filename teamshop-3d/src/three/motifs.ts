@@ -41,8 +41,8 @@ const SATIN_WINKEL = [30, -30, 60, -60, 15, -75].map((g) => (g * Math.PI) / 180)
  * der Rand als erhabene Kontur, deren Fäden quer zur Kante laufen; Farbwechsel bekommen eine feine Fuge.
  */
 function satin(h: Float32Array, ha: Uint8ClampedArray, col: Uint8ClampedArray, W: number, H: number) {
-  // Stichbreite so, dass der Satin auch bei 1:1 am Bildschirm als Faden lesbar bleibt
-  const period = 17
+  // feine Stichbreite (rund 1 mm am Modell), Fäden nur leicht abgesetzt
+  const period = 6
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x
@@ -72,7 +72,7 @@ function satin(h: Float32Array, ha: Uint8ClampedArray, col: Uint8ClampedArray, W
       }
       // weich gerundete Fäden statt harter Punkte
       const soft = 0.5 + 0.5 * ridge
-      h[i] = a * (1 + rand) + 0.5 * (soft * soft - 0.5) * Math.min(1, a * 1.4)
+      h[i] = a * (1 + rand) + 0.32 * (soft * soft - 0.5) * Math.min(1, a * 1.4)
     }
   }
 }
@@ -129,7 +129,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   const h = new Float32Array(W * H)
   if (technique === 'stick') satin(h, ha, px.data, W, H)
   else for (let i = 0; i < W * H; i++) h[i] = ha[i * 4 + 3]! / 255
-  const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 4.8 : 4.5
+  const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 2.8 : 4.5
   const nimg = c.createImageData(W, H)
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
@@ -155,7 +155,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     // Fäden schattieren sich zum Rand hin selbst ab, Garn ist etwas satter als die Druckvorlage
     for (let i = 0; i < W * H; i++) {
       const a = ha[i * 4 + 3]! / 255
-      const f = 0.86 * (0.72 + 0.28 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.6)
+      const f = 0.95 * (0.78 + 0.22 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.3)
       px.data[i * 4] = Math.min(255, px.data[i * 4]! * f)
       px.data[i * 4 + 1] = Math.min(255, px.data[i * 4 + 1]! * f)
       px.data[i * 4 + 2] = Math.min(255, px.data[i * 4 + 2]! * f)

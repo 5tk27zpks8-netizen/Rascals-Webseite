@@ -40,11 +40,26 @@ for a, im in raw:
     im = im.resize((int(im.width * H / im.height), H), Image.LANCZOS)
     tiles.append((a, im))
 tw = tiles[0][1].width
+# Untersicht (nur Kopfbedeckungen): eigene fünfte Spalte, eigener Ausschnitt
+under = None
+up = os.path.join(frames, "u000.png")
+if os.path.exists(up):
+    im = Image.open(up).convert("RGB")
+    bg = Image.new("RGB", im.size, im.getpixel((2, 2)))
+    bb = ImageChops.difference(im, bg).convert("L").point(lambda v: 255 if v > 34 else 0).getbbox()
+    if bb:
+        cx, cy = (bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2
+        ch = min(max((bb[3] - bb[1]) * 1.1, (bb[2] - bb[0]) * 1.04 * H0 / W0), H0)
+        cw = ch * W0 / H0
+        x0 = min(max(cx - cw / 2, 0), W0 - cw)
+        y0 = min(max(cy - ch / 2, 0), H0 - ch)
+        im = im.crop((int(x0), int(y0), int(x0 + cw), int(y0 + ch)))
+    under = im.resize((int(im.width * H / im.height), H), Image.LANCZOS)
 cat = Image.open(catalog).convert("RGB")
 # Katalogbild auf die Spaltengröße bringen (kleine Folienbilder werden zum Vergleichen vergrößert)
 sc = min(H * 2 * 0.9 / cat.width, H * 2 / cat.height, 4.0)
 cat = cat.resize((max(1, int(cat.width * sc)), max(1, int(cat.height * sc))), Image.LANCZOS)
-W = cat.width + 30 + tw * 4 + 30
+W = cat.width + 30 + tw * (5 if under else 4) + 30
 sheet = Image.new("RGB", (W, H * 2 + 70), "#f4f4f6")
 d = ImageDraw.Draw(sheet)
 d.text((16, 14), title, fill="#21254b", font=font)
@@ -55,5 +70,9 @@ for i, (a, im) in enumerate(tiles):
     y = 60 + (i // 4) * H
     sheet.paste(im, (x, y))
     d.text((x + 8, y + 6), f"{a}°", fill="#333", font=small)
+if under:
+    x = cat.width + 30 + 4 * tw
+    sheet.paste(under, (x, 60))
+    d.text((x + 8, 66), "Untersicht", fill="#333", font=small)
 sheet.save(out, optimize=True)
 print(out, sheet.size)

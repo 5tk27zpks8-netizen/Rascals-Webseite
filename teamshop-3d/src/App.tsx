@@ -56,7 +56,7 @@ export function App() {
           dpr={[1, 2]}
           frameloop={stange ? 'always' : 'never'}
           camera={{ fov: CAMERA.fov, position: [0, CAMERA.y, CAMERA.z], near: 0.05, far: 30 }}
-          gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 0.92, powerPreference: 'high-performance' }}
+          gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.12, powerPreference: 'high-performance' }}
         >
           <Studio />
           <DimCompositor dim={dim} />

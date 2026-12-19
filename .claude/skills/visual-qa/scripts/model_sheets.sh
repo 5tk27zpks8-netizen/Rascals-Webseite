@@ -18,6 +18,6 @@ import glob
 c=sorted(glob.glob('$KAT/img/s%02d_*'%p['slide']))
 print(c[p.get('bild',0)] if c else '')")
   name=$(python3 -c "import json;print(next(p['name'] for p in json.load(open('src/data/products.json')) if p['id']=='$id'))")
-  python3 "$HERE/sheet.py" "$FR/$id" "$img" "docs/modelle/$id.png" "$name ($id) – 8 Winkel à 45°"
+  python3 "$HERE/sheet.py" "$FR/$id" "$img" "docs/modelle/$id.png" "$name ($id) – 8 Winkel à 45°$( [ -f "$FR/$id/u000.png" ] && echo " + Untersicht")"
 done
 exit $rc

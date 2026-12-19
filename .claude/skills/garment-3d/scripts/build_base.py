@@ -268,6 +268,43 @@ def vertex_attributes(ob, b, vol, origin, h):
     me.color_attributes.active_color = col
 
 
+def naht_attrs(ob, ao, dG, dT, dH, dP, rib=None):
+    """Nahtkanal wie bei den Quad-Grundschnitten: Farbe (AO, Rippe, Rille, Steppnaht) + UV 'naht' (Saum, Tasche/Reihen)."""
+    me = ob.data
+    sc = NAHT_SKALA
+    n = len(me.vertices)
+    for c in list(me.color_attributes):
+        me.color_attributes.remove(c)
+    rib = np.zeros(n) if rib is None else rib
+    col = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    data = np.stack([ao, rib, np.clip(dG / sc, 0, 1), np.clip(dT / sc, 0, 1)], 1).astype(np.float32)
+    col.data.foreach_set("color", data.ravel())
+    me.color_attributes.active_color = col
+    if "UVMap" not in me.uv_layers:
+        box_uv(ob)
+    uv2 = me.uv_layers.new(name="naht")
+    lv = np.zeros(len(me.loops), dtype=int)
+    me.loops.foreach_get("vertex_index", lv)
+    uv2.data.foreach_set("uv", np.stack([np.clip(dH / sc, 0, 1)[lv], np.clip(dP / sc, 0, 1)[lv]], 1).astype(np.float32).ravel())
+    me.uv_layers.active = me.uv_layers["UVMap"]
+
+
+def edge_distance(ob, seeds, limit=0.08):
+    """Kürzester Weg über die Netzkanten zu den Startpunkten (für Steppnähte entlang von Kanten)."""
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import dijkstra
+    me = ob.data
+    v = np.array([vv.co for vv in me.vertices])
+    e = np.array([ed.vertices[:] for ed in me.edges])
+    w = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1)
+    n = len(v)
+    G = coo_matrix((np.concatenate([w, w]), (np.concatenate([e[:, 0], e[:, 1]]), np.concatenate([e[:, 1], e[:, 0]]))), shape=(n, n)).tocsr()
+    if len(seeds) == 0:
+        return np.ones(n)
+    d = dijkstra(G, indices=list(seeds), min_only=True, limit=limit)
+    return np.where(np.isfinite(d), d, 1.0)
+
+
 def box_uv(ob, scale=0.1):
     me = ob.data
     uv = me.uv_layers.new(name="UVMap")
@@ -365,7 +402,18 @@ def cylinder(p0, p1, r, mat, name, seg=12):
 def details(b, garment, bvh, mats, lod="detail"):
     rack = lod == "rack"
     objs = []
-    for d in b.p.get("details", []):
+    for d in list(b.p.get("details", [])) + (["knopf"] if hasattr(b, "quad_crown") else []):
+        if d == "knopf":
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=12 if rack else 24, ring_count=6 if rack else 12, radius=1.0,
+                                                 location=(0, 0, b.p["h"] + 0.0005))
+            ob = bpy.context.active_object
+            ob.name = "knopf"
+            ob.scale = (0.0085, 0.0085, 0.0058)
+            bpy.ops.object.transform_apply(scale=True)
+            ob.data.materials.append(mats["stoff"])
+            for pp in ob.data.polygons:
+                pp.use_smooth = True
+            objs.append(ob)
         if d == "kordeln":
             neck = b.p["neck"]
             for sx in (-1, 1):
@@ -394,10 +442,15 @@ def details(b, garment, bvh, mats, lod="detail"):
             me.update()
             ob = bpy.data.objects.new("schirm", me)
             bpy.context.scene.collection.objects.link(ob)
-            col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-            col.data.foreach_set("color", np.stack([np.full(len(V), 0.72), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
-            me.color_attributes.active_color = col
-            box_uv(ob)
+            if b.p.get("naht"):
+                bd = b.brim_dist
+                # Rille am Ansatz zur Krone, Steppreihen parallel zur Außenkante (Shader, scharf)
+                naht_attrs(ob, np.full(len(V), 0.72), bd[:, 1] + 0.0004, np.ones(len(V)), np.ones(len(V)), bd[:, 0])
+            else:
+                col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+                col.data.foreach_set("color", np.stack([np.full(len(V), 0.72), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+                me.color_attributes.active_color = col
+                box_uv(ob)
             me.materials.append(mats["stoff"])
             me.materials.append(mats["unterschirm"])
             # Normalen nach oben
@@ -458,12 +511,17 @@ def details(b, garment, bvh, mats, lod="detail"):
             bm.free()
             ob = bpy.data.objects.new("riemen", me)
             bpy.context.scene.collection.objects.link(ob)
-            col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
             V = np.array([v.co for v in me.vertices])
-            sm = np.clip(np.exp(-((np.abs(V[:, 2] - 0.0095) - 0.0045) / 0.0009) ** 2) * 0.8, 0, 1)
-            col.data.foreach_set("color", np.stack([np.full(len(V), 0.9), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
-            me.color_attributes.active_color = col
-            box_uv(ob)
+            if b.p.get("naht"):
+                # Steppnaht 1,5 mm neben beiden Riemenkanten
+                dk = np.minimum(np.abs(V[:, 2] - 0.003), np.abs(V[:, 2] - 0.016))
+                naht_attrs(ob, np.full(len(V), 0.9), np.ones(len(V)), dk, np.ones(len(V)), np.ones(len(V)))
+            else:
+                col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+                sm = np.clip(np.exp(-((np.abs(V[:, 2] - 0.0095) - 0.0045) / 0.0009) ** 2) * 0.8, 0, 1)
+                col.data.foreach_set("color", np.stack([np.full(len(V), 0.9), np.zeros(len(V)), sm, np.ones(len(V))], 1).astype(np.float32).ravel())
+                me.color_attributes.active_color = col
+                box_uv(ob)
             me.materials.append(mats["stoff"])
             sol = ob.modifiers.new("s", "SOLIDIFY")
             sol.thickness = 0.0016
@@ -629,11 +687,17 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
         "metall": material("metall", (0.85, 0.85, 0.86), 0.25, 1.0),
         "band": material("band", (0.12, 0.12, 0.13), 0.9),
     }
-    base_ob = mesh_from_volume(b, vol, origin, h)
+    if hasattr(b, "quad_crown"):
+        Vq, Fq = b.quad_crown()
+        base_ob = mesh_from_quad(b.kind, Vq, Fq)
+    else:
+        base_ob = mesh_from_volume(b, vol, origin, h)
     base_ob.data.name = "stoff"
     info = {"base": name, "kind": b.kind, "lods": {}}
     if b.kind == "cap":
         info["cap"] = {k: round(float(b.p[k]), 4) for k in ("rx", "ry", "h", "bend", "front", "pw")}
+    if b.p.get("naht"):
+        info["naht"] = b.p["naht"]
     for lod in lods:
         ob = base_ob.copy()
         ob.data = base_ob.data.copy()
@@ -643,6 +707,15 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
         drape(ob, b)
         vertex_attributes(ob, b, vol, origin, h)
         box_uv(ob)
+        if b.p.get("naht"):
+            me = ob.data
+            ao = np.array([c.color[0] for c in me.color_attributes["Color"].data])
+            bmx = bmesh.new()
+            bmx.from_mesh(me)
+            bnd = [vv.index for vv in bmx.verts if vv.is_boundary]
+            bmx.free()
+            nv = len(me.vertices)
+            naht_attrs(ob, ao, np.ones(nv), np.ones(nv), edge_distance(ob, bnd), np.ones(nv))
         for m in ("stoff", "innen", "unterschirm"):
             ob.data.materials.append(mats[m])
         solidify(ob, b.thickness)
@@ -674,6 +747,217 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
     print(json.dumps({k: v for k, v in info.items() if k != "zones"}), "Zonen:", list(info.get("zones", {})))
 
 
+# ---------------------------------------------------------------- klassisch modellierte Grundschnitte (Quad-Netz)
+NAHT_SKALA = 0.06  # Abstände werden durch diese Länge geteilt (1 = weit weg)
+
+
+def mesh_from_quad(name, V, F):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in F])
+    me.update()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("stoff", me)
+    bpy.context.scene.collection.objects.link(ob)
+    v = np.array([vv.co for vv in me.vertices])
+    n = np.array([vv.normal for vv in me.vertices])
+    radial = v.copy()
+    radial[:, 2] = 0
+    # Normalen nach außen (vom Rumpf weg)
+    if np.mean(np.sum(n[:, :2] * radial[:, :2], 1) > 0) < 0.5:
+        me.flip_normals()
+    return ob
+
+
+def ao_rays(ob, n_dirs=14, dist=0.05):
+    me = ob.data
+    bvh = raycaster(ob)
+    gold = math.pi * (3 - math.sqrt(5))
+    loc = []
+    for i in range(n_dirs):
+        zc = 1 - (i + 0.5) / n_dirs
+        r = math.sqrt(1 - zc * zc)
+        loc.append((r * math.cos(gold * i), r * math.sin(gold * i), zc))
+    ao = np.ones(len(me.vertices))
+    for vi, vv in enumerate(me.vertices):
+        nrm = vv.normal
+        t1 = nrm.orthogonal().normalized()
+        t2 = nrm.cross(t1)
+        o = vv.co + nrm * 0.0012
+        occ = 0.0
+        wsum = 0.0
+        for (a, b_, c) in loc:
+            d = t1 * a + t2 * b_ + nrm * c
+            hit = bvh.ray_cast(o, d, dist)
+            w = c
+            wsum += w
+            if hit[0] is not None:
+                occ += w * (1 - hit[3] / dist)
+        ao[vi] = 1 - occ / wsum
+    return ao
+
+
+def add_pocket(ob, b, lod):
+    """Kängurutasche als eigene Stofflage, auf den gefallenen Rumpf projiziert."""
+    import quad
+    pts, F, kanten = quad.pocket_grid(b.p, lod == "detail")
+    bvh = raycaster(ob)
+    B2 = quad.Builder()
+    B2.edges["tasche"] = set()
+    sewn = {i for lst in kanten["naht"] for i in lst}
+    nx = int(round(math.sqrt(len(pts))))
+    for i, (x, z) in enumerate(pts):
+        hit = bvh.ray_cast(Vector((x, -1.0, z)), Vector((0, 1, 0)))
+        y = hit[0].y if hit[0] is not None else -b.tz(z)
+        B2.v((x, y, z))
+    for f in F:
+        B2.quad(*f)
+    for lst in kanten["naht"]:
+        B2.tag("tasche", lst)
+    for lst in kanten["offen"]:
+        B2.tag("saum", lst)
+    dist = B2.distances(["tasche", "saum"])
+    V = np.array(B2.V)
+    # aufgesetzt: Nahtkanten liegen auf, die Fläche wölbt sich leicht ab
+    lift = 0.0009 + 0.0026 * np.clip(dist["tasche"] / 0.02, 0, 1)
+    lift = np.where(dist["saum"] < 0.002, 0.0022, lift)
+    V[:, 1] -= lift
+    del nx, sewn
+    return V, B2.F, dist
+
+
+def build_quad(name, outdir, lods, prev=None, color="#21254b"):
+    import quad
+    reset()
+    b = bases.get(name)
+    mats = {
+        "stoff": material("stoff", (0.8, 0.8, 0.8), 0.9, 0, 0.6),
+        "innen": material("innen", (0.5, 0.5, 0.5), 0.95),
+        "unterschirm": material("unterschirm", (0.5, 0.5, 0.5), 0.9),
+        "kordel": material("kordel", (0.8, 0.8, 0.8), 0.8),
+        "metall": material("metall", (0.85, 0.85, 0.86), 0.25, 1.0),
+        "band": material("band", (0.12, 0.12, 0.13), 0.9),
+    }
+    info = {"base": name, "kind": b.kind, "lods": {}, "naht": b.p.get("naht", {})}
+    for lod in lods:
+        g = quad.build_top(b, lod)
+        ob = mesh_from_quad("stoff", g["V"], g["F"])
+        drape(ob, b)
+        me = ob.data
+        nv = len(me.vertices)
+        rib, dick = g["rib"], g["dick"]
+        dG, dT, dH = g["dist"]["rille"], g["dist"]["stepp"], g["dist"]["saum"]
+        dP = np.ones(nv)
+        if b.p.get("pocket"):
+            PV, PF, pd = add_pocket(ob, b, lod)
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            nv0 = len(bm.verts)
+            pv = [bm.verts.new(tuple(p)) for p in PV]
+            for f in PF:
+                bm.faces.new([pv[i] for i in f])
+            bm.to_mesh(me)
+            bm.free()
+            # Tasche zeigt nach vorne
+            for poly in me.polygons:
+                if poly.vertices[0] >= nv0 and poly.normal.y > 0:
+                    poly.flip()
+            me.update()
+            k = len(PV)
+            rib = np.concatenate([rib, np.zeros(k)])
+            dick = np.concatenate([dick, np.where(pd["saum"] < 0.02, 1.0, 0.0)])
+            dG = np.concatenate([dG, np.ones(k)])
+            dT = np.concatenate([dT, np.ones(k)])
+            dH = np.concatenate([dH, pd["saum"]])
+            dP = np.concatenate([dP, pd["tasche"]])
+        ao = ao_rays(ob, 14 if lod == "detail" else 8)
+        ao = np.clip(0.25 + 0.75 * ao, b.p.get("ao_min", 0.5), 1)
+        col = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+        sc = NAHT_SKALA
+        data = np.stack([ao, rib, np.clip(dG / sc, 0, 1), np.clip(dT / sc, 0, 1)], 1).astype(np.float32)
+        col.data.foreach_set("color", data.ravel())
+        me.color_attributes.active_color = col
+        box_uv(ob)
+        uv2 = me.uv_layers.new(name="naht")
+        nh = np.clip(dH / sc, 0, 1)
+        npk = np.clip(dP / sc, 0, 1)
+        lv = np.zeros(len(me.loops), dtype=int)
+        me.loops.foreach_get("vertex_index", lv)
+        uv2.data.foreach_set("uv", np.stack([nh[lv], npk[lv]], 1).astype(np.float32).ravel())
+        me.uv_layers.active = me.uv_layers["UVMap"]
+        for m in ("stoff", "innen", "unterschirm"):
+            me.materials.append(mats[m])
+        vg = ob.vertex_groups.new(name="dick")
+        for i in np.nonzero(dick > 0.5)[0]:
+            vg.add([int(i)], 1.0, "REPLACE")
+        sol = ob.modifiers.new("dick", "SOLIDIFY")
+        sol.thickness = b.thickness * 2
+        sol.offset = -1
+        sol.use_rim = True
+        sol.material_offset = 1
+        sol.material_offset_rim = 0
+        sol.vertex_group = "dick"
+        sol.thickness_vertex_group = 0.5
+        apply_modifier(ob, sol)
+        for poly in ob.data.polygons:
+            poly.use_smooth = True
+        bvh = raycaster(ob)
+        det = details_quad(b, ob, g, mats, lod)
+        top = max(v.co.z for v in ob.data.vertices if abs(v.co.x) < 0.2 and v.co.y < 0.06)
+        det += hanger_for(b, top)
+        det.append(blende(b, mats))
+        objs = [ob] + det
+        fn = f"{name}.glb" if lod == "detail" else f"{name}-{lod}.glb"
+        export(objs, os.path.join(outdir, fn))
+        tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
+        info["lods"][lod] = {"file": fn, "tris": tris}
+        if lod == "detail" or len(lods) == 1:
+            info["zones"] = zones(b, bvh)
+            bb = np.array([to_gltf(v.co) for o in objs for v in o.data.vertices])
+            info["bbox"] = {"min": [round(float(c), 5) for c in bb.min(0)], "max": [round(float(c), 5) for c in bb.max(0)]}
+            if prev:
+                preview(objs, prev, color)
+        for o in objs:
+            o.hide_set(True)
+    with open(os.path.join(outdir, f"{name}.json"), "w") as f:
+        json.dump(info, f, indent=1)
+    print(json.dumps({k: v for k, v in info.items() if k != "zones"}), "Zonen:", list(info.get("zones", {})))
+
+
+def details_quad(b, garment, g, mats, lod):
+    rack = lod == "rack"
+    objs = []
+    if "kordeln" in b.p.get("details", []) and g["info"].get("oesen"):
+        bvh = raycaster(garment)
+        me = garment.data
+        for k, (vi_in, vi_edge) in enumerate(g["info"]["oesen"]):
+            pin = me.vertices[vi_in].co
+            pe = me.vertices[vi_edge].co
+            s = pin * 0.6 + pe * 0.4
+            sx = 1 if s.x > 0 else -1
+            pts = []
+            zs = np.linspace(s.z, b.p.get("kordel_z", -0.33), 24)
+            for i, z in enumerate(zs):
+                x = s.x + sx * 0.012 * (i / len(zs)) ** 1.5
+                hit = bvh.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
+                y = (hit[0].y if hit[0] is not None else s.y) - 0.0042
+                pts.append((x, min(y, s.y - 0.002) if i == 0 else y, z))
+            objs.append(cord(pts, 0.0028, mats["kordel"], f"kordel_{k}", 1 if rack else 3))
+            e = pts[-1]
+            objs.append(cylinder((e[0], e[1], e[2] + 0.004), (e[0], e[1], e[2] - 0.026), 0.0034, mats["metall"], f"spitze_{k}"))
+            st = pts[0]
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.0052, minor_radius=0.0014, major_segments=20, minor_segments=8,
+                                             location=(st[0], st[1] + 0.0012, st[2] + 0.003), rotation=(math.pi / 2, 0, 0))
+            ro = bpy.context.active_object
+            ro.name = f"oese_{k}"
+            ro.data.materials.append(mats["metall"])
+            objs.append(ro)
+    return objs
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("base")
@@ -683,5 +967,7 @@ if __name__ == "__main__":
     ap.add_argument("--color", default="#21254b")
     a = ap.parse_args()
     os.makedirs(a.outdir, exist_ok=True)
-    if True:
+    if getattr(bases.get(a.base), "quad", False):
+        build_quad(a.base, a.outdir, ["detail", "rack"] if a.lod == "both" else [a.lod], a.preview, a.color)
+    else:
         build(a.base, a.outdir, ["detail", "rack"] if a.lod == "both" else [a.lod], a.preview, a.color)

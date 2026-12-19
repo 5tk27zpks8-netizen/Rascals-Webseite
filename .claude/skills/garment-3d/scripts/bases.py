@@ -1,3 +1,4 @@
+import math
 """Grundschnitte. Jeder Schnitt liefert: Volumen (solid), Öffnungen, Masken (Rippe, Naht), Druckzonen, Details.
 Maße in Metern, Blender-Achsen (x rechts, y hinten, z oben). Der Bügel sitzt bei z=0."""
 import numpy as np
@@ -300,29 +301,74 @@ class Cap:
         # Steppnaht unten an der Krone
         return np.zeros_like(x), np.clip(seam, 0, 1), np.zeros_like(x)
 
+    def quad_crown(self, n_th=160, n_rows=46):
+        """Krone als sauberes Quad-Netz auf derselben Superellipsoid-Fläche wie crown():
+        Spalten rund um die Krone (vorne = -y), Reihen von der Unterkante (inkl. Verschlussbogen) bis zum Knopf."""
+        p = self.p
+        pw, hz, rx, ry = p["pw"], p["h"], p["rx"], p["ry"]
+        V, F = [], []
+        grid = np.zeros((n_rows + 1, n_th), dtype=int)
+        a_top = math.acos((0.0035 / rx) ** (pw / 2))
+        for j in range(n_th):
+            th = 2 * math.pi * j / n_th
+            sx, sy = math.sin(th), -math.cos(th)
+            xe, ye = rx * sx, ry * sy
+            zb = float(self.zcut(np.array(xe), np.array(ye))) - 0.003
+            # Verschlussbogen hinten (gleiche Ellipse wie openings())
+            q = 1 - (xe / 0.034) ** 2 - ((ye - 0.1) / 0.05) ** 2
+            if q > 0 and ye > 0:
+                zb = max(zb, 0.05 * math.sqrt(q))
+            c = max(0.0, -zb)
+            a_b = math.asin(min(1.0, max(0.0, zb) / hz) ** (pw / 2)) if zb > 0 else 0.0
+            L = c + hz * (a_top - a_b)
+            for i in range(n_rows + 1):
+                t = i / n_rows
+                # unten etwas dichter (Steppnaht, Kante), oben gleichmäßig
+                d = L * (t * t * 0.25 + t * 0.75)
+                if d < c:
+                    r, z = 1.0, zb + d
+                else:
+                    a = a_b + (d - c) / hz
+                    r = max(math.cos(a), 0.0) ** (2 / pw)
+                    z = hz * max(math.sin(a), 0.0) ** (2 / pw)
+                grid[i, j] = len(V)
+                V.append((rx * r * sx, ry * r * sy, z))
+        for i in range(n_rows):
+            for j in range(n_th):
+                j1 = (j + 1) % n_th
+                F.append((grid[i, j], grid[i, j1], grid[i + 1, j1], grid[i + 1, j]))
+        top = len(V)
+        V.append((0.0, 0.0, hz))
+        for j in range(n_th):
+            F.append((grid[n_rows, j], grid[n_rows, (j + 1) % n_th], top))
+        return np.array(V), F
+
     def brim_mesh(self, n_phi=96, n_r=20):
         p = self.p
         phim = np.radians(65)
-        verts, seam = [], []
+        verts, seam, dists = [], [], []
         for i in range(n_phi + 1):
             phi = -phim + 2 * phim * i / n_phi
             ix, iy = p["rx"] * 0.995 * np.sin(phi), -p["ry"] * 0.995 * np.cos(phi)
             nx, ny = np.sin(phi) / p["rx"], -np.cos(phi) / p["ry"]
             nl = np.hypot(nx, ny)
             nx, ny = nx / nl, ny / nl
-            L = p["brim"] * np.cos(phi / phim * np.pi / 2) ** 0.55 + 0.0005
+            # Schirmenden laufen tangential in die Krone aus (keine abstehenden Ecken von hinten)
+            L = p["brim"] * np.cos(phi / phim * np.pi / 2) ** p.get("brim_exp", 0.9) + 0.0005
             for j in range(n_r + 1):
                 t = j / n_r
                 x, y = ix + nx * L * t, iy + ny * L * t
                 z = float(self.zcut(np.array(x), np.array(y))) - p["tilt"] * L * t * t * 0.6 - p["bend"] * 0.35 * (x * x - ix * ix) * (1 if self.curved else 0)
                 verts.append((x, y, z + 0.0016))
                 dist_out = (1 - t) * L
+                dists.append((dist_out, t * L))
                 seam.append(float(np.clip(sum(np.exp(-((dist_out - 0.0055 * k) / 0.0011) ** 2) for k in range(1, 8)), 0, 1) * 0.5))
         faces = []
         for i in range(n_phi):
             for j in range(n_r):
                 a = i * (n_r + 1) + j
                 faces.append((a, a + 1, a + n_r + 2, a + n_r + 1))
+        self.brim_dist = np.array(dists)  # (Abstand zur Außenkante, Abstand zur Krone)
         return np.array(verts), faces, np.array(seam)
 
 
@@ -330,14 +376,65 @@ def cap_gebogen():
     c = Cap(curved=True)
     c.p["zones"] = {"front-mitte": ("front", 0.0, 0.046), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
     c.p["details"] = ["schirm", "schweissband", "riemen"]
+    # Steppnähte: Riemenkanten 1,5 mm, Kronenunterkante 6,5 mm, Schirm 7 Reihen im Abstand 6,2 mm
+    c.p["naht"] = {"stepp": [0.0015, -1], "saum": [0.0065, -1, 0, 0], "tasche": [-1, -1, 0.0062, 7]}
     c.p["bounds"] = ((-0.11, 0.11), (-0.12, 0.12), (-0.04, 0.12))
     return c
 
 
+# ---------------------------------------------------------------- klassisch modelliert (Quad-Netz, quad.py)
+def hoodie_quad(zip=False):
+    t = Top(
+        t=0.056, t_top=0.0, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.72,
+        neck_w=0.074, neck_df=0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
+        sleeve=[(0.296, -0.004, -0.19), (0.299, -0.008, -0.3), (0.302, -0.01, -0.45), (0.304, -0.012, -0.588)],
+        sleeve_r=[0.068, 0.065, 0.06, 0.056], sleeve_y=0.6, cuff=0.068, cuff_r=0.045,
+        band=0.062, band_w=0.018,
+        hood=dict(c=(0.0, 0.044, -0.048), r=(0.122, 0.054, 0.138), crown=(1.32, 2.95), bx=0.16, bx_edge=0.06, by=0.045),
+        pocket=None if zip else dict(z0=-0.585, z1=-0.39, wb=0.165, wt=0.122, hs=0.04),
+        stepp_armloch=True, kordel_z=-0.33, zip=zip,
+        naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
+        zones={
+            "brust-mitte": ("front", 0.0, -0.218),
+            "brust-links": ("front", 0.11, -0.17),
+            "brust-rechts": ("front", -0.11, -0.17),
+            "ruecken-oben": ("back", 0.0, -0.172),
+            "ruecken-mitte": ("back", 0.0, -0.36),
+            "ruecken-vertikal": ("back", 0.0, -0.36),
+            "nacken": ("back", 0.0, -0.17),
+        },
+        details=["kordeln"],
+    )
+    t.quad = True
+    return t
+
+
+def tshirt_oversize_quad():
+    t = Top(
+        w=0.25, t=0.05, t_top=0.0, hem=-0.78, top=0.004, shoulder_drop=0.30, neck_x=0.075,
+        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.185, arm_extra=-0.03, collar_h=0.019,
+        sleeve=[(0.318, -0.004, -0.2), (0.36, -0.005, -0.31)],
+        sleeve_r=[0.077, 0.071], sleeve_y=0.5, drape_frames=6, folds=0.0008,
+        saum_stepp=True, stepp_armloch=True,
+        naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
+        zones={
+            "brust-mitte": ("front", 0.0, -0.2),
+            "brust-links": ("front", 0.125, -0.165),
+            "brust-rechts": ("front", -0.125, -0.165),
+            "ruecken-oben": ("back", 0.0, -0.145),
+            "ruecken-mitte": ("back", 0.0, -0.3),
+            "nacken": ("back", 0.0, -0.06),
+        },
+        details=[],
+    )
+    t.quad = True
+    return t
+
+
 BASES = {
-    "hoodie": hoodie,
-    "zip-hoodie": lambda: hoodie(zip=True),
-    "tshirt-oversize": tshirt_oversize,
+    "hoodie": hoodie_quad,
+    "zip-hoodie": lambda: hoodie_quad(zip=True),
+    "tshirt-oversize": tshirt_oversize_quad,
     "cap-gebogen": cap_gebogen,
 }
 

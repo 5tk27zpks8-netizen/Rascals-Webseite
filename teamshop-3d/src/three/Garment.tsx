@@ -4,7 +4,7 @@ import { useGLTF } from '@react-three/drei'
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js'
 import bases from '../data/bases.json'
 import type { CatalogProduct } from '../data/catalog'
-import { createGarmentMaterial, createGarmentUniforms, createMetalMaterial, type CapShape, type GarmentUniforms, type Part } from './garmentMaterial'
+import { createGarmentMaterial, createGarmentUniforms, createMetalMaterial, type CapShape, type GarmentUniforms, type NahtConfig, type Part } from './garmentMaterial'
 import { createDecalMaterial, loadMotif, motifAspect } from './motifs'
 
 const base = import.meta.env.BASE_URL
@@ -16,6 +16,7 @@ export interface BaseInfo {
   zones: Record<string, { position: number[]; normal: number[]; side: string }>
   bbox: { min: number[]; max: number[] }
   cap?: CapShape
+  naht?: NahtConfig
 }
 
 export const baseInfo = bases as unknown as Record<string, BaseInfo>
@@ -87,7 +88,7 @@ function bakeTransforms(root: THREE.Object3D) {
     const mesh = o as THREE.Mesh
     if (!mesh.isMesh) return
     const g = mesh.geometry
-    for (const name of ['position', 'normal', 'uv', 'color']) {
+    for (const name of ['position', 'normal', 'uv', 'uv1', 'color']) {
       const a = g.getAttribute(name) as THREE.BufferAttribute | undefined
       if (!a || (a.array instanceof Float32Array && !a.normalized)) continue
       const f = new Float32Array(a.count * a.itemSize)
@@ -121,9 +122,10 @@ function useGarmentScene(product: CatalogProduct, lod: Lod, uniforms: GarmentUni
       mesh.receiveShadow = true
       const g = mesh.geometry
       if (!g.getAttribute('color')) {
-        // Teile ohne Vertexfarbe (Kordeln, Metall): AO = 1, keine Rippe/Naht
+        // Teile ohne Vertexfarbe (Kordeln, Metall): AO = 1, keine Rippe/Naht (mit Nahtabständen: B = weit weg)
         const n = g.getAttribute('position').count
-        g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1).map((v, i) => (i % 4 === 1 || i % 4 === 2 ? 0 : v)), 4))
+        const fern = baseInfo[product.base]?.naht ? 1 : 0
+        g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1).map((v, i) => (i % 4 === 1 ? 0 : i % 4 === 2 ? fern : v)), 4))
       }
       const first = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material
       const isStoff = first?.name.replace(/\.\d+$/, '') === 'stoff'
@@ -135,7 +137,7 @@ function useGarmentScene(product: CatalogProduct, lod: Lod, uniforms: GarmentUni
         const part: Part = PARTS.includes(name as Part) ? (name as Part) : 'stoff'
         let m = mats.get(part)
         if (!m) {
-          m = createGarmentMaterial({ color: product.colorHex, fabric: product.fabric, part: part === 'kordel' ? 'stoff' : part, uniforms, cap: baseInfo[product.base]?.cap })
+          m = createGarmentMaterial({ color: product.colorHex, fabric: product.fabric, part: part === 'kordel' ? 'stoff' : part, uniforms, cap: baseInfo[product.base]?.cap, naht: baseInfo[product.base]?.naht })
           mats.set(part, m)
         }
         return m
@@ -173,7 +175,7 @@ function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogPro
       const helper = new THREE.Object3D()
       helper.position.copy(pos)
       helper.lookAt(pos.clone().add(new THREE.Vector3(n.x, 0, n.z).normalize()))
-      const depth = Math.min(0.05, Math.max(0.02, w * 0.4))
+      const depth = Math.min(0.085, Math.max(0.03, w * 0.6))
       target.matrixWorld.identity()
       const geo = new DecalGeometry(target, pos, helper.rotation, new THREE.Vector3(w, h, depth))
       target.matrixWorld.copy(saved)
