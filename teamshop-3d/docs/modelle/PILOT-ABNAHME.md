@@ -59,6 +59,7 @@ Katalogbild.
 | K4 | 6,3 | 5,2 | 7,4 |
 | K5 | 6,5 | 5,2 | 7,5 |
 | K6 (Zusatz) | 6,4 | 6,2 | 7,6 |
+| K7 (Zusatz, nur Tee) | – | 6,5 | – |
 
 K1 (ganzes Katalogfoto als Stoff projiziert): Fotolicht doppelt zur 3D-Schattierung (fleckig, „nass“), Seiten
 und Ärmel zu Streifen gezogen, Projektionsnaht über den Rücken, Arme zu weit abgespreizt, Ärmel zu dick.
@@ -178,3 +179,11 @@ Offene Ursachen laut qa-kritiker:
   Ärmel nun 22 % zu weit abgespreizt (Ziel etwa 15°), Rumpf rund 16 % zu kurz. Keine sichtbaren
   Doppelsteppungen.
 - Cap: Stufen an der hinteren Unterkante, Riemenende fehlt, Logo-Rot leicht rosa, Krone rund 15 % zu hell.
+
+### Zusatzrunde K7 (nur Tee)
+
+Ärmel 15° statt 25° abgespreizt, Rumpf 6 cm länger, weniger Zugabe: 6,2 -> 6,5 (Form 7,0, Details 5,5,
+Motive 7,5, Material 6,0, Treue 6,5). Ärmelspannweite jetzt 0,90 H (Katalog 0,87 H), Länge/Breite 1,71 (1,85).
+Offen: Schulter fällt nur halb so steil ab wie im Katalog und hat Höcker an den Bügelenden; Armloch rund 5 cm zu
+hoch; Rumpf unterhalb der Achsel 7–8 % zu breit; Saum- und Ärmelkanten als weicher Schein statt scharfem Band;
+keine Doppelsteppung; Falten und Waschstruktur bei rund 50 % des Katalogs.
