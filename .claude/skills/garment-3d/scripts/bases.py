@@ -39,14 +39,26 @@ class Top:
         t = p["t"] + p["t_top"] * smoothstep(-0.5, -0.1, z)
         if p["band"] > 0:
             t = t - 0.006 * smoothstep(p["hem"] + p["band"] + 0.006, p["hem"] + p["band"] - 0.004, z)
-        return t
+        return t + 0.6 * self.bausch(z)
+
+    def bausch(self, z):
+        """Gefüllt: Stoff bauscht über dem Bündchen leicht aus."""
+        p = self.p
+        b = p.get("bausch", 0.0)
+        if b <= 0 or p["band"] <= 0:
+            return 0.0 * z
+        zb = p["hem"] + p["band"]
+        return b * smoothstep(zb - 0.002, zb + 0.03, z) * (1 - smoothstep(zb + 0.07, zb + 0.22, z))
 
     def wz(self, z):
         p = self.p
         w = p["w"] + 0.0 * z
         if p["band"] > 0:
             w = w - p["band_w"] * smoothstep(p["hem"] + p["band"] + 0.008, p["hem"] + p["band"] - 0.004, z)
-        return w
+        if p.get("ausstellen"):
+            # gefüllt ohne Bündchen: Saum fällt leicht nach außen
+            w = w + p["w"] * p["ausstellen"] * smoothstep(p["arm_z"] - 0.12, p["hem"], z)
+        return w + self.bausch(z)
 
     def sleeves(self):
         p = self.p
@@ -395,13 +407,13 @@ def cap_gebogen():
 # ---------------------------------------------------------------- klassisch modelliert (Quad-Netz, quad.py)
 def hoodie_quad(zip=False):
     t = Top(
-        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.675,
+        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.085, shoulder_drop=0.55, hem=-0.675,
         neck_w=0.074, neck_df=0.06 if zip else 0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
         sleeve=[(0.266, -0.004, -0.245), (0.277, -0.008, -0.35), (0.284, -0.01, -0.49), (0.288, -0.012, -0.635)],
         sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
-        hood=dict(ce=(0.0, 0.0, -0.035), R=(0.122, 0.1, 0.118), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
+        hood=dict(ce=(0.0, 0.012, -0.02), R=(0.122, 0.104, 0.142), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
         pocket=dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
@@ -424,19 +436,19 @@ def hoodie_quad(zip=False):
 
 def tshirt_oversize_quad():
     t = Top(
-        w=0.25, t=0.05, t_top=0.012, hem=-0.78, top=0.004, shoulder_drop=0.24, neck_x=0.075,
-        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.265, arm_extra=-0.03, collar_h=0.038,
-        sleeve=[(0.288, -0.004, -0.282), (0.322, -0.006, -0.405)],
+        w=0.25, t=0.05, t_top=0.012, hem=-0.87, top=0.004, shoulder_drop=0.24, neck_x=0.075,
+        neck_w=0.086, neck_df=0.085, neck_db=0.02, arm_z=-0.3, arm_extra=-0.03, collar_h=0.045, collar_up=0.45,
+        sleeve=[(0.288, -0.004, -0.317), (0.322, -0.006, -0.44)],
         sleeve_r=[0.073, 0.071], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
         fold_lines=[(0.2, -0.3, 0.13, 0.009), (0.075, -0.2, 0.06, 0.007), (0.215, -0.5, 0.222, 0.006)],
         saum_stepp=True, stepp_armloch=True,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
-            "brust-mitte": ("front", 0.0, -0.2),
-            "brust-links": ("front", 0.125, -0.165),
-            "brust-rechts": ("front", -0.125, -0.165),
+            "brust-mitte": ("front", 0.0, -0.23),
+            "brust-links": ("front", 0.125, -0.195),
+            "brust-rechts": ("front", -0.125, -0.195),
             "ruecken-oben": ("back", 0.0, -0.145),
-            "ruecken-mitte": ("back", 0.0, -0.3),
+            "ruecken-mitte": ("back", 0.0, -0.33),
             "nacken": ("back", 0.0, -0.06),
             "brust-mitte-unten": ("front", 0.0, -0.31),
         },
@@ -678,7 +690,13 @@ def fuellen(b, tiefe):
     w = p.get("w", 0.23)
     z_a = p.get("arm_z", -0.24)
     zug = [(w - 0.02, z_a + 0.01, w * 0.35, 0.012, 0.26), (w - 0.03, z_a - 0.05, w * 0.55, 0.009, 0.3)]
-    p["fold_lines"] = list(p.get("fold_lines") or []) + zug
+    # senkrechte Hängefalten wie im Katalogbild: von unter der Achsel und der Brust bis zum Saum
+    haenge = [(w * 0.82, z_a - 0.04, w * 0.9, 0.0068), (w * 0.5, z_a - 0.12, w * 0.56, 0.0058), (w * 0.2, z_a - 0.2, w * 0.24, 0.005)]
+    p["fold_lines"] = list(p.get("fold_lines") or []) + zug + haenge
+    if p.get("band", 0) > 0:
+        p.setdefault("bausch", 0.014)
+    else:
+        p.setdefault("ausstellen", 0.03)
 
 
 def get(name):

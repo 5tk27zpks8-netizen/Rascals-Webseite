@@ -76,6 +76,37 @@ def stadium(s, W, T):
     return x, y
 
 
+def superellipse(s, W, T, n=3.0):
+    """Gefüllter Rumpfquerschnitt: Superellipse |x/W|^n + |y/T|^n = 1, gleichmäßig nach Bogenlänge.
+    Gleiche Lage von s wie beim Stadion (0: Seite +x, 0,25: Rücken, 0,5: Seite -x, 0,75: vorne)."""
+    key = (round(float(W), 6), round(float(T), 6), n)
+    tab = _SE_CACHE.get(key)
+    if tab is None:
+        th = np.linspace(0.0, 2 * np.pi, 1441)
+        c, sn = np.cos(th), np.sin(th)
+        x = W * np.sign(c) * np.abs(c) ** (2.0 / n)
+        y = T * np.sign(sn) * np.abs(sn) ** (2.0 / n)
+        seg = np.hypot(np.diff(x), np.diff(y))
+        cum = np.concatenate([[0.0], np.cumsum(seg)])
+        tab = (cum / cum[-1], x, y, cum[-1])
+        if len(_SE_CACHE) > 4000:
+            _SE_CACHE.clear()
+        _SE_CACHE[key] = tab
+    u, x, y, _ = tab
+    s = np.mod(s, 1.0)
+    return np.interp(s, u, x), np.interp(s, u, y)
+
+
+_SE_CACHE = {}
+
+
+def arc_from_side_se(s, W, T, n=3.0):
+    superellipse(np.array([0.0]), W, T, n)
+    L = _SE_CACHE[(round(float(W), 6), round(float(T), 6), n)][3]
+    s = np.mod(s, 1.0)
+    return np.minimum.reduce([s, np.abs(s - 0.5), 1 - s]) * L
+
+
 def arc_from_side(s, W, T):
     """Bogenlänge vom nächsten Seitenpunkt (s = 0 oder 0,5)."""
     a = max(W - T, 0.0)
@@ -174,7 +205,10 @@ def fold_field(x, z, y, lines, hem, z_sh):
             if z > z0:
                 continue
             f = (z0 - z) / max(z0 - hem, 1e-6)
-            xc = sx * (x0 + (x1 - x0) * f) + sx * off
+            # unregelmäßig: links und rechts, vorne und hinten leicht verschieden
+            jit = math.sin(x0 * 37.0 + sx * 1.3 + (2.1 if y > 0 else 0.0))
+            amp_l = amp * (1 + 0.28 * jit)
+            xc = sx * (x0 + (x1 - x0) * f + 0.011 * jit) + sx * off
             sig = 0.012 + 0.03 * f
             d = (x - xc) / sig
             g = math.exp(-d * d) - 0.3 * math.exp(-d * d / 6.0)
@@ -186,7 +220,7 @@ def fold_field(x, z, y, lines, hem, z_sh):
                 d = (x - xc) / (0.012 + 0.02 * f)
                 g = math.exp(-d * d) - 0.3 * math.exp(-d * d / 6.0)
                 env *= 1 - float(smoothstep(z0 - L * 0.55, z0 - L, z))
-            d_out += amp * g * env
+            d_out += amp_l * g * env
     # nicht über der Schulter (Bügel liegt dort auf)
     return d_out * float(smoothstep(0.0, 0.04, z_sh - z))
 
@@ -216,6 +250,16 @@ def build_top(b, lod="detail"):
     hem = p["hem"]
     s_all = np.arange(N) / N
     zref = -0.3
+    se_n = p.get("querschnitt_n", 3.0)
+    if p.get("fill"):
+        def stadium(s, W_, T_):  # noqa: F811 - gefüllt: Superellipse statt Stadion
+            return superellipse(s, W_, T_, se_n)
+
+        def arc_side(s, W_, T_):
+            return arc_from_side_se(s, W_, T_, se_n)
+    else:
+        stadium = globals()["stadium"]
+        arc_side = arc_from_side
     xr, _ = stadium(s_all, W(zref), T(zref))
     front = (s_all > 0.5)
     back = (s_all > 0) & (s_all < 0.5)
@@ -236,7 +280,7 @@ def build_top(b, lod="detail"):
     # Armloch: um die Seiten, oberhalb von z_ab
     z_ab = p["arm_z"]
     hw = p["arm_hw"] if "arm_hw" in p else math.pi * T(z_ab) / 2 + p.get("arm_extra", 0.012)
-    arc = arc_from_side(s_all, W(z_ab), T(z_ab))
+    arc = arc_side(s_all, W(z_ab), T(z_ab))
     hole = arc <= hw
     z_side = hem + (ztop[0] - hem) * np.arange(R) / (R - 1)
     k_ab = int(np.searchsorted(z_side, z_ab))
@@ -503,6 +547,45 @@ def build_top(b, lod="detail"):
     return {"V": V, "F": B.F, "rib": np.array(B.rib), "dick": np.array(B.dick), "dist": dist, "info": info, "aussen": B.aussen}
 
 
+def _achsel(Ps, inn, b, side):
+    """Gefüllt: Ärmelinnenseite unter der Achsel an die Rumpfseite legen und glätten.
+    So entsteht weder ein Fenster zwischen Ärmel und Rumpf noch ein Einschnitt in den Rumpf."""
+    p = b.p
+    G = np.array(Ps)  # Ringe x Umfang x 3
+    Wn = np.array(inn)
+    R_, n, _ = G.shape
+    n_se = p.get("querschnitt_n", 3.0)
+    za = p["arm_z"]
+
+    def torso_x(P):
+        zz = P[..., 2]
+        Wz = b.wz(zz)
+        Tz = b.tz(zz)
+        yy = np.minimum(np.abs(P[..., 1]) / Tz, 1.0)
+        return Wz * (1 - yy ** n_se) ** (1.0 / n_se)
+
+    def hug(G):
+        xt = torso_x(G)
+        gap = side * G[..., 0] - xt
+        zw = smoothstep(za + 0.012, za - 0.01, G[..., 2])
+        wgt = Wn * zw * (1 - smoothstep(0.03, 0.06, gap))
+        gap2 = gap + (0.0025 - gap) * wgt
+        # nie in den Rumpf (unterhalb der Achsel)
+        gap2 = np.where(G[..., 2] < za, np.maximum(gap2, 0.002 * (Wn > 0.2)), gap2)
+        G[..., 0] = side * (xt + gap2)
+
+    zone = None
+    for _ in range(10):
+        hug(G)
+        zone = Wn * smoothstep(za + 0.04, za + 0.005, G[..., 2]) * (1 - smoothstep(za - 0.06, za - 0.11, G[..., 2]))
+        avg = G.copy()
+        avg[1:-1] = 0.25 * (G[:-2] + G[2:] + np.roll(G[1:-1], 1, axis=1) + np.roll(G[1:-1], -1, axis=1))
+        G[1:-1] += 0.6 * zone[1:-1, :, None] * (avg[1:-1] - G[1:-1])
+    hug(G)
+    for r in range(1, R_):
+        Ps[r] = G[r]
+
+
 def sleeve(B, b, loop, side, det, info):
     p = b.p
     Q = np.array([B.V[i] for i in loop])
@@ -520,6 +603,17 @@ def sleeve(B, b, loop, side, det, info):
     knots = np.concatenate([[0], np.cumsum([np.linalg.norm(np.array(pts[i + 1]) - np.array(pts[i])) for i in range(len(pts) - 1)])])
     knots = knots / knots[-1] * L
     rr = np.interp(ts, knots[1:], radii)
+    if p.get("fill"):
+        # gefüllt: Ärmelinnenseite liegt am Rumpf an statt ihn zu schneiden (keine Löcher unter der Achsel)
+        for r_i in range(len(ts)):
+            z = C[r_i][2]
+            x_min = float(b.wz(np.array(z))) + rr[r_i] * 1.0 + 0.003
+            wgt = float(smoothstep(0.03, 0.12, ts[r_i]))
+            xc = side * C[r_i][0]
+            if xc < x_min:
+                C[r_i][0] = side * (xc + (x_min - xc) * wgt)
+        Tg = np.gradient(C, axis=0)
+        Tg /= np.linalg.norm(Tg, axis=1, keepdims=True)
     sy = p["sleeve_y"]
     yax = np.array([0.0, 1.0, 0.0])
 
@@ -548,6 +642,8 @@ def sleeve(B, b, loop, side, det, info):
     cuff = p.get("cuff", 0.0)
     cuff_r = p.get("cuff_r", rr[-1])
     rings = [list(loop)]
+    Ps = [Q.copy()]
+    inn = [np.zeros(len(loop))]
     blend_len = 0.09
     for r_i in range(1, len(ts)):
         t = ts[r_i]
@@ -557,7 +653,16 @@ def sleeve(B, b, loop, side, det, info):
         r = rr[r_i]
         # Falten: unregelmäßig, am Ärmelende gestaut
         fold_env = 0.0022 + 0.0035 * float(smoothstep(L - 0.16, L - 0.02, t))
-        noise = (vnoise2(ph * 1.6 + 3 * side, t * 14.0, 3) - 0.5) * 2 + 0.5 * (vnoise2(ph * 3.1, t * 31.0, 7) - 0.5) * 2
+        if p.get("fill"):
+            # schräge Zugfalten statt Ringe: Rauschen entlang einer gedrehten Achse
+            fold_env = 0.0034 + 0.003 * float(smoothstep(L - 0.18, L - 0.02, t))
+            noise = (vnoise2(ph * 1.3 + side * t * 9.0 + 3 * side, t * 7.0 - ph * 0.55, 3) - 0.5) * 2 + 0.45 * (vnoise2(ph * 2.7 - side * t * 14.0, t * 17.0 + ph * 0.4, 7) - 0.5) * 2
+        else:
+            noise = (vnoise2(ph * 1.6 + 3 * side, t * 14.0, 3) - 0.5) * 2 + 0.5 * (vnoise2(ph * 3.1, t * 31.0, 7) - 0.5) * 2
+        if p.get("fill"):
+            # Innenseite (zum Rumpf) glatt, damit der Ärmel anliegt ohne einzuschneiden
+            inner = -np.cos(ph) * a[0] * side
+            noise = noise * (1 - 0.85 * smoothstep(0.3, 0.9, inner))
         r_eff = r + fold_env * noise * float(smoothstep(0.04, 0.12, t))
         if p.get("kammern"):
             r_eff = r_eff + kammer(p, L - cuff - t + 0.02) * float(smoothstep(0.02, 0.06, t)) * (1 - float(smoothstep(L - cuff - 0.01, L - cuff + 0.005, t)))
@@ -573,8 +678,12 @@ def sleeve(B, b, loop, side, det, info):
         ell = (C[r_i] + off * (1 - wf))[None, :] + np.outer(np.cos(ph) * ra, a) + np.outer(np.sin(ph) * ry, yax)
         slid = Q + n0[None, :] * t
         P = slid * (1 - al) + ell * al
-        ring = [B.v(P[i]) for i in range(n)]
-        rings.append(ring)
+        Ps.append(P)
+        inn.append(smoothstep(-0.1, 0.5, -np.cos(ph) * a[0] * side))
+    if p.get("fill"):
+        _achsel(Ps, inn, b, side)
+    for P in Ps[1:]:
+        rings.append([B.v(P[i]) for i in range(n)])
     for r_i in range(len(rings) - 1):
         A, Bq = rings[r_i], rings[r_i + 1]
         for i in range(n):
@@ -842,7 +951,9 @@ def collar(B, b, neck_loop, det, info):
             inward = ctr - P
             inward /= np.linalg.norm(inward) + 1e-9
             # Rippband liegt auf dem Körper und läuft zur Halsöffnung hin, leicht abstehend
-            Q = P + inward * hgt * t + out * p.get("collar_out", 0.002) * math.sin(math.pi * t)
+            Q = P + inward * hgt * t * (1 - 0.4 * p.get("collar_up", 0.0)) + out * p.get("collar_out", 0.002) * math.sin(math.pi * t)
+            # Band steht etwas auf (im Profil sichtbar), statt flach auf der Brust zu liegen
+            Q[2] += hgt * p.get("collar_up", 0.0) * t
             ring.append(B.v(Q, rib=1.0, dick=1.0))
         n = len(ring)
         for i in range(n):

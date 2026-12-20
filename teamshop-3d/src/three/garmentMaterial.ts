@@ -54,7 +54,7 @@ export function fabricMeta(name: string): FabricMeta {
 }
 
 /** Stärke der groben Baumwollstruktur (Korn und Relief), die auch auf Shop-Größe sichtbar bleibt. */
-const MACRO: Record<string, number> = { sweat: 1, jersey: 0.6, fleece: 1.2, frottee: 1.2, strick: 0.8 }
+const MACRO: Record<string, number> = { sweat: 1, jersey: 0.6, fleece: 1.2, frottee: 1.2, strick: 0.8, twill: 0.7 }
 
 /** UV-Einheit im GLB = 10 cm. */
 const UV_UNIT = 0.1
@@ -225,7 +225,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const ribRepeat = UV_UNIT / fabricMeta('_rippe').tile
 
   const color = new THREE.Color(o.color)
-  const shade = (o.part === 'innen' ? 0.62 : o.part === 'unterschirm' ? 0.82 : 1) * (o.cap ? 0.66 : 1)
+  const shade = (o.part === 'innen' ? (o.cap ? 0.62 : 0.85) : o.part === 'unterschirm' ? 0.82 : 1) * (o.cap ? 0.66 : 1)
   // Schweißband: dunkles Ripsband im Ton der Krone (nicht schwarz)
   if (o.part === 'band') color.set(o.color).multiplyScalar(0.62).lerp(new THREE.Color('#1d1e22'), 0.35)
   color.multiplyScalar(shade)
@@ -377,7 +377,7 @@ float dH = vNaht.x * ${NAHT_SKALA.toFixed(3)};
 float dP = vNaht.y * ${NAHT_SKALA.toFixed(3)};
 float seamM = exp(-(dG * dG) / (0.0016 * 0.0016));
 float stitch = clamp(nahtLinie(dT, uStepp.x) + nahtLinie(dT, uStepp.y) + nahtReihe(dH, uSaum) + nahtReihe(dP, uTasche), 0.0, 1.0);
-float edgeM = exp(-(dH * dH) / (0.0065 * 0.0065));
+float edgeM = exp(-(dH * dH) / (0.0045 * 0.0045));
 #else
 float seamM = vMask.b;
 float stitch = 1.0 - vMask.a;
@@ -397,7 +397,7 @@ diffuseColor.rgb *= 1.0 + var * uVariation * fineK;
 vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
 float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
-diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.3 * uMacro;
+diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.5 * uMacro;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
@@ -410,10 +410,13 @@ float grain = vnoise(q1 * 190.0 + 1.7) * 0.45 + vnoise(q2 * 105.0 + 5.3) * 0.35 
 float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.1 + edgeM * 0.16 + vMask.g * 0.05 + stitch * 0.05 + rim * 0.015;
+// Rippe (Kragen, Bündchen) bleibt im Stoffton; Nähte nur leicht und unregelmäßig aufgehellt
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.04 * (0.4 + 1.2 * n1) + edgeM * 0.12 * (1.0 - vMask.g) + stitch * 0.04 + rim * 0.015;
+// senkrechte Wolkenstreifen wie bei hängend gefärbter Ware
+float streak = vnoise(vObj * vec3(9.0, 1.6, 9.0) + 2.3) * 0.7 + vnoise(vObj * vec3(23.0, 3.5, 23.0) + 6.1) * 0.3 - 0.5;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.2, 0.85, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.66 + 0.5 * speck) * (1.0 + 0.7 * cloud) + vec3(bleach + 0.004 * speck);
+diffuseColor.rgb = diffuseColor.rgb * (0.55 + 0.75 * speck) * (1.0 + 1.0 * cloud + 0.7 * streak) + vec3(bleach + 0.004 * speck);
 #endif
 float seamDark = seamM * 0.24;
 #ifdef CAP_INNEN
@@ -442,6 +445,9 @@ roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRough > 0.8 ? 0.84 : 0
         `vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;
 mapN.xy *= mix(1.0, fineK, 1.0 - vMask.g);
 vec3 ribN = texture2D( uRib, vUv0 * uRibRepeat ).xyz * 2.0 - 1.0;
+// Rippen in der Ferne ausblenden (sonst Moiré)
+float ribK = 1.0 - smoothstep(0.15, 0.45, length(fwidth(vUv0 * uRibRepeat)));
+ribN = normalize(mix(vec3(0.0, 0.0, 1.0), ribN, ribK));
 mapN = normalize(mix(mapN, ribN, vMask.g));
 mapN.xy *= normalScale * (1.0 + vMask.g * 0.8);
 normal = normalize( tbn * mapN );
@@ -453,7 +459,7 @@ float seamH = -seamM * 0.0016;
 #ifdef CAP_DETAIL
 seamH += capD.x * 0.0007;
 #endif
-seamH += (macroN - 0.5) * 0.0007 * uMacro * (1.0 - vMask.g);
+seamH += (macroN - 0.5) * 0.0021 * uMacro * (1.0 - vMask.g);
 normal = seamNormal(-vViewPosition, normal, seamH);`,
       )
       .replace(

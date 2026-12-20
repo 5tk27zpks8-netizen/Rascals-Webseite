@@ -34,7 +34,21 @@ function garnKey(d: Uint8ClampedArray, i: number): number {
   return ((d[i * 4]! >> 6) << 4) | ((d[i * 4 + 1]! >> 6) << 2) | (d[i * 4 + 2]! >> 6)
 }
 
-const SATIN_WINKEL = [30, -30, 60, -60, 15, -75].map((g) => (g * Math.PI) / 180)
+/** Fadenrichtung je Garnfarbe: Rot, Blau/Navy, Weiß und Dunkel laufen sichtbar verschieden. */
+function satinWinkel(d: Uint8ClampedArray, i: number): number {
+  const r = d[i * 4]! / 255
+  const g = d[i * 4 + 1]! / 255
+  const b = d[i * 4 + 2]! / 255
+  const mx = Math.max(r, g, b)
+  const mn = Math.min(r, g, b)
+  let grad: number
+  if (mx < 0.22) grad = 10
+  else if (mx - mn < 0.12 && mx > 0.7) grad = 80
+  else if (r >= b && r >= g) grad = 35
+  else if (b >= r) grad = -55
+  else grad = -20
+  return (grad * Math.PI) / 180
+}
 
 /**
  * Höhenfeld für Satinstich: Flächen je Garnfarbe mit eigener Fadenrichtung (weiche, glänzende Fäden),
@@ -79,7 +93,7 @@ function satin(h: Float32Array, faden: Float32Array, ha: Uint8ClampedArray, hb: 
           proj = (x * (-bu / bg) + y * (bl / bg)) / (period * 2.2)
           rand = 0.12
         } else {
-          const w = SATIN_WINKEL[k % SATIN_WINKEL.length]!
+          const w = satinWinkel(col, i)
           proj = (x * -Math.sin(w) + y * Math.cos(w)) / period
         }
         // jeder Faden etwas anders hoch: wirkt wie einzelne Fäden statt Raster

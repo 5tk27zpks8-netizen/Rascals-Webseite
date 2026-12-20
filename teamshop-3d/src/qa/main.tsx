@@ -64,7 +64,7 @@ function QaView() {
         </group>
         </group>
       </Suspense>
-      <mesh rotation-x={-Math.PI / 2} position-y={min.y - 0.02} receiveShadow visible={tilt === 0}>
+      <mesh rotation-x={-Math.PI / 2} position-y={min.y - 0.02} receiveShadow visible={tilt === 0 && info.kind === 'top'}>
         <planeGeometry args={[6, 6]} />
         <shadowMaterial opacity={0.12} />
       </mesh>

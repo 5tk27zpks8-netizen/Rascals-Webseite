@@ -497,8 +497,9 @@ def details(b, garment, bvh, mats, lod="detail"):
                 a = -a_end + 2 * a_end * i / n
                 # folgt der Kronenunterkante (vorne tiefer gezogen beim gebogenen Schirm)
                 zl = float(b.zcut(np.array(b.p["rx"] * math.sin(a)), np.array(-b.p["ry"] * math.cos(a)))) + 0.0015
-                lo.append(bm.verts.new((rx * math.sin(a), -ry * math.cos(a), zl)))
-                hi.append(bm.verts.new((rx * 0.985 * math.sin(a), -ry * 0.985 * math.cos(a), zl + 0.0245)))
+                # Unterkante nach innen gekippt: von unten sieht man das Band als Ring in der Krone
+                lo.append(bm.verts.new((rx * 0.93 * math.sin(a), -ry * 0.93 * math.cos(a), zl)))
+                hi.append(bm.verts.new((rx * 0.99 * math.sin(a), -ry * 0.99 * math.cos(a), zl + 0.0245)))
             for i in range(n):
                 j = i + 1
                 bm.faces.new((lo[i], lo[j], hi[j], hi[i]))
@@ -528,11 +529,13 @@ def details(b, garment, bvh, mats, lod="detail"):
             bm = bmesh.new()
             rows = []
             xs = np.linspace(-0.042, 0.042, n)
-            for zz in (0.003, 0.016):
+            for zz, sg in ((0.003, 1), (0.016, -1)):
                 row = []
                 for x in xs:
-                    yy = p["ry"] * math.sqrt(max(1 - (x / p["rx"]) ** 2, 0)) - b.thickness - 0.0006
-                    row.append(bm.verts.new((float(x), yy, zz)))
+                    # mindestens 2 mm hinter dem Rückenbogen, Enden abgerundet (scheinen nicht durch)
+                    yy = p["ry"] * math.sqrt(max(1 - (x / p["rx"]) ** 2, 0)) - b.thickness - 0.0022
+                    ein = 0.0035 * float(np.clip((abs(x) / 0.042 - 0.8) / 0.2, 0, 1)) ** 2
+                    row.append(bm.verts.new((float(x), yy, zz + sg * ein)))
                 rows.append(row)
             for i in range(n - 1):
                 bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
