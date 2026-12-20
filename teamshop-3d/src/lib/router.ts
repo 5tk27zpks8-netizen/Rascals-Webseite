@@ -63,8 +63,10 @@ export const useRouter = create<RouterState>((set, get) => ({
   navigate: (r, opts) => {
     const path = routeToPath(r)
     if (typeof window !== 'undefined') {
-      if (opts?.replace) window.history.replaceState({ path }, '', path)
-      else window.history.pushState({ path }, '', path)
+      // tiefe: wie viele Shop-Einträge unter diesem liegen (0 = Einstieg von außen)
+      const tiefe = Number(window.history.state?.tiefe ?? 0)
+      if (opts?.replace) window.history.replaceState({ path, tiefe }, '', path)
+      else window.history.pushState({ path, tiefe: tiefe + 1 }, '', path)
     }
     set({ previous: get().route, route: r })
   },
@@ -79,6 +81,7 @@ if (typeof window !== 'undefined') {
 /** Zurück: nutzt die Browser-Historie, wenn sie aus dem Shop stammt, sonst direkt zur Stange. */
 export function goBack(fallback: Route = { name: 'stange', group: null }) {
   const { previous, navigate } = useRouter.getState()
-  if (previous && typeof window !== 'undefined' && window.history.state?.path) window.history.back()
+  // nur zurück, wenn darunter ein Shop-Eintrag liegt; sonst führte history.back() aus dem Shop hinaus
+  if (previous && typeof window !== 'undefined' && Number(window.history.state?.tiefe ?? 0) > 0) window.history.back()
   else navigate(fallback, { replace: true })
 }
