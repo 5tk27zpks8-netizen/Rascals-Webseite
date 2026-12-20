@@ -26,9 +26,11 @@ export function StangeUI({ items, kategorie }: Props) {
   const detail = detailId ? byId.get(detailId) ?? null : null
   const imDetail = phase !== 'stange'
   // Beim Rückflug verschwinden die Detail-Bedienelemente sofort, Kategorien und Laufband werden mit der Stange wieder scharf
-  const weg = phase === 'schliessen'
-  const dimmen = imDetail && !weg
-  const wegStil = { opacity: weg ? 0 : 1, transition: 'opacity 150ms ease-in', pointerEvents: weg ? ('none' as const) : undefined }
+  const infoSichtbar = useStange((s) => s.infoSichtbar)
+  // Beim Öffnen erscheinen X, Pfeile und Zoom zusammen mit der Info (ab 65 % des Flugs), beim Rückflug sind sie sofort weg
+  const weg = phase === 'schliessen' || (phase === 'oeffnen' && !infoSichtbar)
+  const dimmen = imDetail && phase !== 'schliessen'
+  const wegStil = { opacity: weg ? 0 : 1, transition: weg ? 'opacity 150ms ease-in' : 'opacity 300ms ease-out', pointerEvents: weg ? ('none' as const) : undefined }
   const zeige = aktiv ?? null
   const name = zeige !== null ? items[zeige] : null
   const kat = KATEGORIEN.find((k) => k.id === kategorie)!

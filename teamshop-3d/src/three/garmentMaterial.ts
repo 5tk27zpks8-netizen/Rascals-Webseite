@@ -124,13 +124,21 @@ float wipeEdge(vec3 p) {
   // beginnt direkt am Saum, damit der Anfang des Farbwechsels sofort sichtbar ist
   float h = mix(uWipeRange.x - 0.01, uWipeRange.y + 0.08, uWipe);
   float wave = 0.012 * sin(p.x * 31.0 + uTime * 3.1) + 0.007 * sin(p.x * 67.0 - uTime * 2.3);
-  float fingers = 0.045 * pow(max(0.0, sin(p.x * 23.0 + 1.3)), 8.0) * (1.0 - abs(uWipe * 2.0 - 1.0));
+  // unregelmäßige Finger: Phase und Höhe wandern über den Umfang, kein gleichmäßiger Bogen
+  float ph = p.x * 23.0 + 1.3 + 1.7 * sin(p.x * 7.3 + p.z * 11.0) + 0.9 * sin(p.z * 17.0 - p.x * 4.1);
+  float amp = 0.5 + 0.5 * sin(p.x * 5.3 + p.z * 9.7 + 0.6);
+  float fingers = 0.05 * amp * pow(max(0.0, sin(ph)), 6.0) * (1.0 - abs(uWipe * 2.0 - 1.0));
   return h + wave + fingers;
 }
-// 1 = schon umgefärbt (unterhalb der Kante)
+// 1 = schon umgefärbt (unterhalb der Kante), weiche, flüssige Kante
 float wipeMask(vec3 p) {
   if (uWipeActive < 0.5) return 0.0;
-  return 1.0 - smoothstep(-0.002, 0.002, p.y - wipeEdge(p));
+  return 1.0 - smoothstep(-0.004, 0.004, p.y - wipeEdge(p));
+}
+// schmaler heller Saum an der laufenden Kante (nasser Farbrand)
+float wipeSeam(vec3 p) {
+  if (uWipeActive < 0.5) return 0.0;
+  return (1.0 - smoothstep(0.0, 0.008, abs(p.y - wipeEdge(p)))) * (1.0 - step(0.999, uWipe));
 }
 `
 
@@ -474,6 +482,7 @@ seamM *= 0.12;
 #endif
 float wiped = wipeMask(vObj);
 diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);
+diffuseColor.rgb += 0.12 * wipeSeam(vObj);
 // feine Kachelstruktur ausblenden, sobald sie nicht mehr aufgelöst wird (sonst Moiré)
 float fineK = 1.0 - smoothstep(uFine.x, uFine.y, length(fwidth(vUv0 * uOrmRepeat)));
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;

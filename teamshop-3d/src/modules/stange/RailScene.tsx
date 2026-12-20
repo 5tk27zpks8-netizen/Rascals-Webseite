@@ -134,10 +134,15 @@ export function RailScene({ items, dim }: Props) {
           useStange.setState({ infoSichtbar: true })
         }
       },
-      onComplete: () => useStange.setState({ phase: 'detail', infoSichtbar: true }),
+      onComplete: () => {
+        // Kleidung hängt nie starr: nach der Landung schwingt das Teil leicht nach
+        a.swingV = 0.6
+        useStange.setState({ phase: 'detail', infoSichtbar: true })
+      },
     })
     // übrige Teile lösen sich aus der Hover-Stellung
-    items.forEach((p) => p.id !== id && gsap.to(anim(p.id), { turn: 0, duration: 0.4 }))
+    // Hochformat: Nachbarn rücken zurück, damit die unscharfe Stange hinter dem Teil sichtbar bleibt
+    items.forEach((p) => p.id !== id && gsap.to(anim(p.id), portraitRef.current ? { turn: 0, shift: 0, duration: 0.4 } : { turn: 0, duration: 0.4 }))
   }
 
   function close() {
@@ -157,7 +162,13 @@ export function RailScene({ items, dim }: Props) {
     if (!portraitRef.current) gsap.to(a, { turn: 0, duration: 0.4, ease: 'power2.inOut', delay: fl.duration * 0.15 })
     // Die Reihe hält um den Zielplatz eine Lücke frei, bis das Teil wieder hängt (auch nach Wechseln im Detail)
     const i = indexOf(id)
-    items.forEach((p, j) => j !== i && gsap.to(anim(p.id), { shift: Math.sign(j - i) * SHIFT, f: 0, wipe: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' }))
+    items.forEach((p, j) => {
+      if (j === i) return
+      const an = anim(p.id)
+      gsap.to(an, { shift: Math.sign(j - i) * SHIFT, f: 0, wipe: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' })
+      // Die Lücke schließt sich schon, während das Teil einschwebt (überlappend statt nacheinander)
+      gsap.to(an, { shift: 0, duration: 0.4, ease: 'power2.inOut', delay: fl.duration * 0.7 })
+    })
     gsap.to(a, {
       f: 0,
       slide: 0,
@@ -191,6 +202,7 @@ export function RailScene({ items, dim }: Props) {
         a.turn = 0
         a.spin = 0
         swapRef.current = null
+        b.swingV = -0.5 * dir
         useStange.setState({ phase: 'detail', infoSichtbar: true, aktiv: indexOf(toId) })
       },
     })
@@ -517,7 +529,7 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     tmp.v.set(THREE.MathUtils.lerp(rx, dx, e), THREE.MathUtils.lerp(RAIL_Y, dy, e), Math.sin(Math.PI * e) * 0.35 + e * 0.15)
     g.position.copy(tmp.v)
     g.scale.setScalar(THREE.MathUtils.lerp(1, sd, e))
-    g.rotation.z = a.swing * (1 - e)
+    g.rotation.z = a.swing * (1 - 0.6 * e)
     // Profil (−90°) ↔ Front; im Detail zusätzlich die Drehung durch Ziehen
     b.rotation.y = -Math.PI / 2 * (1 - a.turn) + a.spin
     // An der Stange wirken gefüllte Teile im Profil zu dick: Tiefe dort auf gut die Hälfte, zur Front hin voll

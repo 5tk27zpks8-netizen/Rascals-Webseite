@@ -280,7 +280,8 @@ p {
 .kategorien[data-dim='true'] {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s var(--ease-out);
+  /* gleichzeitig mit der Unschärfe der Stange (ab 25 % des Flugs) */
+  transition: opacity 0.3s var(--ease-out) 0.19s;
 }
 .kategorien button[aria-pressed='true'] {
   background: var(--rot);
@@ -303,9 +304,9 @@ p {
   pointer-events: none;
   transition: opacity 0.4s var(--ease-out), filter 0.4s var(--ease-out);
 }
+/* Referenz: das Laufband bleibt in der Detailansicht scharf stehen; nur leicht zurückgenommen */
 .laufband[data-dim='true'] {
-  opacity: 0.2;
-  filter: blur(6px);
+  opacity: 0.9;
 }
 .laufband-spur {
   display: flex;

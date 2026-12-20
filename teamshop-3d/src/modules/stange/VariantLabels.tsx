@@ -70,7 +70,10 @@ export function VariantLabels({ product, variants, height }: Props) {
   const others = variants
   const group = useRef<THREE.Group>(null)
   const swing = useRef(others.map(() => ({ a: 0, v: 0, appear: 0 })))
-  const mats = useMemo(() => others.map((v) => new THREE.MeshStandardMaterial({ map: labelTexture(v, v.id === product.id, variantenName(v, others)), roughness: 0.9, side: THREE.DoubleSide })), [others, product.id])
+  // Die Auswahlkante springt schon beim Klick auf das Ziel, nicht erst nach dem Farbwechsel
+  const wipeZiel = useStange((s) => s.wipeZiel)
+  const aktivId = wipeZiel ?? product.id
+  const mats = useMemo(() => others.map((v) => new THREE.MeshStandardMaterial({ map: labelTexture(v, v.id === aktivId, variantenName(v, others)), roughness: 0.9, side: THREE.DoubleSide })), [others, aktivId])
   useEffect(() => () => mats.forEach((m) => { m.map?.dispose(); m.dispose() }), [mats])
   const thread = useMemo(() => new THREE.MeshBasicMaterial({ color: '#8a8d99' }), [])
   const info = useStange((s) => s.infoSichtbar)
