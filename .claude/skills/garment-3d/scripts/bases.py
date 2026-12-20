@@ -418,7 +418,7 @@ def hoodie_quad(zip=False):
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
         hood=dict(ce=(0.0, 0.016, -0.005), R=(0.122, 0.108, 0.165), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
         pocket=dict(z0=-0.55, z1=-0.365, wb=0.182, wt=0.134, hs=0.044),
-        stepp_armloch=True, kordel_z=-0.33, zip=zip,
+        stepp_armloch=True, kordel_z=-0.33, zip=zip, abd_max=5.0,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
         zones={
             "brust-mitte": ("front", 0.0, -0.218),

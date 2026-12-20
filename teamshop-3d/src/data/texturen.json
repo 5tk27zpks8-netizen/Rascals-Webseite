@@ -3,10 +3,10 @@
   "vorne": "texturen/hoodie-navy-college-vorne.webp",
   "grund": "#121828",
   "rahmen": {
-   "x0": -0.368,
+   "x0": -0.404,
    "x1": 0.4045,
    "z0": 0.168,
-   "z1": -0.7395
+   "z1": -0.741
   },
   "decals": [
    "helm-logo-farbig"
