@@ -20,6 +20,7 @@ export function StangeUI({ items, kategorie }: Props) {
   const phase = useStange((s) => s.phase)
   const aktiv = useStange((s) => s.aktiv)
   const mitte = useStange((s) => s.mitte)
+  const ziehbar = useStange((s) => s.ziehbar)
   const zoom = useStange((s) => s.zoom)
   const detailId = useStange((s) => s.detailId)
   const detail = detailId ? byId.get(detailId) ?? null : null
@@ -89,10 +90,12 @@ export function StangeUI({ items, kategorie }: Props) {
             <strong>{name?.name ?? '\u00a0'}</strong>
             <span>{name ? GRUPPEN_NAME[name.group] : '\u00a0'}</span>
           </div>
-          <p className="hinweis">Ziehen zum Blättern · Klick öffnet</p>
-          <div className="fortschritt" role="progressbar" aria-label="Position an der Stange" aria-valuemin={1} aria-valuemax={items.length} aria-valuenow={mitte + 1}>
-            <i style={{ width: `${Math.max(8, fortschritt * 100)}%` }} />
-          </div>
+          <p className="hinweis">{ziehbar ? 'Ziehen zum Blättern · Klick öffnet' : 'Klick öffnet'}</p>
+          {ziehbar && (
+            <div className="fortschritt" role="progressbar" aria-label="Position an der Stange" aria-valuemin={1} aria-valuemax={items.length} aria-valuenow={mitte + 1}>
+              <i style={{ width: `${Math.max(8, fortschritt * 100)}%` }} />
+            </div>
+          )}
           <ul className="teile-liste" aria-label={`${kat.label}: Teile an der Stange`}>
             {items.map((p, i) => (
               <li key={p.id}>

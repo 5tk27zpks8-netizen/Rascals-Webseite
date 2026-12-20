@@ -8,7 +8,7 @@ import { useStange } from './state'
 import { railApi } from './RailScene'
 
 /** Stoffetikett als Textur: Farbfeld, kurzer Name, Rand (aktuelle Farbe mit roter Kante). */
-function labelTexture(p: CatalogProduct, current: boolean): THREE.CanvasTexture {
+function labelTexture(p: CatalogProduct, current: boolean, name: string): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 192
   c.height = 256
@@ -30,7 +30,7 @@ function labelTexture(p: CatalogProduct, current: boolean): THREE.CanvasTexture 
   g.fillStyle = '#21254b'
   g.font = '700 22px Manrope, sans-serif'
   g.textAlign = 'center'
-  const words = farbname(p)
+  const words = name
   g.fillText(words, 96, 214, 170)
   if (current) {
     g.strokeStyle = '#9e210f'
@@ -50,6 +50,14 @@ export function farbname(p: CatalogProduct): string {
   return farben.find((f) => text.includes(f)) ?? p.name.split(' ').slice(-1)[0]!
 }
 
+/** Etikettname einer Variante: die Farbe, oder – wenn sich die Varianten nur im Motiv unterscheiden – das Motiv aus der Kennung. */
+export function variantenName(p: CatalogProduct, varianten: CatalogProduct[]): string {
+  const f = farbname(p)
+  if (varianten.filter((v) => farbname(v) === f).length <= 1) return f
+  const teil = p.id.split('-').slice(-1)[0]!
+  return teil.charAt(0).toUpperCase() + teil.slice(1)
+}
+
 interface Props {
   product: CatalogProduct
   variants: CatalogProduct[]
@@ -62,7 +70,7 @@ export function VariantLabels({ product, variants, height }: Props) {
   const others = variants
   const group = useRef<THREE.Group>(null)
   const swing = useRef(others.map(() => ({ a: 0, v: 0, appear: 0 })))
-  const mats = useMemo(() => others.map((v) => new THREE.MeshStandardMaterial({ map: labelTexture(v, v.id === product.id), roughness: 0.9, side: THREE.DoubleSide })), [others, product.id])
+  const mats = useMemo(() => others.map((v) => new THREE.MeshStandardMaterial({ map: labelTexture(v, v.id === product.id, variantenName(v, others)), roughness: 0.9, side: THREE.DoubleSide })), [others, product.id])
   useEffect(() => () => mats.forEach((m) => { m.map?.dispose(); m.dispose() }), [mats])
   const thread = useMemo(() => new THREE.MeshBasicMaterial({ color: '#8a8d99' }), [])
   const info = useStange((s) => s.infoSichtbar)

@@ -77,6 +77,10 @@ export function RailScene({ items, dim }: Props) {
   // Quer: Stange nur so weit verschieben, bis das letzte Teil am Bildrand steht (keine leere Bildhälfte).
   // Hochformat: bis zur Mitte, weil dort das mittlere Teil von selbst zur Front dreht.
   const limit = portrait ? Math.max(0, ((n - 1) / 2) * SPACING) : Math.max(0, (n / 2) * SPACING - vp.width / 2 + SPACING * 0.35)
+  const ziehbar = limit >= SPACING * 0.5
+  useEffect(() => {
+    useStange.setState({ ziehbar })
+  }, [ziehbar])
 
   // ------------------------------------------------------------ Hover-Welle: Drehen + Nachbarn rücken
   const aktiv = useStange((s) => s.aktiv)
@@ -130,7 +134,7 @@ export function RailScene({ items, dim }: Props) {
       onComplete: () => useStange.setState({ phase: 'detail', infoSichtbar: true }),
     })
     // übrige Teile lösen sich aus der Hover-Stellung
-    items.forEach((p) => p.id !== id && gsap.to(anim(p.id), { turn: 0, shift: 0, duration: 0.4 }))
+    items.forEach((p) => p.id !== id && gsap.to(anim(p.id), { turn: 0, duration: 0.4 }))
   }
 
   function close() {
@@ -145,8 +149,11 @@ export function RailScene({ items, dim }: Props) {
     const fl = token('flight')
     gsap.to(dim, { current: 0, duration: fl.duration * 0.8, ease: 'power2.inOut', overwrite: true })
     gsap.to(a, { spin: Math.round(a.spin / (2 * Math.PI)) * 2 * Math.PI, wipe: 0, duration: fl.duration * 0.6, ease: 'power2.out' })
-    // Rückflug: ab gut der Hälfte des Flugs dreht das Teil schon zurück ins Profil (überlappend, nicht danach)
-    gsap.to(a, { turn: 0, duration: token('hoverTurn').duration, ease: 'power3.inOut', delay: fl.duration * 0.55 })
+    // Rückflug: die Drehung ins Profil beginnt früh und ist zur Landung fertig (expo.inOut ist bei 55 % schon zu ~70 % zurück)
+    gsap.to(a, { turn: 0, duration: 0.5, ease: 'power2.inOut', delay: fl.duration * 0.25 })
+    // Die Reihe hält um den Zielplatz eine Lücke frei, bis das Teil wieder hängt (auch nach Wechseln im Detail)
+    const i = indexOf(id)
+    items.forEach((p, j) => j !== i && gsap.to(anim(p.id), { shift: Math.sign(j - i) * SHIFT, f: 0, wipe: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' }))
     gsap.to(a, {
       f: 0,
       slide: 0,
@@ -490,13 +497,13 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     // Platz an der Stange
     const rx = slotX + r.offset + a.shift
     // Platz im Detail: links neben der Info (Hochformat: oben mittig)
-    const target = portrait ? 0.46 : 0.7
+    const target = portrait ? 0.42 : 0.7
     let s = (target * vp.height) / d.height
     if (portrait) s = Math.min(s, (vp.width * 0.9) / 0.7)
     const zf = a.f > 0.5 ? z.z : 1
     const sd = s * zf
     const cx = portrait ? 0 : -vp.width * 0.17
-    const cy = portrait ? vp.height * 0.17 : 0.02
+    const cy = portrait ? vp.height * 0.13 : 0.02
     const panX = (0.5 - z.px) * vp.width * 0.9 * (zf - 1)
     const panY = (z.py - 0.5) * vp.height * 0.9 * (zf - 1)
     const dx = cx + a.slide * vp.width * 0.75 + panX
@@ -508,6 +515,8 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     g.rotation.z = a.swing * (1 - e)
     // Profil (−90°) ↔ Front; im Detail zusätzlich die Drehung durch Ziehen
     b.rotation.y = -Math.PI / 2 * (1 - a.turn) + a.spin
+    // An der Stange wirken gefüllte Teile im Profil zu dick: Tiefe dort auf gut die Hälfte, zur Front hin voll
+    b.scale.z = THREE.MathUtils.lerp(0.5, 1, Math.max(a.turn, e))
     uniforms.uTime.value = clock.elapsedTime
     uniforms.uSway.value = Math.min(0.02, Math.abs(a.swingV) * 0.01) * (1 - e)
     if (wipeRef.current && isDetail) {

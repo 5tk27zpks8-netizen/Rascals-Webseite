@@ -22,6 +22,8 @@ interface StangeState {
   infoSichtbar: boolean
   /** Ziel des laufenden Farbwechsels */
   wipeZiel: string | null
+  /** Passt die Reihe nicht ganz ins Bild, lässt sich die Stange ziehen */
+  ziehbar: boolean
   setAktiv: (i: number | null) => void
   setMitte: (i: number) => void
   set: (s: Partial<Omit<StangeState, 'set' | 'setAktiv' | 'setMitte'>>) => void
@@ -36,6 +38,7 @@ export const useStange = create<StangeState>((set) => ({
   zoom: false,
   infoSichtbar: false,
   wipeZiel: null,
+  ziehbar: true,
   setAktiv: (aktiv) => set({ aktiv }),
   setMitte: (mitte) => set({ mitte }),
   set: (s) => set(s),

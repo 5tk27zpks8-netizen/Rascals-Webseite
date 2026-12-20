@@ -30,7 +30,13 @@ void main() {
       wsum += w;
     }
   }
-  gl_FragColor = acc / wsum * uOpacity;
+  vec4 c = acc / wsum;
+  // Das Ziel ist linear und ohne Tonemapping: wie beim direkten Zeichnen umrechnen, sonst springt die Helligkeit
+  float al = max(c.a, 1e-4);
+  gl_FragColor = vec4(c.rgb / al, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * c.a * uOpacity, c.a * uOpacity);
 }`
 
 /**
@@ -57,6 +63,7 @@ export function DimCompositor({ dim }: { dim: { current: number } }) {
       blending: THREE.CustomBlending,
       blendSrc: THREE.OneFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
+      toneMapped: true,
     })
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)
     m.frustumCulled = false

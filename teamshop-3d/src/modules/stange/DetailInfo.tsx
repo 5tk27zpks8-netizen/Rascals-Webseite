@@ -7,7 +7,7 @@ import { motion, prefersReducedMotion } from '../../motion/tokens'
 import { useStange } from './state'
 import { railApi } from './RailScene'
 import { GRUPPEN_NAME } from './kategorien'
-import { farbname } from './VariantLabels'
+import { variantenName } from './VariantLabels'
 
 /** Info rechts neben dem Teil (Desktop) bzw. als Karte unten (Handy). Blendet ab 65 % des Flugs gestaffelt ein. */
 export function DetailInfo({ product }: { product: CatalogProduct }) {
@@ -64,7 +64,8 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
       <section ref={ref} className="detail-info" style={{ opacity: 0 }} aria-label={`${product.name}, Details`} aria-live="polite">
         <span className="gruppe">{GRUPPEN_NAME[product.group]}</span>
         <h1>{product.name}</h1>
-        {product.articleNo && <span className="nummer tabular">Art.-Nr. {product.articleNo}</span>}
+        {/* Zeile immer zeigen, damit die Karte beim Variantenwechsel nicht springt */}
+        <span className="nummer tabular">{product.articleNo ? `Art.-Nr. ${product.articleNo}` : 'Art.-Nr. folgt'}</span>
         <div className="preis tabular">
           {product.priceCents != null ? formatPrice(product.priceCents) : 'Preis folgt'}
           {product.priceCents == null && <small>Der Verein trägt den Preis noch nach.</small>}
@@ -89,7 +90,7 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
                 onClick={() => v.id !== product.id && railApi.wipeTo(v.id)}
               >
                 <i style={{ background: v.colorHex }} aria-hidden="true" />
-                {farbname(v)} {i + 1}
+                {variantenName(v, varianten)}
               </button>
             ))}
           </div>
