@@ -439,7 +439,7 @@ def hoodie_quad(zip=False):
 
 def tshirt_oversize_quad():
     t = Top(
-        w=0.25, t=0.05, t_top=0.012, hem=-0.87, top=0.004, shoulder_drop=0.24, neck_x=0.075,
+        w=0.25, t=0.05, t_top=0.012, hem=-0.93, top=0.004, shoulder_drop=0.24, neck_x=0.075,
         neck_w=0.108, neck_df=0.085, neck_db=0.024, arm_z=-0.3, arm_extra=-0.03, collar_h=0.03, collar_up=0.45,
         sleeve=[(0.288, -0.004, -0.317), (0.322, -0.006, -0.44)],
         sleeve_r=[0.073, 0.071], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
@@ -447,7 +447,7 @@ def tshirt_oversize_quad():
         saum_stepp=True, stepp_armloch=True,
         # Oversize: weicher Jersey mit mehr Zugabe -> weiche Längsfalten im Fall
         # Katalog: klare T-Form, Ärmel stehen weit ab, Schulter fast waagerecht; flach hängendes Profil
-        weite=0.065, biege=0.3, abd_min=24.0, abd_max=26.0, tiefe_faktor=0.7,
+        weite=0.05, biege=0.3, abd_min=15.0, abd_max=16.0, tiefe_faktor=0.7,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
             "brust-mitte": ("front", 0.0, -0.23),

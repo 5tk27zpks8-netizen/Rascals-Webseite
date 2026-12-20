@@ -17,10 +17,10 @@
   "hinten": "texturen/oversize-washed-hinten.webp",
   "grund": "#1d1c20",
   "rahmen": {
-   "x0": -0.5135,
-   "x1": 0.514,
+   "x0": -0.452,
+   "x1": 0.451,
    "z0": 0.033,
-   "z1": -0.876
+   "z1": -0.942
   }
  }
 }
