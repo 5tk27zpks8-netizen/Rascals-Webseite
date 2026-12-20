@@ -45,6 +45,27 @@ Q4: Neue Vorgabe des Auftraggebers: Oberteile gefüllt wie im Katalogbild des Ov
 - Tee: keine Hängefalten, Profil wie eine Patrone (Seitenradius zu groß), Kragen zu hell und zu schmal, rund 13 % zu kurz, Nähte wie Paspeln, Waschung zu schwach, Rückendruck zu klein, Brustdruck zu hoch.
 - Cap: Schweißband vorne in der Untersicht nicht sichtbar, gleiche Stichrichtung in allen Flächen, Riemenenden scheinen durch, Krone ohne Stoffstruktur, Schattenfleck neben der Kappe.
 
+## Körper-Ansatz (Runden K1–K5)
+
+Entscheidung des Auftraggebers nach Q5: Kleidung per Stoffsimulation auf einen unsichtbaren, gut gebauten
+Männertorso (90 kg, 1,90 m) legen; der Torso wird nach der Simulation entfernt. Textur und Muster 1:1 aus dem
+Katalogbild.
+
+| Runde | Hoodie (Folie 7) | Oversize-Tee (Folie 16) | Cap gebogen (Folie 39) |
+|---|---|---|---|
+| K1 | 5,0 | 4,0 | 7,7 |
+| K2 | 5,7 | 6,0 | 7,9 |
+
+K1 (ganzes Katalogfoto als Stoff projiziert): Fotolicht doppelt zur 3D-Schattierung (fleckig, „nass“), Seiten
+und Ärmel zu Streifen gezogen, Projektionsnaht über den Rücken, Arme zu weit abgespreizt, Ärmel zu dick.
+Folge für K2: aus dem Foto nur noch die Motive freistellen (Alpha), Stoff als Material in der gemessenen
+Katalogfarbe, Motive an den Flanken ausblenden, Arme höchstens 8°, schlankere Ärmel, Cap-Logo entlang der
+geneigten Kronenfront.
+
+K2 (Material in Katalogfarbe + freigestellte Motive): Farbe und Motive stimmen. Mängel: Stoff-Normal-Map zu grob
+(wirkt wie Steppstoff), Kapuze zu kurz, Rückenlogo am Hoodie zerfranst, Tee mit heller Mittellinie vorn,
+Schulterstufe und zu wenig Falten, Rückendruck etwas zu breit; Cap-Patch ohne Stärke, Farbsäume.
+
 ## Quad-Ansatz: Stand nach Runde Q5 (letzte erlaubte Runde)
 
 Q5-Einzelnoten (Form / Details / Material / Katalogtreue / Rundum):

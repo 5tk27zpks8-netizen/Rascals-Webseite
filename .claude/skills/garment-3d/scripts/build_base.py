@@ -226,6 +226,106 @@ def drape(ob, b):
     print("Stoff-Fall: Punkte", len(v), "Spitzen geglättet:", fixed, "Versatz p50/p95/max", *np.round(np.percentile(mag, [50, 95, 100]), 4))
 
 
+def drape_koerper(ob, b, g):
+    """Ghost-Mannequin: Stoff auf die unsichtbare Körperform (1,90 m, 90 kg) legen.
+    1. Punkte im Körper nach außen schieben (geglättet), 2. Stofffall mit Kollision, 3. Körper löschen."""
+    import koerper
+
+    body = koerper.koerper_objekt("koerper_kollision", voxel=0.008, abd=b.p.get("arm_abd", 0.0))
+    bvh = raycaster(body)
+    me = ob.data
+    v0 = np.array([vv.co for vv in me.vertices])
+    nb = [[] for _ in range(len(v0))]
+    for e in me.edges:
+        a, c = e.vertices
+        nb[a].append(c)
+        nb[c].append(a)
+    v = v0.copy()
+    # erst absenken, bis die Schultern auf dem Körper aufliegen (sonst fällt der Stoff vom festen Kragen weg)
+    gaps = []
+    for P in v:
+        if abs(P[0]) < 0.06 or abs(P[0]) > 0.19 or P[2] < float(b.S(np.array(P[0]))) - 0.012:
+            continue
+        hit = bvh.ray_cast(Vector((P[0], P[1], P[2] + 0.001)), Vector((0, 0, -1)))
+        if hit[0] is not None:
+            gaps.append(P[2] - hit[0].z)
+    if gaps:
+        dz = float(np.percentile(gaps, 15)) - 0.008
+        v[:, 2] -= dz
+        b.p["_abgesenkt"] = dz
+        print("Körper: abgesenkt um", round(dz, 4), "aus", len(gaps), "Schulterpunkten")
+    # Schulterlinie des Körpers für den Bügel merken
+    sch = []
+    for x in np.concatenate([np.linspace(-0.22, -0.09, 8), np.linspace(0.09, 0.22, 8)]):
+        hit = bvh.ray_cast(Vector((float(x), 0.0, 0.5)), Vector((0, 0, -1)))
+        sch.append((float(x), float(hit[0].z) if hit[0] is not None else None))
+    b.p["_schulter"] = sch
+    for it in range(30):
+        push = np.zeros_like(v)
+        for i, P in enumerate(v):
+            hit = bvh.find_nearest(Vector(P))
+            if hit[0] is None:
+                continue
+            q, n = np.array(hit[0]), np.array(hit[1])
+            d = float(np.dot(P - q, n))
+            if d < 0.007:
+                push[i] = n * (0.007 - d)
+        if not np.any(push):
+            break
+        # Verschiebung weich verteilen, damit keine Knicke entstehen
+        for _ in range(3):
+            push = 0.5 * push + 0.5 * np.array([push[n_].mean(0) if n_ else push[i] for i, n_ in enumerate(nb)])
+        v = v + push * 1.3
+    # Stoff bekommt in der Simulation mehr Weite (Schrumpfung < 0): die Länge vorher ausgleichen,
+    # damit der Saum bleibt, wo er ist; die zusätzliche Weite legt sich in Hängefalten
+    weite = float(os.environ.get("SIM_WEITE", b.p.get("weite", 0.05)))
+    ztop = float(v[:, 2].max())
+    v[:, 2] = ztop + (v[:, 2] - ztop) / (1 + weite)
+    me.vertices.foreach_set("co", v.ravel())
+    me.update()
+    # feste Punkte: Kragen/Kapuze und die Schulternaht
+    pin = np.zeros(len(v), dtype=bool)
+    k0, k1 = g["info"].get("kragen_v", (0, 0))
+    pin[k0:k1] = True
+    for i in g["info"].get("neck_loop", []):
+        pin[i] = True
+    vg = ob.vertex_groups.new(name="pin")
+    vg.add([int(i) for i in np.nonzero(pin)[0]], 1.0, "REPLACE")
+    col = body.modifiers.new("koll", "COLLISION")
+    body.collision.thickness_outer = 0.004
+    body.collision.cloth_friction = 8
+    cl = ob.modifiers.new("cloth", "CLOTH")
+    st = cl.settings
+    st.quality = 7
+    # Masse je Punkt: ganzes Teil rund 250 g (Blender rechnet die Masse pro Punkt)
+    st.mass = b.p.get("gewicht", 0.25) / len(v)
+    steif = b.p.get("steif", 1.0)
+    st.tension_stiffness = 40 * steif
+    st.compression_stiffness = 40 * steif
+    st.shear_stiffness = 10 * steif
+    st.bending_stiffness = float(os.environ.get("SIM_BIEGE", b.p.get("biege", 0.5))) * steif
+    st.shrink_min = -weite
+    st.air_damping = 2.0
+    st.vertex_group_mass = "pin"
+    cs = cl.collision_settings
+    cs.distance_min = 0.004
+    cs.use_self_collision = False
+    frames = int(os.environ.get("SIM_FRAMES", b.p.get("sim_frames", 48)))
+    sc = bpy.context.scene
+    sc.frame_start = 1
+    sc.frame_end = frames
+    cl.point_cache.frame_start = 1
+    cl.point_cache.frame_end = frames
+    for f in range(1, frames + 1):
+        sc.frame_set(f)
+    apply_modifier(ob, cl)
+    sc.frame_set(1)
+    after = np.array([vv.co for vv in ob.data.vertices])
+    bpy.data.objects.remove(body, do_unlink=True)
+    mag = np.linalg.norm(after - v, axis=1)
+    print("Körper-Fall: Punkte", len(v0), "Versatz p50/p95/max", *np.round(np.percentile(mag, [50, 95, 100]), 4))
+
+
 def vertex_attributes(ob, b, vol, origin, h):
     me = ob.data
     v = np.array([vv.co for vv in me.vertices])
@@ -596,9 +696,19 @@ def blende(b, mats):
     bm = bmesh.new()
     zt = float(b.S(np.array(0.0))) - 0.05
     zb = p["hem"] + 0.06
-    t = p["t"] * 0.72
-    vs = [bm.verts.new((0.0, -t, zb)), bm.verts.new((0.0, t, zb)), bm.verts.new((0.0, t, zt)), bm.verts.new((0.0, -t, zt))]
-    bm.faces.new(vs)
+    if p.get("koerper"):
+        # im Körperinneren bleiben: Tiefe folgt der Körperform, endet über dem Körperende
+        import koerper
+        zb = max(zb, koerper.RUMPF[-1][0] + 0.04)
+        zs = np.linspace(zb, zt, 12)
+        front = [bm.verts.new((0.0, -float(koerper.T(z)) * 0.8, float(z))) for z in zs]
+        back = [bm.verts.new((0.0, float(koerper.T(z)) * 0.8, float(z))) for z in zs]
+        for i in range(len(zs) - 1):
+            bm.faces.new((front[i], back[i], back[i + 1], front[i + 1]))
+    else:
+        t = p["t"] * 0.72
+        vs = [bm.verts.new((0.0, -t, zb)), bm.verts.new((0.0, t, zb)), bm.verts.new((0.0, t, zt)), bm.verts.new((0.0, -t, zt))]
+        bm.faces.new(vs)
     me = bpy.data.meshes.new("blende")
     bm.to_mesh(me)
     bm.free()
@@ -606,7 +716,7 @@ def blende(b, mats):
     bpy.context.scene.collection.objects.link(ob)
     me.materials.append(mats["innen"])
     col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
-    col.data.foreach_set("color", np.tile([0.3, 0, 0, 1], 4).astype(np.float32))
+    col.data.foreach_set("color", np.tile([0.3, 0, 0, 1], len(me.vertices)).astype(np.float32))
     me.color_attributes.active_color = col
     box_uv(ob)
     return ob
@@ -618,12 +728,20 @@ def hanger_for(b, garment_top):
     metal = bpy.data.materials.get("metall")
     xb = min(0.205, b.p["sleeve"][0][0] - 0.01)
     pts = []
+    sch = [(x, z) for x, z in b.p.get("_schulter", []) if z is not None]
     for i in range(41):
         x = -xb + 2 * xb * i / 40
-        pts.append((x, 0.0, float(b.S(np.array(x))) - 0.021))
+        if sch:
+            # Bügel liegt auf der Schulterlinie der (unsichtbaren) Körperform, unter dem Stoff
+            xs, zs = zip(*sch)
+            z = float(np.interp(x, xs, zs)) - 0.012
+            z = min(z, float(np.interp(x, xs, zs)) - 0.006)
+        else:
+            z = float(b.S(np.array(x))) - 0.021
+        pts.append((x, 0.0, z))
     bu = cord(pts, 0.0085, wood, "buegel", 2)
     bu.data.transform(__import__("mathutils").Matrix.Diagonal((1, 0.62, 1, 1)))
-    z0 = float(b.S(np.array(0.0))) - 0.02
+    z0 = pts[20][2]
     ztop = max(garment_top + 0.05, 0.16)
     hy = b.p.get("hook_y", 0.0)
     if hy:
@@ -895,7 +1013,10 @@ def build_quad(name, outdir, lods, prev=None, color="#21254b"):
     for lod in lods:
         g = quad.build_top(b, lod)
         ob = mesh_from_quad("stoff", g["V"], g["F"], g.get("aussen", ()))
-        drape(ob, b)
+        if b.p.get("koerper"):
+            drape_koerper(ob, b, g)
+        else:
+            drape(ob, b)
         me = ob.data
         nv = len(me.vertices)
         rib, dick = g["rib"], g["dick"]
@@ -964,6 +1085,8 @@ def build_quad(name, outdir, lods, prev=None, color="#21254b"):
         export(objs, os.path.join(outdir, fn))
         tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
         info["lods"][lod] = {"file": fn, "tris": tris}
+        if lod == "detail" and b.kind == "top":
+            info["projektion"] = umriss_masken(ob, outdir, name)
         if lod == "detail" or len(lods) == 1:
             info["zones"] = zones(b, bvh)
             bb = np.array([to_gltf(v.co) for o in objs for v in o.data.vertices])
@@ -975,6 +1098,34 @@ def build_quad(name, outdir, lods, prev=None, color="#21254b"):
     with open(os.path.join(outdir, f"{name}.json"), "w") as f:
         json.dump(info, f, indent=1)
     print(json.dumps({k: v for k, v in info.items() if k != "zones"}), "Zonen:", list(info.get("zones", {})))
+
+
+# Rahmen der Projektionsbilder (Meter, Blender-Koordinaten): x links/rechts, z oben/unten, 2 mm je Pixel
+PROJ = {"x0": -0.65, "x1": 0.65, "z0": 0.3, "z1": -1.05, "px": 0.002}
+
+
+def umriss_masken(ob, outdir, name):
+    """Umriss des Stoffs von vorn und von hinten (orthografisch) als Maske für die Katalogprojektion.
+    Vorn: Spalte wächst mit x. Hinten (Blick von hinten): Spalte wächst mit -x."""
+    from PIL import Image, ImageDraw
+
+    me = ob.data
+    V = np.array([v.co for v in me.vertices])
+    W = int(round((PROJ["x1"] - PROJ["x0"]) / PROJ["px"]))
+    H = int(round((PROJ["z0"] - PROJ["z1"]) / PROJ["px"]))
+    out = {}
+    for seite, sx in (("vorne", 1.0), ("hinten", -1.0)):
+        im = Image.new("L", (W, H), 0)
+        dr = ImageDraw.Draw(im)
+        col = ((sx * V[:, 0] - PROJ["x0"]) / PROJ["px"])
+        row = ((PROJ["z0"] - V[:, 2]) / PROJ["px"])
+        for poly in me.polygons:
+            vs = list(poly.vertices)
+            dr.polygon([(float(col[k]), float(row[k])) for k in vs], fill=255)
+        fn = f"{name}-maske-{seite}.png"
+        im.save(os.path.join(outdir, fn))
+        out[seite] = fn
+    return dict(PROJ, **out)
 
 
 def mesh_obj(name, verts, faces, mat, smooth=False):

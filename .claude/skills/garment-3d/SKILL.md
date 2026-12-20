@@ -18,6 +18,25 @@ Werkzeuge: `/opt/tools/bpyenv/bin/python` (bpy 5, numpy, scikit-image, scipy), `
 8. **Details:** Kordeln mit Metallspitzen und Ösen, Schirm (parametrisch, Unterseite `unterschirm`), Schweißband, Holzbügel passend zur Schulterlinie, Haken als **eigenes Objekt** (dreht nicht mit).
 9. **Zonen** per Raycast → `<base>.json` (Position/Normale in glTF-Koordinaten) für die Motive.
 
+## Unsichtbarer Körper und Stoffsimulation (Oberteile)
+- `scripts/koerper.py`: gut gebauter Männertorso (90 kg, 1,90 m) mit Armen bis zum Handgelenk, nur als Kollisionsform.
+- `bases.auf_koerper()`: Ärmel entlang der Armachse (höchstens 8° abgespreizt, sonst tieferes Armloch), Rumpf etwas
+  größer als der Körper.
+- `build_base.drape_koerper()`: Teil aus dem Körper schieben, auf die Schultern absenken, Stoffsimulation (Masse 250 g
+  gesamt, `weite` 0,05 als Zugabe für Falten), Kragen/Kapuze fest. Danach wird der Körper gelöscht.
+- Detail-LOD schreibt Umrissmasken (`<base>-maske-vorne/hinten.png`) und `projektion` ins Basis-JSON.
+
+## Motive 1:1 aus dem Katalog (`scripts/katalog_textur.py`)
+Aufruf aus `teamshop-3d/` mit System-Python (numpy, scipy, Pillow, opencv-python-headless):
+`python3 ../.claude/skills/garment-3d/scripts/katalog_textur.py KAT_IMG_DIR [ID ...]`
+(KAT_IMG_DIR = Ausgabe von `katalog-pipeline/scripts/extract.py`).
+- Freistellen per GrabCut, Vorder- und Rückansicht getrennt, Lücke Arm/Rumpf bleibt Hintergrund.
+- Foto auf den Modellumriss dehnen (Ärmelende als Höhenanker), Studiolicht herausrechnen.
+- Nur die Motive bleiben (Alpha); Kordeln, Nähte und Etiketten fallen heraus.
+- Ausgabe: `public/texturen/<id>-vorne|hinten.webp`, `src/data/texturen.json` (Grundfarbe, Rahmen).
+- Laufzeit: `garmentMaterial.ts` färbt den Stoff in der Grundfarbe und legt die Motive vorn/hinten auf; an den
+  Flanken blenden sie aus. Produkte mit Katalogtextur bekommen keine zusätzlichen Decals.
+
 ## Alles bauen
 `cd teamshop-3d && bash ../.claude/skills/garment-3d/scripts/build_all.sh [base ...]` → `public/modelle/*.glb` (meshopt), `src/data/bases.json`, Budgetprüfung (`collect_bases.py`, Abbruch bei Überschreitung).
 

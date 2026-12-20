@@ -4,7 +4,8 @@ import { useGLTF } from '@react-three/drei'
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js'
 import bases from '../data/bases.json'
 import type { CatalogProduct } from '../data/catalog'
-import { createGarmentMaterial, createGarmentUniforms, createMetalMaterial, type CapShape, type GarmentUniforms, type NahtConfig, type Part } from './garmentMaterial'
+import { createGarmentMaterial, createGarmentUniforms, createMetalMaterial, katalogBereit, type CapShape, type GarmentUniforms, type KatalogTextur, type NahtConfig, type Part } from './garmentMaterial'
+import texturen from '../data/texturen.json'
 import { createDecalMaterial, loadMotif, motifAspect } from './motifs'
 
 const base = import.meta.env.BASE_URL
@@ -17,6 +18,8 @@ export interface BaseInfo {
   bbox: { min: number[]; max: number[] }
   cap?: CapShape
   naht?: NahtConfig
+  /** nur bei Teilen, die auf dem Körper simuliert wurden (Umrissmasken für die Katalogmotive) */
+  projektion?: Record<string, unknown>
 }
 
 export const baseInfo = bases as unknown as Record<string, BaseInfo>
@@ -33,6 +36,9 @@ export function modelUrl(baseName: string, lod: Lod): string {
 export function hasModel(baseName: string): boolean {
   return baseName in baseInfo
 }
+
+/** Produkte mit Katalogfoto auf dem Stoff (Farbe, Wäsche und Motive kommen aus dem Bild). */
+const KATALOG = texturen as Record<string, KatalogTextur>
 
 const PARTS: Part[] = ['stoff', 'innen', 'unterschirm', 'kordel', 'band']
 const metal = createMetalMaterial()
@@ -137,7 +143,7 @@ function useGarmentScene(product: CatalogProduct, lod: Lod, uniforms: GarmentUni
         const part: Part = PARTS.includes(name as Part) ? (name as Part) : 'stoff'
         let m = mats.get(part)
         if (!m) {
-          m = createGarmentMaterial({ color: product.colorHex, fabric: product.fabric, part: part === 'kordel' ? 'stoff' : part, uniforms, cap: baseInfo[product.base]?.cap, naht: baseInfo[product.base]?.naht })
+          m = createGarmentMaterial({ color: product.colorHex, fabric: product.fabric, part: part === 'kordel' ? 'stoff' : part, uniforms, cap: baseInfo[product.base]?.cap, naht: baseInfo[product.base]?.naht, katalog: KATALOG[product.id] })
           mats.set(part, m)
         }
         return m
@@ -153,13 +159,18 @@ function useGarmentScene(product: CatalogProduct, lod: Lod, uniforms: GarmentUni
     scene.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (mesh.isMesh && o.name.startsWith('buegel')) mesh.material = wood
+      // Innenblende (Mittelebene): bei Teilen vom Körper (mit Umrissprojektion) überflüssig, das Innenfutter
+      // verdeckt den Durchblick. Sie schimmerte dort hauchdünn als Linie durch die Frontmitte.
+      if (mesh.isMesh && o.name.startsWith('blende') && baseInfo[product.base]?.projektion) mesh.visible = false
     })
     return { scene, stoff: stoff as THREE.Mesh | null, mats, hook: hook as THREE.Object3D | null }
-  }, [gltf, product.base, product.colorHex, product.fabric, uniforms])
+  }, [gltf, product.id, product.base, product.colorHex, product.fabric, uniforms])
 }
 
 function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogProduct, uniforms: GarmentUniforms, mode: 'immer' | 'alt' | 'neu', alive: () => boolean): Promise<THREE.Mesh[]> {
   const info = baseInfo[product.base]!
+  // Motive stecken schon im Katalogfoto
+  if (KATALOG[product.id] && mode !== 'neu') return katalogBereit(KATALOG[product.id]).then(() => [])
   const saved = target.matrixWorld.clone()
   return Promise.all(
     product.prints.map(async (print) => {
@@ -171,10 +182,11 @@ function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogPro
       const h = w * motifAspect(print.motif, print.technique)
       const pos = new THREE.Vector3(...(zone.position as [number, number, number]))
       const n = new THREE.Vector3(...(zone.normal as [number, number, number])).normalize()
-      // senkrechte Ausrichtung beibehalten (Motiv steht aufrecht)
+      // Oberteile: waagerecht projizieren (Motiv steht aufrecht). Cap: entlang der geneigten Kronenfront,
+      // sonst wird das Motiv in die Länge gezogen und läuft seitlich über die Rundung.
       const helper = new THREE.Object3D()
       helper.position.copy(pos)
-      helper.lookAt(pos.clone().add(new THREE.Vector3(n.x, 0, n.z).normalize()))
+      helper.lookAt(pos.clone().add(info.kind === 'cap' ? n.clone() : new THREE.Vector3(n.x, 0, n.z).normalize()))
       // senkrechte Schriftzüge: in der Stoffebene gedreht
       if (zone.drehung) helper.rotateZ((zone.drehung * Math.PI) / 180)
       const depth = Math.min(0.085, Math.max(0.03, w * 0.6))

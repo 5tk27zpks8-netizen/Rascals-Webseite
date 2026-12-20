@@ -1,0 +1,24 @@
+{
+ "hoodie-navy-college": {
+  "vorne": "texturen/hoodie-navy-college-vorne.webp",
+  "hinten": "texturen/hoodie-navy-college-hinten.webp",
+  "grund": "#121828",
+  "rahmen": {
+   "x0": -0.431,
+   "x1": 0.433,
+   "z0": 0.168,
+   "z1": -0.744
+  }
+ },
+ "oversize-washed": {
+  "vorne": "texturen/oversize-washed-vorne.webp",
+  "hinten": "texturen/oversize-washed-hinten.webp",
+  "grund": "#1d1c20",
+  "rahmen": {
+   "x0": -0.422,
+   "x1": 0.415,
+   "z0": 0.045,
+   "z1": -0.8715
+  }
+ }
+}

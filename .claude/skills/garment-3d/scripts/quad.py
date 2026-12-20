@@ -531,6 +531,7 @@ def build_top(b, lod="detail"):
         B.tag("rille", bottom)
         B.tag("stepp", bottom)
 
+    n_kragen = len(B.V)
     if p.get("hood"):
         hood(B, b, neck_loop, det, info)
     elif p.get("polokragen"):
@@ -541,6 +542,8 @@ def build_top(b, lod="detail"):
         collar(B, b, neck_loop, det, info)
     else:
         B.tag("saum", neck_loop, closed=True)
+    # Kragen/Kapuze: bleiben in der Stoffsimulation fest (sonst klappt die Kapuze ohne Kopf zusammen)
+    info["kragen_v"] = (n_kragen, len(B.V))
 
     V = np.array(B.V)
     dist = B.distances(["rille", "stepp", "saum"])
@@ -603,7 +606,7 @@ def sleeve(B, b, loop, side, det, info):
     knots = np.concatenate([[0], np.cumsum([np.linalg.norm(np.array(pts[i + 1]) - np.array(pts[i])) for i in range(len(pts) - 1)])])
     knots = knots / knots[-1] * L
     rr = np.interp(ts, knots[1:], radii)
-    if p.get("fill"):
+    if p.get("fill") and not p.get("koerper"):
         # gefüllt: Ärmelinnenseite liegt am Rumpf an statt ihn zu schneiden (keine Löcher unter der Achsel)
         for r_i in range(len(ts)):
             z = C[r_i][2]
@@ -680,7 +683,7 @@ def sleeve(B, b, loop, side, det, info):
         P = slid * (1 - al) + ell * al
         Ps.append(P)
         inn.append(smoothstep(-0.1, 0.5, -np.cos(ph) * a[0] * side))
-    if p.get("fill"):
+    if p.get("fill") and not p.get("koerper"):
         _achsel(Ps, inn, b, side)
     for P in Ps[1:]:
         rings.append([B.v(P[i]) for i in range(n)])

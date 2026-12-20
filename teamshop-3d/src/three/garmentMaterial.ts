@@ -47,6 +47,38 @@ function texClone(url: string): THREE.Texture {
 
 const base = import.meta.env.BASE_URL
 
+/** Katalogtextur eines Produkts: Foto von vorn/hinten, auf den Modellumriss gelegt (katalog_textur.py). */
+export interface KatalogTextur {
+  vorne: string
+  hinten?: string
+  grund: string
+  rahmen: { x0: number; x1: number; z0: number; z1: number }
+}
+
+const katalogCache = new Map<string, { t: THREE.Texture; ready: Promise<void> }>()
+
+function katalogTex(pfad: string) {
+  const url = `${base}${pfad}`
+  let e = katalogCache.get(url)
+  if (!e) {
+    let done: () => void = () => {}
+    const ready = new Promise<void>((res) => (done = res))
+    const t = loader.load(url, () => done(), undefined, () => done())
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping
+    t.anisotropy = 8
+    t.colorSpace = THREE.SRGBColorSpace
+    e = { t, ready }
+    katalogCache.set(url, e)
+  }
+  return e
+}
+
+/** Wartet, bis die Katalogbilder eines Produkts geladen sind (für Screenshots und Einblendungen). */
+export function katalogBereit(k: KatalogTextur | undefined): Promise<void> {
+  if (!k) return Promise.resolve()
+  return Promise.all([katalogTex(k.vorne).ready, k.hinten ? katalogTex(k.hinten).ready : Promise.resolve()]).then(() => {})
+}
+
 export function fabricMeta(name: string): FabricMeta {
   const m = (stoffe as unknown as Record<string, FabricMeta>)[name]
   if (!m) throw new Error(`Stoff ${name} fehlt in stoffe.json`)
@@ -128,6 +160,8 @@ export interface GarmentMaterialOptions {
   uniforms: GarmentUniforms
   cap?: CapShape
   naht?: NahtConfig
+  /** Stoff zeigt das Katalogfoto (Farbe, Wäsche, Motive) statt Grundfarbe und Decals */
+  katalog?: KatalogTextur
 }
 
 /** Abstände im GLB sind durch diese Länge geteilt (siehe build_base.py NAHT_SKALA). */
@@ -237,7 +271,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     aoMap: orm,
     aoMapIntensity: 0.6,
     normalMap: normal,
-    normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [1.1, 1.1] : [0.55, 0.55]) as [number, number]),
+    normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [0.45, 0.45] : [0.35, 0.35]) as [number, number]),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.8,
     sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.15),
@@ -250,6 +284,13 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const cap = o.part === 'stoff' && o.cap ? o.cap : undefined
   const capInnen = o.part === 'innen' && o.cap ? o.cap : undefined
   const naht = o.naht
+  // Katalogfoto nur auf der Außenseite; Innenstoff und Band bekommen seine Grundfarbe
+  // Stoff in der gemessenen Katalogfarbe; nur die Außenseite trägt die Motive aus dem Foto
+  const kat = o.katalog && o.part === 'stoff' ? o.katalog : undefined
+  if (o.katalog && o.part !== 'band') {
+    m.color.set(o.katalog.grund).multiplyScalar(shade)
+    m.sheenColor = new THREE.Color(o.katalog.grund).lerp(new THREE.Color('#ffffff'), 0.15)
+  }
 
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u, {
@@ -279,6 +320,15 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       })
     }
     if (washed) shader.defines = { ...shader.defines, WASHED: '' }
+    if (kat) {
+      shader.defines = { ...shader.defines, KATALOG: '', ...(kat.hinten ? { KATALOG_HINTEN: '' } : {}) }
+      const r = kat.rahmen
+      Object.assign(shader.uniforms, {
+        uKatV: { value: katalogTex(kat.vorne).t },
+        uKatH: { value: katalogTex(kat.hinten ?? kat.vorne).t },
+        uKatR: { value: new THREE.Vector4(r.x0, r.x1, r.z0, r.z1) },
+      })
+    }
     shader.vertexShader = shader.vertexShader
       .replace(
         '#include <common>',
@@ -292,7 +342,8 @@ attribute vec2 uv1;
 varying vec4 vMask;
 varying vec2 vNaht;
 varying vec2 vUv0;
-varying vec3 vObj;`,
+varying vec3 vObj;
+varying vec3 vObjN;`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -309,7 +360,8 @@ vUv0 = uv;
 float hang = clamp(-position.y, 0.0, 1.0);
 transformed.x += sin(uTime * 2.1 + position.y * 5.0) * uSway * hang * hang * 0.6;
 transformed.z += sin(uTime * 1.7 + position.y * 4.0 + position.x * 3.0) * uSway * hang * 0.35;
-vObj = position;`,
+vObj = position;
+vObjN = objectNormal;`,
       )
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -319,6 +371,31 @@ varying vec4 vMask;
 varying vec2 vNaht;
 varying vec2 vUv0;
 varying vec3 vObj;
+varying vec3 vObjN;
+#ifdef KATALOG
+uniform sampler2D uKatV;
+uniform sampler2D uKatH;
+uniform vec4 uKatR;
+// Motive aus dem Katalogfoto (RGB + Alpha), orthografisch von vorn und von hinten projiziert.
+// An den Flanken blenden sie aus, statt sich zu Streifen zu ziehen.
+vec4 katalogMotiv(vec3 p, vec3 n) {
+  float v = (uKatR.z - p.y) / (uKatR.z - uKatR.w);
+  vec3 nn = normalize(n);
+  float zuwendung = smoothstep(0.3, 0.6, abs(nn.z));
+  vec4 c;
+  if (nn.z >= 0.0) {
+    c = texture2D(uKatV, vec2((p.x - uKatR.x) / (uKatR.y - uKatR.x), 1.0 - v));
+  } else {
+#ifdef KATALOG_HINTEN
+    c = texture2D(uKatH, vec2((uKatR.y - p.x) / (uKatR.y - uKatR.x), 1.0 - v));
+#else
+    c = vec4(0.0);
+#endif
+  }
+  c.a *= zuwendung;
+  return c;
+}
+#endif
 uniform float uStich;
 uniform vec2 uFine;
 uniform float uMacro;
@@ -418,6 +495,12 @@ float streak = vnoise(vObj * vec3(9.0, 1.6, 9.0) + 2.3) * 0.7 + vnoise(vObj * ve
 float speck = smoothstep(0.2, 0.85, grain);
 diffuseColor.rgb = diffuseColor.rgb * (0.55 + 0.75 * speck) * (1.0 + 1.0 * cloud + 0.7 * streak) + vec3(bleach + 0.004 * speck);
 #endif
+float katA = 0.0;
+#ifdef KATALOG
+vec4 katM = katalogMotiv(vObj, vObjN);
+katA = katM.a * (1.0 - wiped);
+diffuseColor.rgb = mix(diffuseColor.rgb, katM.rgb, katA);
+#endif
 float seamDark = seamM * 0.24;
 #ifdef CAP_INNEN
 vec2 tape = capTape(vObj);
@@ -438,7 +521,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), c
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRough > 0.8 ? 0.84 : 0.3, 1.0);`,
+roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRough > 0.8 ? 0.84 : 0.3, 1.0);
+// Druckfarbe schließt das Gewebe: etwas glatter als der Stoff
+roughnessFactor = mix(roughnessFactor, 0.62, katA * 0.7);`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -449,7 +534,7 @@ vec3 ribN = texture2D( uRib, vUv0 * uRibRepeat ).xyz * 2.0 - 1.0;
 float ribK = 1.0 - smoothstep(0.15, 0.45, length(fwidth(vUv0 * uRibRepeat)));
 ribN = normalize(mix(vec3(0.0, 0.0, 1.0), ribN, ribK));
 mapN = normalize(mix(mapN, ribN, vMask.g));
-mapN.xy *= normalScale * (1.0 + vMask.g * 0.8);
+mapN.xy *= normalScale * (1.0 + vMask.g * 0.8) * (1.0 - 0.65 * katA);
 normal = normalize( tbn * mapN );
 #ifdef NAHT
 float seamH = -seamM * 0.0011 + stitch * (dash * 0.00032 - (1.0 - dash) * 0.00012);
@@ -459,7 +544,10 @@ float seamH = -seamM * 0.0016;
 #ifdef CAP_DETAIL
 seamH += capD.x * 0.0007;
 #endif
-seamH += (macroN - 0.5) * 0.0021 * uMacro * (1.0 - vMask.g);
+// grobe Baumwollstruktur nur angedeutet; große Falten kommen aus der Geometrie
+seamH += (macroN - 0.5) * 0.0006 * uMacro * (1.0 - vMask.g) * (1.0 - katA);
+// Druck liegt als dünne Schicht auf: weiche Kante im Licht
+seamH += katA * 0.00018;
 normal = seamNormal(-vViewPosition, normal, seamH);`,
       )
       .replace(
@@ -471,7 +559,7 @@ reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
 reflectedLight.indirectSpecular *= vao;`,
       )
   }
-  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${capInnen ? 'ci' : ''}-${naht ? 'naht' : ''}`
+  m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${capInnen ? 'ci' : ''}-${naht ? 'naht' : ''}-${kat ? (kat.hinten ? 'kh' : 'kv') : ''}`
   return m
 }
 

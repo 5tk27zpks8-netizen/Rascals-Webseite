@@ -413,7 +413,7 @@ def hoodie_quad(zip=False):
         sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
-        hood=dict(ce=(0.0, 0.012, -0.02), R=(0.122, 0.104, 0.142), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
+        hood=dict(ce=(0.0, 0.016, -0.005), R=(0.122, 0.108, 0.165), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
         pocket=dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
@@ -442,6 +442,8 @@ def tshirt_oversize_quad():
         sleeve_r=[0.073, 0.071], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
         fold_lines=[(0.2, -0.3, 0.13, 0.009), (0.075, -0.2, 0.06, 0.007), (0.215, -0.5, 0.222, 0.006)],
         saum_stepp=True, stepp_armloch=True,
+        # Oversize: weicher Jersey mit mehr Zugabe -> weiche Längsfalten im Fall
+        weite=0.065, biege=0.3,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
             "brust-mitte": ("front", 0.0, -0.23),
@@ -699,10 +701,74 @@ def fuellen(b, tiefe):
         p.setdefault("ausstellen", 0.03)
 
 
+# Kleidung wird auf die unsichtbare Körperform gelegt (Stoffsimulation) statt mit Formel-Falten gebaut
+KOERPER = True
+
+
+def auf_koerper(b, tiefe):
+    """Ärmel entlang der Armachse der Körperform, Rumpf etwas größer als der Körper.
+    Falten und Fülle entstehen danach in der Simulation (build_base.drape_koerper)."""
+    import koerper
+
+    p = b.p
+    p["koerper"] = True
+    p["fold_lines"] = []
+    p["folds"] = 0.0
+    p.pop("bausch", None)
+    p.pop("ausstellen", None)
+    p["t"] = max(tiefe + 0.03, 0.158)
+    p["w"] = max(p.get("w", 0.225), 0.232)
+    if p.get("aermellos"):
+        return
+    # Arme so weit abspreizen, dass der Arm vollständig durch das Armloch des Schnitts geht
+    p["arm_hw"] = max(p.get("arm_hw", 0.08), 0.1)
+    def noetig(abd):
+        arm0 = koerper.arm_achse(abd)
+        seg0 = np.linalg.norm(np.diff(arm0, axis=0), axis=1)
+        kn0 = np.concatenate([[0], np.cumsum(seg0)])
+        sx = float(np.interp(p["w"], arm0[:, 0], kn0))
+        zc = float(np.interp(sx, kn0, arm0[:, 2]))
+        rc = float(np.interp(sx, kn0, koerper.ARM_R)) + 0.012
+        return zc - rc - 0.012
+
+    # Katalog: Arme hängen fast senkrecht. Höchstens 8° abspreizen, sonst das Armloch tiefer setzen.
+    abd = None
+    for a in np.arange(0.0, 10.0, 2.0):
+        if noetig(a) >= p["arm_z"]:
+            abd = float(a)
+            break
+    if abd is None:
+        abd = 8.0
+        p["arm_z"] = noetig(abd)
+    p["arm_abd"] = float(abd)
+    # Ärmelende wie im Schnitt (Höhe des letzten Stützpunkts), Lage entlang des Arms
+    z_end = p["sleeve"][-1][2]
+    r_end = p["sleeve_r"][-1]
+    arm = koerper.arm_achse(p["arm_abd"])
+    seg = np.linalg.norm(np.diff(arm, axis=0), axis=1)
+    knots = np.concatenate([[0], np.cumsum(seg)])
+    # Bogenlänge, bei der die Armachse die Endhöhe erreicht
+    zs = arm[:, 2]
+    s_end = float(np.interp(-z_end, -zs, knots))
+    s0 = float(np.interp(-(p["arm_z"] - 0.02), -zs, knots))
+    n = 4 if s_end - s0 > 0.3 else 2
+    ss = np.linspace(s0 + (s_end - s0) / n, s_end, n)
+    pts = [tuple(float(np.interp(sv, knots, arm[:, j])) for j in range(3)) for sv in ss]
+    r_arm = np.interp(ss, knots, koerper.ARM_R)
+    r_orig = np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(p["sleeve_r"])), p["sleeve_r"])
+    p["sleeve"] = pts
+    p["sleeve_r"] = [float(max(ro, ra + 0.016)) for ro, ra in zip(r_orig, r_arm)]
+    p["sleeve_y"] = 0.92
+    if p.get("cuff"):
+        p["cuff_r"] = float(max(p.get("cuff_r", r_end), float(np.interp(s_end, knots, koerper.ARM_R)) + 0.008))
+
+
 def get(name):
     b = BASES[name]()
     if name in FUELLUNG and getattr(b, "quad", False):
         fuellen(b, FUELLUNG[name])
+        if KOERPER:
+            auf_koerper(b, FUELLUNG[name])
     if not hasattr(b, "bounds"):
         b.bounds = b.p.get("bounds", ((-0.48, 0.48), (-0.12, 0.12), (-0.80, 0.2)))
     return b
