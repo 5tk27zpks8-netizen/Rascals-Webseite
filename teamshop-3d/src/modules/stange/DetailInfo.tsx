@@ -26,7 +26,10 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
     if (!el) return
     const kids = Array.from(el.children)
     const reduced = prefersReducedMotion()
-    gsap.killTweensOf(kids)
+    gsap.killTweensOf([el, ...kids])
+    // Die Karte selbst blendet mit: sonst steht auf dem Handy während Flug und Wechsel eine leere Fläche
+    if (sichtbar) gsap.to(el, { opacity: 1, duration: reduced ? 0.2 : 0.3, ease: 'power2.out' })
+    else gsap.to(el, { opacity: 0, duration: 0.15, ease: 'power2.in' })
     if (sichtbar)
       gsap.to(kids, {
         opacity: 1,
@@ -58,7 +61,7 @@ export function DetailInfo({ product }: { product: CatalogProduct }) {
 
   return (
     <>
-      <section ref={ref} className="detail-info" aria-label={`${product.name}, Details`} aria-live="polite">
+      <section ref={ref} className="detail-info" style={{ opacity: 0 }} aria-label={`${product.name}, Details`} aria-live="polite">
         <span className="gruppe">{GRUPPEN_NAME[product.group]}</span>
         <h1>{product.name}</h1>
         {product.articleNo && <span className="nummer tabular">Art.-Nr. {product.articleNo}</span>}

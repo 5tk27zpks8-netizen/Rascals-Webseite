@@ -1,12 +1,12 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import type { CatalogProduct } from '../../data/catalog'
 import { byId, variantsOf } from '../../data/catalog'
-import { HangingGarment } from '../../three/HangingGarment'
+import { HangingGarment, type HookFit } from '../../three/HangingGarment'
 import { createGarmentUniforms, type GarmentUniforms } from '../../three/garmentMaterial'
-import { LAYER_HINTEN } from '../../three/DimCompositor'
+import { LAYER_HINTEN, setLayer } from '../../three/DimCompositor'
 import { preloadModel } from '../../three/Garment'
 import { motion, physics, prefersReducedMotion, token } from '../../motion/tokens'
 import { useRouter } from '../../lib/router'
@@ -74,7 +74,9 @@ export function RailScene({ items, dim }: Props) {
 
   const indexOf = (id: string | null) => (id ? items.findIndex((p) => p.id === id) : -1)
   const slotX = (i: number) => (i - (n - 1) / 2) * SPACING
-  const limit = Math.max(0, ((n - 1) / 2) * SPACING)
+  // Quer: Stange nur so weit verschieben, bis das letzte Teil am Bildrand steht (keine leere Bildhälfte).
+  // Hochformat: bis zur Mitte, weil dort das mittlere Teil von selbst zur Front dreht.
+  const limit = portrait ? Math.max(0, ((n - 1) / 2) * SPACING) : Math.max(0, (n / 2) * SPACING - vp.width / 2 + SPACING * 0.35)
 
   // ------------------------------------------------------------ Hover-Welle: Drehen + Nachbarn rücken
   const aktiv = useStange((s) => s.aktiv)
@@ -109,7 +111,7 @@ export function RailScene({ items, dim }: Props) {
     gsap.killTweensOf(a)
     preloadModel(byId.get(id)!.base, 'detail')
     useStange.setState({ phase: 'oeffnen', detailId: id, infoSichtbar: false, ruecken: false, zoom: false, aktiv: i })
-    centerOn(i, 0.6)
+    // Referenz: die übrigen Teile verblassen an ihrem Platz, die Stange bleibt stehen
     const fl = token('flight')
     const dm = token('dimOthers')
     let infoDone = false
@@ -143,6 +145,8 @@ export function RailScene({ items, dim }: Props) {
     const fl = token('flight')
     gsap.to(dim, { current: 0, duration: fl.duration * 0.8, ease: 'power2.inOut', overwrite: true })
     gsap.to(a, { spin: Math.round(a.spin / (2 * Math.PI)) * 2 * Math.PI, wipe: 0, duration: fl.duration * 0.6, ease: 'power2.out' })
+    // Rückflug: ab gut der Hälfte des Flugs dreht das Teil schon zurück ins Profil (überlappend, nicht danach)
+    gsap.to(a, { turn: 0, duration: token('hoverTurn').duration, ease: 'power3.inOut', delay: fl.duration * 0.55 })
     gsap.to(a, {
       f: 0,
       slide: 0,
@@ -150,7 +154,6 @@ export function RailScene({ items, dim }: Props) {
       ease: fl.ease,
       onComplete: () => {
         a.spin = 0
-        gsap.to(a, { turn: 0, duration: token('hoverTurn').duration, ease: 'power3.out' })
         useStange.setState({ phase: 'stange', detailId: null, aktiv: null, ruecken: false })
       },
     })
@@ -194,7 +197,9 @@ export function RailScene({ items, dim }: Props) {
     const r = rail.current
     r.vel = 0
     r.target = null
-    gsap.to(r, { offset: -slotX(i), duration: reduced() ? 0.01 : duration, ease: 'power3.inOut', overwrite: true })
+    // Am Rand bleibt die Stange an der Grenze stehen, statt eine leere Fläche zu zeigen
+    const offset = THREE.MathUtils.clamp(-slotX(i), -limit, limit)
+    gsap.to(r, { offset, duration: reduced() ? 0.01 : duration, ease: 'power3.inOut', overwrite: true })
   }
 
   function spinTo(back: boolean) {
@@ -243,6 +248,24 @@ export function RailScene({ items, dim }: Props) {
   railApi.spinTo = spinTo
   railApi.zoom = setZoom
   railApi.wipeTo = wipeTo
+
+  useEffect(() => {
+    window.__stangeZeige = (id) => {
+      const i = items.findIndex((p) => p.id === id)
+      if (i >= 0) centerOn(i, 0.01)
+      return i >= 0
+    }
+    window.__stangePunkt = (id) => {
+      const i = items.findIndex((p) => p.id === id)
+      if (i < 0) return null
+      const v = new THREE.Vector3(slotX(i) + rail.current.offset, RAIL_Y - 0.4, 0).project(camera)
+      return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height }
+    }
+    return () => {
+      window.__stangeZeige = undefined
+      window.__stangePunkt = undefined
+    }
+  })
 
   // ------------------------------------------------------------ Ziehen, Wischen, Rad
   useEffect(() => {
@@ -351,7 +374,7 @@ export function RailScene({ items, dim }: Props) {
       }
       if (Math.abs(r.vel) < 0.05 && !gsap.isTweening(r)) {
         const i = Math.round(-r.offset / SPACING + (n - 1) / 2)
-        const target = -slotX(Math.min(n - 1, Math.max(0, i)))
+        const target = THREE.MathUtils.clamp(-slotX(Math.min(n - 1, Math.max(0, i))), -limit, limit)
         r.offset += (target - r.offset) * Math.min(1, dt * 6)
       }
     }
@@ -408,12 +431,20 @@ export function RailScene({ items, dim }: Props) {
   )
 }
 
+const ROD_R = 0.011
+
 function Rod() {
   const mat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#c9ccd4', metalness: 1, roughness: 0.32 }), [])
+  const g = useRef<THREE.Group>(null)
+  // In der Detailansicht gehört die Stange zum unscharfen Hintergrund
+  const hinten = useStange((s) => s.phase !== 'stange')
+  useEffect(() => {
+    if (g.current) setLayer(g.current, hinten ? LAYER_HINTEN : 0)
+  }, [hinten])
   return (
-    <group position={[0, RAIL_Y, 0]}>
+    <group ref={g} position={[0, RAIL_Y, 0]}>
       <mesh rotation-z={Math.PI / 2} material={mat}>
-        <cylinderGeometry args={[0.011, 0.011, 12, 20]} />
+        <cylinderGeometry args={[ROD_R, ROD_R, 12, 20]} />
       </mesh>
     </group>
   )
@@ -437,6 +468,9 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
   const body = useRef<THREE.Group>(null)
   const uniforms = useMemo<GarmentUniforms>(() => createGarmentUniforms(), [])
   const d = useMemo(() => dims(product), [product])
+  // Haken hängt mit der Innenseite seines Bogens auf der Stange (Drahtstärke 1,9 mm, Stange 11 mm)
+  const [hookFit, setHookFit] = useState<HookFit | null>(null)
+  const hangY = hookFit ? hookFit.top - 2 * 0.0019 - ROD_R : d.top
   const detailId = useStange((s) => s.detailId)
   const phase = useStange((s) => s.phase)
   const wipeZiel = useStange((s) => s.wipeZiel)
@@ -515,10 +549,10 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
 
   return (
     <group ref={group}>
-      <group position-y={-d.top}>
+      <group position-y={-hangY}>
         {!d.hasHook && <Schlaufe top={d.top} />}
         <Suspense fallback={null}>
-          <HangingGarment product={product} lod={lod} uniforms={uniforms} wipeTo={wipeProduct} bodyRef={body} />
+          <HangingGarment product={product} lod={lod} uniforms={uniforms} wipeTo={wipeProduct} bodyRef={body} pivotOnHook onHookFit={setHookFit} />
         </Suspense>
         <mesh position={[0, d.centerY, 0]} onPointerOver={onOver} onPointerOut={onOut} onClick={onClick}>
           <boxGeometry args={[0.24, d.height, 0.3]} />

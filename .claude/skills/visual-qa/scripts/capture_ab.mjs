@@ -34,9 +34,14 @@ await page.goto(`${url}/?kategorie=${kategorie}`)
 await page.waitForFunction(() => document.querySelector('canvas'), null, { timeout: 30000 })
 await wait(9000)
 await shot('a1-stange')
+// Gewünschtes Teil in die Mitte holen (vor Hover und Klick)
+const gefunden = await page.evaluate((id) => window.__stangeZeige?.(id) ?? false, produkt)
+if (!gefunden) console.error(`Hinweis: ${produkt} nicht in Kategorie ${kategorie}, es öffnet das mittlere Teil`)
+await wait(1500)
 
-// Hover: Mitte des Bildes, etwas unter der Stange
-const hx = W / 2
+// Hover: auf das gewünschte Teil (sonst Bildmitte), etwas unter der Stange
+const punkt = await page.evaluate((id) => window.__stangePunkt?.(id) ?? null, produkt)
+const hx = punkt ? Math.round(punkt.x) : W / 2
 const hy = mobil ? H * 0.38 : H * 0.42
 if (!mobil) {
   await page.mouse.move(hx, hy)
@@ -49,6 +54,8 @@ await slow(0.15)
 if (mobil) await page.touchscreen.tap(hx, hy)
 else await page.mouse.click(hx, hy)
 await wait(1200)
+// Zeit anhalten, damit das Zwischenbild nicht während des langsamen Screenshots weiterläuft
+await slow(0)
 await shot('a3-flug')
 await slow(1)
 await wait(5000)
@@ -70,6 +77,7 @@ if (etikett) {
   await slow(0.15)
   await page.mouse.click(etikett.x, etikett.y)
   await wait(1500)
+  await slow(0)
   await shot('b1-farbwechsel')
   await slow(1)
   await wait(4000)
@@ -80,13 +88,19 @@ if (etikett) {
 await slow(0.2)
 await page.keyboard.press('ArrowRight')
 await wait(1500)
+await slow(0)
 await shot('b3-wechsel')
 await slow(1)
 await wait(5000)
 await shot('b3-weiter')
 
-// Schließen (Esc) → Rückflug
+// Schließen (Esc) → Rückflug, Zwischenbild bei gut der Hälfte (Drehung ins Profil läuft schon)
+await slow(0.15)
 await page.keyboard.press('Escape')
+await wait(4000)
+await slow(0)
+await shot('b4-rueckflug')
+await slow(1)
 await wait(5000)
 await shot('b4-zurueck')
 

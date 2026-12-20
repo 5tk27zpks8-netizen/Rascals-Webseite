@@ -8,6 +8,10 @@ declare global {
   interface Window {
     __gsapTimeScale?: number
     __etiketten?: () => { x: number; y: number } | null
+    /** Abnahme: Stange sofort auf ein Teil zentrieren; false, wenn es in der Kategorie fehlt */
+    __stangeZeige?: (id: string) => boolean
+    /** Abnahme: Bildschirmpunkt eines Teils an der Stange */
+    __stangePunkt?: (id: string) => { x: number; y: number } | null
   }
 }
 
