@@ -26,7 +26,7 @@ export function teileDerKategorie(id: KategorieId): CatalogProduct[] {
 }
 
 export const GRUPPEN_NAME: Record<string, string> = {
-  hoodie: 'Hoodie',
+  hoodie: 'Hoodies & Sweater',
   shirt: 'Shirt',
   training: 'Training',
   'jacke-hose': 'Jacke & Hose',

@@ -25,6 +25,10 @@ export function StangeUI({ items, kategorie }: Props) {
   const detailId = useStange((s) => s.detailId)
   const detail = detailId ? byId.get(detailId) ?? null : null
   const imDetail = phase !== 'stange'
+  // Beim Rückflug verschwinden die Detail-Bedienelemente sofort, Kategorien und Laufband werden mit der Stange wieder scharf
+  const weg = phase === 'schliessen'
+  const dimmen = imDetail && !weg
+  const wegStil = { opacity: weg ? 0 : 1, transition: 'opacity 150ms ease-in', pointerEvents: weg ? ('none' as const) : undefined }
   const zeige = aktiv ?? null
   const name = zeige !== null ? items[zeige] : null
   const kat = KATEGORIEN.find((k) => k.id === kategorie)!
@@ -70,7 +74,7 @@ export function StangeUI({ items, kategorie }: Props) {
 
   return (
     <>
-      <nav className="kategorien nicht-drucken" aria-label="Kategorien" data-dim={imDetail}>
+      <nav className="kategorien nicht-drucken" aria-label="Kategorien" data-dim={dimmen}>
         {KATEGORIEN.map((k) => (
           <button
             key={k.id}
@@ -118,10 +122,10 @@ export function StangeUI({ items, kategorie }: Props) {
       {imDetail && detail && (
         <>
           <DetailInfo product={detail} />
-          <button type="button" className="schliessen" aria-label="Schließen" onClick={() => goBack({ name: 'stange', group: kategorie })}>
+          <button type="button" className="schliessen" style={wegStil} aria-label="Schließen" onClick={() => goBack({ name: 'stange', group: kategorie })}>
             ✕
           </button>
-          <div className="blaettern">
+          <div className="blaettern" style={wegStil}>
             <button type="button" aria-label="Vorheriges Teil" disabled={!vor} onClick={() => vor && navigate({ name: 'produkt', id: vor }, { replace: true })}>
               ←
             </button>
@@ -132,7 +136,7 @@ export function StangeUI({ items, kategorie }: Props) {
               →
             </button>
           </div>
-          <button type="button" className="knopf leise zoom-knopf" aria-pressed={zoom} onClick={() => railApi.zoom(!zoom)}>
+          <button type="button" className="knopf leise zoom-knopf" style={wegStil} aria-pressed={zoom} onClick={() => railApi.zoom(!zoom)}>
             {zoom ? 'Zoom aus' : 'Zoom'}
           </button>
         </>
@@ -143,10 +147,10 @@ export function StangeUI({ items, kategorie }: Props) {
 
 /** Rotes Laufband unter der Stange. Liegt in der Bühne hinter dem Canvas, damit die Teile davor hängen. */
 export function Laufband({ kategorie }: { kategorie: KategorieId }) {
-  const imDetail = useStange((s) => s.phase !== 'stange')
+  const dimmen = useStange((s) => s.phase === 'oeffnen' || s.phase === 'detail' || s.phase === 'wechsel')
   const kat = KATEGORIEN.find((k) => k.id === kategorie)!
   return (
-    <div className="laufband" data-dim={imDetail} aria-hidden="true">
+    <div className="laufband" data-dim={dimmen} aria-hidden="true">
       {[0, 1].map((n) => (
         <div className="laufband-spur" key={n}>
           {Array.from({ length: 6 }, (_, i) => (

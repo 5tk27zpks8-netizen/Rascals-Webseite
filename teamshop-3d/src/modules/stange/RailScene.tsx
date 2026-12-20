@@ -64,6 +64,8 @@ export function RailScene({ items, dim }: Props) {
   const vp = viewport.getCurrentViewport(camera, new THREE.Vector3(0, 0, 0))
   const worldPerPx = vp.width / size.width
   const portrait = size.width < size.height
+  const portraitRef = useRef(portrait)
+  portraitRef.current = portrait
 
   // Hochformat: Kamera weiter zurück, damit mehrere Teile an der Stange sichtbar bleiben
   useEffect(() => {
@@ -120,7 +122,8 @@ export function RailScene({ items, dim }: Props) {
     const dm = token('dimOthers')
     let infoDone = false
     gsap.to(a, { turn: 1, shift: 0, duration: token('hoverTurn').duration, ease: 'power3.out' })
-    gsap.to(dim, { current: 1, duration: dm.duration, ease: dm.ease, overwrite: true })
+    // Die Reihe wird erst im Lauf des Flugs unscharf, nicht schon davor (Referenz: Mitte des Flugs)
+    gsap.to(dim, { current: 1, duration: dm.duration, ease: 'power2.inOut', delay: fl.duration * 0.25, overwrite: true })
     gsap.to(a, {
       f: 1,
       duration: fl.duration,
@@ -150,13 +153,15 @@ export function RailScene({ items, dim }: Props) {
     gsap.to(dim, { current: 0, duration: fl.duration * 0.8, ease: 'power2.inOut', overwrite: true })
     gsap.to(a, { spin: Math.round(a.spin / (2 * Math.PI)) * 2 * Math.PI, wipe: 0, duration: fl.duration * 0.6, ease: 'power2.out' })
     // Rückflug: die Drehung ins Profil beginnt früh und ist zur Landung fertig (expo.inOut ist bei 55 % schon zu ~70 % zurück)
-    gsap.to(a, { turn: 0, duration: 0.5, ease: 'power2.inOut', delay: fl.duration * 0.25 })
+    // Hochformat: das Teil landet in der Mitte und zeigt dort ohnehin die Front – keine Drehung hin und zurück
+    if (!portraitRef.current) gsap.to(a, { turn: 0, duration: 0.4, ease: 'power2.inOut', delay: fl.duration * 0.15 })
     // Die Reihe hält um den Zielplatz eine Lücke frei, bis das Teil wieder hängt (auch nach Wechseln im Detail)
     const i = indexOf(id)
     items.forEach((p, j) => j !== i && gsap.to(anim(p.id), { shift: Math.sign(j - i) * SHIFT, f: 0, wipe: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' }))
     gsap.to(a, {
       f: 0,
       slide: 0,
+      shift: 0,
       duration: fl.duration,
       ease: fl.ease,
       onComplete: () => {
@@ -193,7 +198,7 @@ export function RailScene({ items, dim }: Props) {
     tl.to(a, { turn: 0, spin: Math.round(a.spin / (2 * Math.PI)) * 2 * Math.PI, duration: turnD, ease: 'power3.in' }, 0)
     tl.to(a, { slide: -dir, duration: slideD, ease: 'power3.inOut' }, turnD * 0.4)
     tl.add(() => centerOn(indexOf(toId), slideD), turnD * 0.4)
-    tl.set(b, { f: 1, slide: dir, turn: 0, spin: 0, wipe: 0 }, 0)
+    tl.set(b, { f: 1, slide: dir, turn: 0, spin: 0, wipe: 0, shift: 0 }, 0)
     tl.to(b, { slide: 0, duration: slideD, ease: 'power3.inOut' }, turnD * 0.6)
     tl.to(b, { turn: 1, duration: turnD, ease: 'power3.out' }, turnD * 0.6 + slideD * 0.55)
     tl.add(() => useStange.setState({ infoSichtbar: true }), turnD * 0.6 + slideD * 0.65)
@@ -497,13 +502,13 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     // Platz an der Stange
     const rx = slotX + r.offset + a.shift
     // Platz im Detail: links neben der Info (Hochformat: oben mittig)
-    const target = portrait ? 0.42 : 0.7
+    const target = portrait ? 0.4 : 0.7
     let s = (target * vp.height) / d.height
     if (portrait) s = Math.min(s, (vp.width * 0.9) / 0.7)
     const zf = a.f > 0.5 ? z.z : 1
     const sd = s * zf
     const cx = portrait ? 0 : -vp.width * 0.17
-    const cy = portrait ? vp.height * 0.13 : 0.02
+    const cy = portrait ? vp.height * 0.175 : 0.02
     const panX = (0.5 - z.px) * vp.width * 0.9 * (zf - 1)
     const panY = (z.py - 0.5) * vp.height * 0.9 * (zf - 1)
     const dx = cx + a.slide * vp.width * 0.75 + panX
@@ -516,7 +521,7 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     // Profil (−90°) ↔ Front; im Detail zusätzlich die Drehung durch Ziehen
     b.rotation.y = -Math.PI / 2 * (1 - a.turn) + a.spin
     // An der Stange wirken gefüllte Teile im Profil zu dick: Tiefe dort auf gut die Hälfte, zur Front hin voll
-    b.scale.z = THREE.MathUtils.lerp(0.5, 1, Math.max(a.turn, e))
+    b.scale.z = THREE.MathUtils.lerp(0.5, 1, a.turn)
     uniforms.uTime.value = clock.elapsedTime
     uniforms.uSway.value = Math.min(0.02, Math.abs(a.swingV) * 0.01) * (1 - e)
     if (wipeRef.current && isDetail) {

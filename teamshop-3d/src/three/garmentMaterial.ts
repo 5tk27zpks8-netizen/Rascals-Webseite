@@ -121,7 +121,8 @@ uniform vec2 uWipeRange;
 uniform float uWipeActive;
 uniform float uTime;
 float wipeEdge(vec3 p) {
-  float h = mix(uWipeRange.x - 0.06, uWipeRange.y + 0.08, uWipe);
+  // beginnt direkt am Saum, damit der Anfang des Farbwechsels sofort sichtbar ist
+  float h = mix(uWipeRange.x - 0.01, uWipeRange.y + 0.08, uWipe);
   float wave = 0.012 * sin(p.x * 31.0 + uTime * 3.1) + 0.007 * sin(p.x * 67.0 - uTime * 2.3);
   float fingers = 0.045 * pow(max(0.0, sin(p.x * 23.0 + 1.3)), 8.0) * (1.0 - abs(uWipe * 2.0 - 1.0));
   return h + wave + fingers;
@@ -472,7 +473,7 @@ float edgeM = 0.0;
 seamM *= 0.12;
 #endif
 float wiped = wipeMask(vObj);
-${o.part === 'band' ? '' : `diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);`}
+diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);
 // feine Kachelstruktur ausblenden, sobald sie nicht mehr aufgelöst wird (sonst Moiré)
 float fineK = 1.0 - smoothstep(uFine.x, uFine.y, length(fwidth(vUv0 * uOrmRepeat)));
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;

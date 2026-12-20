@@ -6,7 +6,7 @@ export const RAIL_Y = 0.6
 /** Abstand der Teile im Profil (Meter); gefüllte Oberteile sind rund 25 cm tief. */
 export const SPACING = 0.24
 /** Platz, den die Nachbarn beim Drehen zur Front freimachen (≈ halbe Teilbreite). */
-export const SHIFT = 0.24
+export const SHIFT = 0.27
 /** Kamera der Stange */
 export const CAMERA = { fov: 30, z: 3.3, y: 0.05 }
 

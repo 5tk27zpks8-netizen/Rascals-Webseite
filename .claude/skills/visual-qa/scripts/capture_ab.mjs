@@ -72,7 +72,15 @@ if (await back.isVisible()) {
 }
 
 // B: Farbetikett anklicken (Farbwechsel), Zwischenbild
-const etikett = await page.evaluate(() => window.__etiketten?.() ?? null)
+// Etiketten schwingen nach dem Einblenden noch: warten, bis die Lage ruhig ist
+let etikett = await page.evaluate(() => window.__etiketten?.() ?? null)
+for (let k = 0; etikett && k < 10; k++) {
+  await wait(400)
+  const neu = await page.evaluate(() => window.__etiketten?.() ?? null)
+  const ruhig = neu && Math.hypot(neu.x - etikett.x, neu.y - etikett.y) < 1.5
+  etikett = neu
+  if (ruhig) break
+}
 if (etikett) {
   await slow(0.15)
   await page.mouse.click(etikett.x, etikett.y)
@@ -82,6 +90,7 @@ if (etikett) {
   await slow(1)
   await wait(4000)
   await shot('b2-neue-farbe')
+  console.log(`Farbwechsel: Etikett bei ${Math.round(etikett.x)},${Math.round(etikett.y)} → Adresse ${new URL(page.url()).pathname}`)
 }
 
 // B: nächstes Teil (Pfeil)
