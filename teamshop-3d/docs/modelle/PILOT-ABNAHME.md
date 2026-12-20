@@ -56,6 +56,8 @@ Katalogbild.
 | K1 | 5,0 | 4,0 | 7,7 |
 | K2 | 5,7 | 6,0 | 7,9 |
 | K3 | 6,0 | 6,0 | 7,6 |
+| K4 | 6,3 | 5,2 | 7,4 |
+| K5 | 6,5 | 5,2 | 7,5 |
 
 K1 (ganzes Katalogfoto als Stoff projiziert): Fotolicht doppelt zur 3D-Schattierung (fleckig, „nass“), Seiten
 und Ärmel zu Streifen gezogen, Projektionsnaht über den Rücken, Arme zu weit abgespreizt, Ärmel zu dick.
@@ -73,6 +75,31 @@ Foto nicht vom Stoff zu trennen), Ärmel leicht abgespreizt (A-Umriss), Kapuze h
 gesteckt, Bügeldraht durch die Kapuze, Tasche flach; Tee mit Schulterbuckeln vom Bügel, zu tiefem Seitenprofil,
 gleichförmiger Waschung, Rückendruck zu hoch und zu breit, schmaler Kragen; Cap-Rot zu hell, Krone zu hoch,
 Ecken an der hinteren Öffnung.
+
+K4 (Navy-Logos als Katalog-Decal, Arme höchstens 5° statt 8°, Saum ohne Wulst, Tasche breiter, Tee flacheres
+Profil und feinere Waschung, Cap-Krone niedriger): Hoodie-Rückenlogo vollständig. Mängel: Hoodie-Kapuze 35 %
+zu hoch, Ösen zu tief, Ärmel mit Knitterkontur, Stoff zu glatt und 20 % zu hell; Tee mit facettierten
+Schulterecken, Kragen 45 % zu schmal, Waschung zu gleichmäßig, Profil wie eine Patrone; Cap-Rot 55 % zu hell,
+Stufen an der hinteren Kante, Riemenende fehlt.
+
+K5 (letzte erlaubte Runde: Kapuze 16 % niedriger, Ösen höher, Tasche tiefer, Sweat/Twill 14 % dunkler, Stickgarn
+dunkler; Tee mit abfallender Schulter, breiterem Kragen, wolkigerer Waschung; Cap-Schirm stärker gebogen):
+Farben von Hoodie und Cap stimmen jetzt (Messung qa-kritiker), Schirmbiegung passt.
+
+### Ergebnis nach K5: Abbruchbedingung erreicht
+
+Keiner der drei Piloten erreicht 8 von 10. Ursachen und Stand:
+- Hoodie 6,5: Seitenprofil zu tief (Füllung durch den 90-kg-Körper plus Zugabe), Kapuze als runder Wulst statt
+  flach gelegt, Ärmel mit ringförmigen Stauchfalten aus der Simulation, Stoff ohne Fleece-Struktur.
+- Tee 5,2: Grundschnitt passt nicht zur Katalog-T-Form (breite, fast waagerechte Schulter, weit abstehende
+  Ärmel). Die abfallende Schulter aus K5 ging in die falsche Richtung; die Nahtaufhellung (Waschkanten) ist das
+  wichtigste Merkmal und muss stärker statt schwächer sein.
+- Cap 7,5: nur Feinschliff offen (Steppnähte am Schirm zu hell und zu viele, Stick ohne Relief, Logo rund 10 %
+  zu klein, Krone vorn etwas zu weich).
+
+Gemeinsame Ursache: Der prozedurale Weg (Schnitt aus Parametern, Stoffsimulation auf einem Ersatzkörper) liegt
+über zehn Runden stabil bei 6 bis 7,5. Ein Lupa-Testmodell des Hoodies wurde erzeugt (100 Credits), der Download
+ist aber nur mit bezahltem Lupa-Tarif möglich und daher nicht geprüft.
 
 ## Quad-Ansatz: Stand nach Runde Q5 (letzte erlaubte Runde)
 
