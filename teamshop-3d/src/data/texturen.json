@@ -1,14 +1,16 @@
 {
  "hoodie-navy-college": {
   "vorne": "texturen/hoodie-navy-college-vorne.webp",
-  "hinten": "texturen/hoodie-navy-college-hinten.webp",
   "grund": "#121828",
   "rahmen": {
-   "x0": -0.431,
-   "x1": 0.433,
+   "x0": -0.368,
+   "x1": 0.4045,
    "z0": 0.168,
-   "z1": -0.744
-  }
+   "z1": -0.7395
+  },
+  "decals": [
+   "helm-logo-farbig"
+  ]
  },
  "oversize-washed": {
   "vorne": "texturen/oversize-washed-vorne.webp",

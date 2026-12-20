@@ -222,8 +222,19 @@ def projizieren(foto, fmask, mmask, breite_m=None):
         bpx = xs.max() - xs.min() + 1
     else:
         cyi, cxi, bpx = (ri0 + ri1) / 2, ci0, None
-    k = bpx / (breite_m / SKALA) if (breite_m and bpx) else wi / max(wm, 1.0)
     rc = float(np.interp(cyi, ri, rr))
+    # Maßstab aus der Katalogbreite, aber nie größer als im Foto relativ zur Teilbreite auf Motivhöhe
+    # (der Schnitt ist nicht überall gleich weit wie das Katalogteil; der Druck soll den gleichen Anteil
+    # der Rücken- bzw. Brustbreite einnehmen wie im Katalog)
+    k_rumpf = wi / max(wm, 1.0)
+    rci = int(np.clip(round(rc), rm0, rm1))
+    cyr = int(np.clip(round(cyi), ri0, ri1))
+    bm, bi = float(Rm[rci] - Lm[rci]), float(Ri[cyr] - Li[cyr])
+    k_lokal = bi / bm if (bm > 0 and bi > 0 and np.isfinite(bm) and np.isfinite(bi)) else k_rumpf
+    k_breite = bpx / (breite_m / SKALA) if (breite_m and bpx) else k_rumpf
+    k = max(k_breite, k_lokal)
+    if os.environ.get("KT_DEBUG"):
+        print("    k_breite", round(k_breite, 3), "k_lokal", round(k_lokal, 3), "k_rumpf", round(k_rumpf, 3))
     cxm = cm + (cxi - ci0) / k
     # jeder Abtastpunkt außerhalb des Stoffs im Foto springt auf den nächsten Stoffpixel (nie Hintergrund)
     near = ndi.distance_transform_edt(~fkern, return_distances=False, return_indices=True)
@@ -268,17 +279,39 @@ def projizieren(foto, fmask, mmask, breite_m=None):
     return out * (1 - w) + gg * w, np.clip(alpha, 0, 1)
 
 
-def motivmaske(tex, inside, g, z_schulter=None):
-    """Drucke, Schriftzüge und Logos im projizierten Foto finden (Alpha 0..1).
-    Stoff = Grundfarbe mit Hell/Dunkel aus Falten und Wäsche; Motiv = deutlich heller oder andersfarbig.
-    Dünne lange Teile (Kordeln, Nähte) und Kleinstteile (Etiketten) zählen nicht."""
+SCHWELLE = 0.17  # Farbabstand, ab dem ein Pixel als Motiv statt Stoff gilt
+
+
+def abstand(tex, g):
+    """Farbabstand zur Stofffarbe g: helle Abweichung zählt voll, dunkle (Falten, Schatten) nur schwach,
+    Buntheit verstärkt."""
     lum_w = np.array([0.299, 0.587, 0.114], dtype=np.float32)
     lum = tex @ lum_w
     lg = float(g @ lum_w)
     chroma = (tex - lum[..., None]) - (g - lg)
     dl = lum - lg
-    d = np.sqrt(np.where(dl > 0, dl, 0.35 * dl) ** 2 + (1.6 * np.linalg.norm(chroma, axis=-1)) ** 2)
-    m = (d > 0.17) & inside
+    return np.sqrt(np.where(dl > 0, dl, 0.35 * dl) ** 2 + (1.6 * np.linalg.norm(chroma, axis=-1)) ** 2)
+
+
+def stofffarbe_im_motiv(root, motiv, g):
+    """Anteil der Motivfläche, der sich farblich nicht vom Stoff abhebt (z. B. Navy-Konturen auf Navy-Stoff).
+    Solche Motive lassen sich aus dem Foto nicht freistellen; sie kommen als saubere Katalog-Motivdatei."""
+    f = os.path.join(root, "public/motive", f"{motiv}.webp")
+    if not os.path.exists(f):
+        return 0.0
+    a = np.asarray(Image.open(f).convert("RGBA"), dtype=np.float32) / 255.0
+    deckend = a[..., 3] > 0.8
+    if not deckend.any():
+        return 0.0
+    return float((abstand(a[..., :3][deckend], g) < SCHWELLE).mean())
+
+
+def motivmaske(tex, inside, g, z_schulter=None):
+    """Drucke, Schriftzüge und Logos im projizierten Foto finden (Alpha 0..1).
+    Stoff = Grundfarbe mit Hell/Dunkel aus Falten und Wäsche; Motiv = deutlich heller oder andersfarbig.
+    Dünne lange Teile (Kordeln, Nähte) und Kleinstteile (Etiketten) zählen nicht."""
+    d = abstand(tex, g)
+    m = (d > SCHWELLE) & inside
     m = ndi.binary_opening(m, iterations=1)
     m = ndi.binary_closing(m, iterations=1)
     # nur winzige Löcher schließen (Sprenkel im Druck); Buchstabeninnenräume in Stofffarbe bleiben Stoff
@@ -358,6 +391,7 @@ def main():
             "x0": proj["x0"] + c0 * SKALA, "x1": proj["x0"] + c1 * SKALA,
             "z0": proj["z0"] - r0 * SKALA, "z1": proj["z0"] - r1 * SKALA,
         }
+        decals = []
         for seite, fm in zip(views, comps):
             mm = masken[seite]
             # Rückseite: Spalte wächst mit -x, Rahmen also gespiegelt ausschneiden
@@ -365,10 +399,16 @@ def main():
             ys, xs = np.nonzero(fm)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             foto = entschatten(img[y0:y1, x0:x1], fm[y0:y1, x0:x1])
-            breiten = [q["widthCm"] / 100 for q in p["prints"] if zonen.get(q["zone"], {}).get("side") == ("front" if seite == "vorne" else "back")]
-            tex, alpha = projizieren(foto, fm[y0:y1, x0:x1], mm, max(breiten) if breiten else None)
+            drucke = [q for q in p["prints"] if zonen.get(q["zone"], {}).get("side") == ("front" if seite == "vorne" else "back")]
+            breiten = [q["widthCm"] / 100 for q in drucke]
             g = np.median(foto[fm[y0:y1, x0:x1]], 0)
             grund.append(g)
+            # Motive mit Flächen in Stofffarbe: ganze Seite als Decal aus der Katalog-Motivdatei
+            if drucke and all(stofffarbe_im_motiv(root, q["motif"], g) > 0.1 for q in drucke):
+                decals += [q["motif"] for q in drucke]
+                print(f"  {seite}: Motive in Stofffarbe -> Decal {', '.join(q['motif'] for q in drucke)}")
+                continue
+            tex, alpha = projizieren(foto, fm[y0:y1, x0:x1], mm, max(breiten) if breiten else None)
             # nur die Motive übernehmen (Alpha); der Stoff selbst kommt aus dem Material in der Katalogfarbe
             rgba = np.dstack([schaerfen(tex), alpha])
             fn = f"{p['id']}-{seite}.webp"
@@ -378,6 +418,11 @@ def main():
         g = np.mean(grund, 0)
         eintrag["grund"] = "#%02x%02x%02x" % tuple(int(round(c * 255)) for c in g)
         eintrag["rahmen"] = {k: round(v, 4) for k, v in rahmen.items()}
+        if decals:
+            eintrag["decals"] = decals
+        if "vorne" not in eintrag:
+            print(p["id"], ": Vorderseite nicht aus dem Foto")
+            continue
         reg[p["id"]] = eintrag
         print(p["id"], "->", ", ".join(k for k in eintrag if k in ("vorne", "hinten")), eintrag["grund"])
     with open(reg_f, "w") as fh:

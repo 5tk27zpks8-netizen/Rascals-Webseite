@@ -169,11 +169,14 @@ function useGarmentScene(product: CatalogProduct, lod: Lod, uniforms: GarmentUni
 
 function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogProduct, uniforms: GarmentUniforms, mode: 'immer' | 'alt' | 'neu', alive: () => boolean): Promise<THREE.Mesh[]> {
   const info = baseInfo[product.base]!
-  // Motive stecken schon im Katalogfoto
-  if (KATALOG[product.id] && mode !== 'neu') return katalogBereit(KATALOG[product.id]).then(() => [])
+  // Motive stecken schon im Katalogfoto, bis auf die, die sich dort nicht vom Stoff trennen lassen
+  const kat = mode !== 'neu' ? KATALOG[product.id] : undefined
+  const prints = kat ? product.prints.filter((p) => kat.decals?.includes(p.motif)) : product.prints
   const saved = target.matrixWorld.clone()
+  const bereit = kat ? katalogBereit(kat) : Promise.resolve()
   return Promise.all(
-    product.prints.map(async (print) => {
+    prints.map(async (print) => {
+      await bereit
       const zone = resolveZone(info, print.zone)
       if (!zone) return null
       const maps = await loadMotif(print.motif, print.technique)
@@ -205,7 +208,9 @@ function addDecals(target: THREE.Mesh, root: THREE.Object3D, product: CatalogPro
       root.add(mesh)
       return mesh
     }),
-  ).then((l) => l.filter((m): m is THREE.Mesh<DecalGeometry, THREE.MeshPhysicalMaterial> => m !== null))
+  )
+    .then((l) => bereit.then(() => l))
+    .then((l) => l.filter((m): m is THREE.Mesh<DecalGeometry, THREE.MeshPhysicalMaterial> => m !== null))
 }
 
 export function Garment({ product, lod = 'detail', uniforms: given, wipeTo = null, onReady, onHook, children }: GarmentProps) {

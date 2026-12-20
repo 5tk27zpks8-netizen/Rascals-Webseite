@@ -321,6 +321,16 @@ def drape_koerper(ob, b, g):
     apply_modifier(ob, cl)
     sc.frame_set(1)
     after = np.array([vv.co for vv in ob.data.vertices])
+    # Hängend flacher als am Körper: Tiefe ab Brusthöhe stauchen (Kragen bleibt rund), damit das Seitenprofil
+    # nicht wie eine Tonne wirkt
+    tf = float(b.p.get("tiefe_faktor", 1.0))
+    if tf != 1.0:
+        zt = float(after[:, 2].max())
+        w = np.clip((zt - after[:, 2] - 0.06) / 0.12, 0.0, 1.0)
+        yc = float(np.median(after[:, 1]))
+        after[:, 1] = yc + (after[:, 1] - yc) * (1.0 - (1.0 - tf) * w)
+        ob.data.vertices.foreach_set("co", after.ravel())
+        ob.data.update()
     bpy.data.objects.remove(body, do_unlink=True)
     mag = np.linalg.norm(after - v, axis=1)
     print("Körper-Fall: Punkte", len(v0), "Versatz p50/p95/max", *np.round(np.percentile(mag, [50, 95, 100]), 4))
@@ -735,7 +745,8 @@ def hanger_for(b, garment_top):
             # Bügel liegt auf der Schulterlinie der (unsichtbaren) Körperform, unter dem Stoff
             xs, zs = zip(*sch)
             z = float(np.interp(x, xs, zs)) - 0.012
-            z = min(z, float(np.interp(x, xs, zs)) - 0.006)
+            # in der Halsöffnung tiefer: der Stab verschwindet hinter dem vorderen Ausschnitt
+            z -= 0.022 * float(smoothstep_f(0.1, 0.0, abs(x)))
         else:
             z = float(b.S(np.array(x))) - 0.021
         pts.append((x, 0.0, z))

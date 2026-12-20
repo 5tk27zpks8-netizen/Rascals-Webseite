@@ -55,6 +55,7 @@ Katalogbild.
 |---|---|---|---|
 | K1 | 5,0 | 4,0 | 7,7 |
 | K2 | 5,7 | 6,0 | 7,9 |
+| K3 | 6,0 | 6,0 | 7,6 |
 
 K1 (ganzes Katalogfoto als Stoff projiziert): Fotolicht doppelt zur 3D-Schattierung (fleckig, „nass“), Seiten
 und Ärmel zu Streifen gezogen, Projektionsnaht über den Rücken, Arme zu weit abgespreizt, Ärmel zu dick.
@@ -65,6 +66,13 @@ geneigten Kronenfront.
 K2 (Material in Katalogfarbe + freigestellte Motive): Farbe und Motive stimmen. Mängel: Stoff-Normal-Map zu grob
 (wirkt wie Steppstoff), Kapuze zu kurz, Rückenlogo am Hoodie zerfranst, Tee mit heller Mittellinie vorn,
 Schulterstufe und zu wenig Falten, Rückendruck etwas zu breit; Cap-Patch ohne Stärke, Farbsäume.
+
+K3 (weichere Normalen, höhere Kapuze, Motive maßstabsgetreu nach Katalogbreite, Blende ausgeblendet): Lage und
+Größe der Brustmotive stimmen. Mängel: Hoodie-Rückenlogo verliert die Navy-Flächen (Navy auf Navy-Stoff ist im
+Foto nicht vom Stoff zu trennen), Ärmel leicht abgespreizt (A-Umriss), Kapuze hinten unter den Ausschnitt
+gesteckt, Bügeldraht durch die Kapuze, Tasche flach; Tee mit Schulterbuckeln vom Bügel, zu tiefem Seitenprofil,
+gleichförmiger Waschung, Rückendruck zu hoch und zu breit, schmaler Kragen; Cap-Rot zu hell, Krone zu hoch,
+Ecken an der hinteren Öffnung.
 
 ## Quad-Ansatz: Stand nach Runde Q5 (letzte erlaubte Runde)
 

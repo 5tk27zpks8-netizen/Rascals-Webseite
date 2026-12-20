@@ -335,11 +335,13 @@ class Cap:
                 ax = abs(xe)
                 q = 1 - (ax / 0.034) ** 2 - ((ye - 0.1) / 0.05) ** 2
                 arch = 0.05 * math.sqrt(q) if q > 0 else 0.0
-                fil = 0.006 * float(smoothstep(0.046, 0.033, ax))
-                if q > 0:
-                    zb = max(zb, arch)
-                if 0.025 < ax < 0.046:
-                    zb = max(zb, fil)
+                # Ausrundung: Bogen und Unterkante gehen weich ineinander über (weiches Maximum statt Ecke)
+                fil = 0.009 * float(smoothstep(0.056, 0.03, ax))
+                k = 0.008
+                hh = min(1.0, max(0.0, 0.5 + 0.5 * (fil - arch) / k))
+                bogen = fil * hh + arch * (1 - hh) + k * hh * (1 - hh) * 0.5
+                if ax < 0.056:
+                    zb = max(zb, bogen)
             c = max(0.0, -zb)
             a_b = math.asin(min(1.0, max(0.0, zb) / hz) ** (pw / 2)) if zb > 0 else 0.0
             L = c + hz * (a_top - a_b)
@@ -395,8 +397,9 @@ class Cap:
 
 
 def cap_gebogen():
-    c = Cap(curved=True, cut_back=0.105, brim_bend=1.75)
-    c.p["zones"] = {"front-mitte": ("front", 0.0, 0.046), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
+    # Katalog: Krone Höhe zu Breite etwa 0,6; Logo sitzt dicht über der Schirmnaht
+    c = Cap(curved=True, cut_back=0.105, brim_bend=1.95, h=0.084)
+    c.p["zones"] = {"front-mitte": ("front", 0.0, 0.039), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
     c.p["details"] = ["schirm", "schweissband", "riemen"]
     # Steppnähte: Riemenkanten 1,5 mm, Kronenunterkante 6,5 mm, Schirm 7 Reihen im Abstand 6,2 mm
     c.p["naht"] = {"stepp": [0.0015, -1], "saum": [0.0065, -1, 0, 0], "tasche": [-1, -1, 0.0068, 6], "stich": 2600}
@@ -407,14 +410,14 @@ def cap_gebogen():
 # ---------------------------------------------------------------- klassisch modelliert (Quad-Netz, quad.py)
 def hoodie_quad(zip=False):
     t = Top(
-        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.085, shoulder_drop=0.55, hem=-0.675,
+        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.115, shoulder_drop=0.55, hem=-0.675,
         neck_w=0.074, neck_df=0.06 if zip else 0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
         sleeve=[(0.266, -0.004, -0.245), (0.277, -0.008, -0.35), (0.284, -0.01, -0.49), (0.288, -0.012, -0.635)],
         sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
         hood=dict(ce=(0.0, 0.016, -0.005), R=(0.122, 0.108, 0.165), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
-        pocket=dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
+        pocket=dict(z0=-0.55, z1=-0.365, wb=0.182, wt=0.134, hs=0.044),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
         zones={
@@ -443,7 +446,7 @@ def tshirt_oversize_quad():
         fold_lines=[(0.2, -0.3, 0.13, 0.009), (0.075, -0.2, 0.06, 0.007), (0.215, -0.5, 0.222, 0.006)],
         saum_stepp=True, stepp_armloch=True,
         # Oversize: weicher Jersey mit mehr Zugabe -> weiche Längsfalten im Fall
-        weite=0.065, biege=0.3,
+        weite=0.065, biege=0.3, abd_max=8.0, tiefe_faktor=0.75,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
             "brust-mitte": ("front", 0.0, -0.23),
@@ -731,14 +734,17 @@ def auf_koerper(b, tiefe):
         rc = float(np.interp(sx, kn0, koerper.ARM_R)) + 0.012
         return zc - rc - 0.012
 
-    # Katalog: Arme hängen fast senkrecht. Höchstens 8° abspreizen, sonst das Armloch tiefer setzen.
+    # Katalog: Ärmel hängen parallel zum Rumpf (Umriss ab Brusthöhe senkrecht). Höchstens 2° abspreizen,
+    # sonst das Armloch tiefer setzen.
+    # Kurze Ärmel (Oversize-Tee) dürfen weiter abstehen, sonst säße das Armloch viel zu tief.
+    abd_max = float(p.get("abd_max", 2.0))
     abd = None
-    for a in np.arange(0.0, 10.0, 2.0):
+    for a in np.arange(0.0, abd_max + 0.5, 1.0):
         if noetig(a) >= p["arm_z"]:
             abd = float(a)
             break
     if abd is None:
-        abd = 8.0
+        abd = abd_max
         p["arm_z"] = noetig(abd)
     p["arm_abd"] = float(abd)
     # Ärmelende wie im Schnitt (Höhe des letzten Stützpunkts), Lage entlang des Arms

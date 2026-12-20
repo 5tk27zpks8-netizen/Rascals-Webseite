@@ -53,6 +53,8 @@ export interface KatalogTextur {
   hinten?: string
   grund: string
   rahmen: { x0: number; x1: number; z0: number; z1: number }
+  /** Motive, die sich im Foto nicht vom Stoff trennen lassen (Flächen in Stofffarbe): als Decal aus der Motivdatei */
+  decals?: string[]
 }
 
 const katalogCache = new Map<string, { t: THREE.Texture; ready: Promise<void> }>()
@@ -280,6 +282,8 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   m.name = o.part
   const u = o.uniforms
   const washed = o.fabric.startsWith('washed')
+  // gewaschener Jersey ist stumpf: kein Samtschimmer
+  if (washed) m.sheen = 0.04
   const variation = washed ? 0.05 : 0.1
   const cap = o.part === 'stoff' && o.cap ? o.cap : undefined
   const capInnen = o.part === 'innen' && o.cap ? o.cap : undefined
@@ -483,17 +487,18 @@ float n1 = vnoise(vObj * 6.0);
 // gedrehte Achsen, damit das Korn nicht in Quadraten steht
 vec3 q1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 q2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
-float grain = vnoise(q1 * 190.0 + 1.7) * 0.45 + vnoise(q2 * 105.0 + 5.3) * 0.35 + vnoise(q1 * 42.0 + 2.9) * 0.2;
+// K4: Korn halb so groß wie zuvor (Katalog: feine Waschspuren statt Wolken von mehreren Zentimetern)
+float grain = vnoise(q1 * 380.0 + 1.7) * 0.45 + vnoise(q2 * 210.0 + 5.3) * 0.35 + vnoise(q1 * 84.0 + 2.9) * 0.2;
 float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
 // Rippe (Kragen, Bündchen) bleibt im Stoffton; Nähte nur leicht und unregelmäßig aufgehellt
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.04 * (0.4 + 1.2 * n1) + edgeM * 0.12 * (1.0 - vMask.g) + stitch * 0.04 + rim * 0.015;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.075 * (0.4 + 1.2 * n1) + edgeM * 0.16 * (1.0 - vMask.g) + stitch * 0.06 + rim * 0.01;
 // senkrechte Wolkenstreifen wie bei hängend gefärbter Ware
-float streak = vnoise(vObj * vec3(9.0, 1.6, 9.0) + 2.3) * 0.7 + vnoise(vObj * vec3(23.0, 3.5, 23.0) + 6.1) * 0.3 - 0.5;
+float streak = vnoise(vObj * vec3(16.0, 1.8, 16.0) + 2.3) * 0.55 + vnoise(vObj * vec3(48.0, 4.0, 48.0) + 6.1) * 0.45 - 0.5;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.2, 0.85, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.55 + 0.75 * speck) * (1.0 + 1.0 * cloud + 0.7 * streak) + vec3(bleach + 0.004 * speck);
+diffuseColor.rgb = diffuseColor.rgb * (0.72 + 0.45 * speck) * (1.0 + 0.45 * cloud + 0.9 * streak) + vec3(bleach + 0.004 * speck);
 #endif
 float katA = 0.0;
 #ifdef KATALOG
