@@ -460,7 +460,8 @@ float dH = vNaht.x * ${NAHT_SKALA.toFixed(3)};
 float dP = vNaht.y * ${NAHT_SKALA.toFixed(3)};
 float seamM = exp(-(dG * dG) / (0.0016 * 0.0016));
 float stitch = clamp(nahtLinie(dT, uStepp.x) + nahtLinie(dT, uStepp.y) + nahtReihe(dH, uSaum) + nahtReihe(dP, uTasche), 0.0, 1.0);
-float edgeM = exp(-(dH * dH) / (0.0045 * 0.0045));
+// Waschkante: scharf an der Saumkante, dazu ein breiteres, schwächer ausgewaschenes Band (Katalog rund 2-3 cm)
+float edgeM = exp(-(dH * dH) / (0.0045 * 0.0045)) + 0.4 * exp(-(dH * dH) / (0.018 * 0.018));
 #else
 float seamM = vMask.b;
 float stitch = 1.0 - vMask.a;
@@ -495,7 +496,7 @@ float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
 // Rippe (Kragen, Bündchen) bleibt im Stoffton; Nähte nur leicht und unregelmäßig aufgehellt
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.045 * smoothstep(0.3, 0.85, n1 + 0.4 * cloud) + edgeM * 0.09 * smoothstep(0.25, 0.8, n1) * (1.0 - vMask.g) + stitch * 0.06 + rim * 0.01;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.06 * smoothstep(0.3, 0.85, n1 + 0.4 * cloud) + edgeM * (0.1 + 0.16 * smoothstep(0.2, 0.75, n1 + 0.3 * grain)) * (1.0 - 0.5 * vMask.g) + stitch * 0.06 + rim * 0.01;
 // senkrechte Wolkenstreifen wie bei hängend gefärbter Ware
 float streak = vnoise(vObj * vec3(16.0, 1.8, 16.0) + 2.3) * 0.55 + vnoise(vObj * vec3(48.0, 4.0, 48.0) + 6.1) * 0.45 - 0.5;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
