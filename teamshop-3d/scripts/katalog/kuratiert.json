@@ -154,7 +154,7 @@
     {
      "motif": "text-rascals-college-rot",
      "zone": "brust-mitte",
-     "widthCm": 32,
+     "widthCm": 36,
      "technique": "druck"
     },
     {
@@ -882,7 +882,7 @@
     {
      "motif": "helm-logo-farbig",
      "zone": "front-mitte",
-     "widthCm": 10.5,
+     "widthCm": 8.2,
      "technique": "stick"
     }
    ],

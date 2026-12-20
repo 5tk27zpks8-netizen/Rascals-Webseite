@@ -166,7 +166,9 @@ def fold_field(x, z, y, lines, hem, z_sh):
     Gaußförmiger Grat mit flachen Tälern daneben; vorne und hinten leicht versetzt."""
     off = 0.012 if y > 0 else 0.0
     d_out = 0.0
-    for x0, z0, x1, amp in lines:
+    for ln in lines:
+        x0, z0, x1, amp = ln[:4]
+        L = ln[4] if len(ln) > 4 else None
         for sx in (-1.0, 1.0):
             if z > z0:
                 continue
@@ -175,7 +177,14 @@ def fold_field(x, z, y, lines, hem, z_sh):
             sig = 0.012 + 0.03 * f
             d = (x - xc) / sig
             g = math.exp(-d * d) - 0.3 * math.exp(-d * d / 6.0)
-            env = float(smoothstep(z0, z0 - 0.08, z)) * (1 - 0.35 * float(smoothstep(hem + 0.12, hem, z)))
+            env = float(smoothstep(z0, z0 - 0.08, z)) * (1 - 0.8 * float(smoothstep(hem + 0.16, hem + 0.02, z)))
+            if L is not None:
+                # kurze Zugfalte: x läuft über die Länge L, danach blendet sie aus
+                f = min(1.0, (z0 - z) / L)
+                xc = sx * (x0 + (x1 - x0) * f) + sx * off
+                d = (x - xc) / (0.012 + 0.02 * f)
+                g = math.exp(-d * d) - 0.3 * math.exp(-d * d / 6.0)
+                env *= 1 - float(smoothstep(z0 - L * 0.55, z0 - L, z))
             d_out += amp * g * env
     # nicht über der Schulter (Bügel liegt dort auf)
     return d_out * float(smoothstep(0.0, 0.04, z_sh - z))
@@ -216,7 +225,7 @@ def build_top(b, lod="detail"):
     R = int(round((ztop.max() - hem) / dz)) + 1
     # Armloch: um die Seiten, oberhalb von z_ab
     z_ab = p["arm_z"]
-    hw = math.pi * T(z_ab) / 2 + p.get("arm_extra", 0.012)
+    hw = p["arm_hw"] if "arm_hw" in p else math.pi * T(z_ab) / 2 + p.get("arm_extra", 0.012)
     arc = arc_from_side(s_all, W(z_ab), T(z_ab))
     hole = arc <= hw
     z_side = hem + (ztop[0] - hem) * np.arange(R) / (R - 1)
@@ -258,6 +267,13 @@ def build_top(b, lod="detail"):
             return (s0 + math.copysign(a2, d)) % 1.0
         return s
 
+    def taper_of(d):
+        """Tiefe zur Schulter hin: am Bügel flach (Wurzelprofil), gefüllt rund wie über einer Schulter."""
+        if p.get("fill"):
+            u = min(1.0, max(0.0, d) / p.get("shoulder_round", 0.09))
+            return max(0.16, math.sqrt(1 - (1 - u) ** 2))
+        return max(0.22, math.sqrt(min(1.0, max(0.0, d) / 0.05)))
+
     row_pow = p.get("row_pow", 2.5)
     idx = np.full((R, N), -1, dtype=int)
     folds = p.get("folds", 0.0)
@@ -271,7 +287,7 @@ def build_top(b, lod="detail"):
             # Verlauf zum Ausschnitt nur oben, damit die Spalten unten nicht verscheren
             z = hem + (ztop[0] - hem) * f + (ztop[j] - ztop[0]) * f ** row_pow
             # zur Schulter hin flacher (Bügel), weich statt Knick in der letzten Reihe
-            taper = max(0.22, math.sqrt(min(1.0, max(0.0, zsh[j] - z) / 0.05)))
+            taper = taper_of(zsh[j] - z)
             x, y = stadium(np.array([s_eff(s_all[j], k)]), W(z), T(z) * taper)
             x, y = float(x[0]), float(y[0])
             # weiche senkrechte Zugfalten unter den Bügelenden
@@ -286,7 +302,7 @@ def build_top(b, lod="detail"):
     for j in range(N):
         if neck[j]:
             z = ztop[j]
-            taper = max(0.22, math.sqrt(min(1.0, max(0.0, zsh[j] - z) / 0.05)))
+            taper = taper_of(zsh[j] - z)
             x, y = stadium(np.array([s_all[j]]), W(z), T(z) * taper)
             idx[k, j] = B.v((float(x[0]), float(y[0]), z))
     for j in range(N):
@@ -452,6 +468,12 @@ def sleeve(B, b, loop, side, det, info):
         fold_env = 0.0022 + 0.0035 * float(smoothstep(L - 0.16, L - 0.02, t))
         noise = (vnoise2(ph * 1.6 + 3 * side, t * 14.0, 3) - 0.5) * 2 + 0.5 * (vnoise2(ph * 3.1, t * 31.0, 7) - 0.5) * 2
         r_eff = r + fold_env * noise * float(smoothstep(0.04, 0.12, t))
+        # Stauchfalten quer über dem Bündchen: ringförmig, Höhe wechselt um den Umfang
+        stau = p.get("stau", 0.0)
+        if stau > 0:
+            zone = float(smoothstep(L - cuff - 0.16, L - cuff - 0.07, t)) * (1 - float(smoothstep(L - cuff - 0.02, L - cuff + 0.005, t)))
+            wave = np.sin((L - t) / 0.032 * 2 * np.pi + 0.8 * np.sin(ph * 2 + side))
+            r_eff = r_eff + stau * zone * wave * (0.65 + 0.35 * np.cos(ph - 0.6 * side))
         wf = float(smoothstep(0.0, fit_len, t))
         ra = ra0 * (1 - wf) + r_eff * wf
         ry = ry0 * (1 - wf) + r_eff * sy * wf
@@ -524,6 +546,7 @@ def hood_v2(B, b, neck_loop, det, info):
     em = math.radians(h.get("em", 8))
     tb = h.get("tb", 0.4)
     flach = h.get("flach", 0.0)  # Rücken der Kapuze liegt auf: hintere Hälfte in y abgeflacht
+    n_vor = len(B.V)
 
     def unit(v):
         return v / (np.linalg.norm(v) + 1e-12)
@@ -571,6 +594,46 @@ def hood_v2(B, b, neck_loop, det, info):
                 Rd[1] = R[1] * (1 - flach)  # Rückseite liegt flacher auf dem Rücken
             P = ce + Rd * d * rho
             grid[r, col] = B.v(P)
+    # Untere Reihen sacken auf Schultern und Rücken ab (kein Pilzrand über der Schulter)
+    lie = h.get("liegen", 0.0)
+    if lie > 0:
+        from scipy.spatial import cKDTree
+        Vt = np.array(B.V[:n_vor])
+        tree = cKDTree(Vt[:, :2])
+        lt0, lt1 = h.get("liegen_t", (0.12, 0.55))
+        dz = np.zeros((Rh + 1, M + 1))
+        for r in range(1, Rh):
+            t = r / Rh
+            w = lie * (1 - float(smoothstep(lt0, lt1, t)))
+            if w <= 0:
+                continue
+            for col in range(1, M):
+                u = col / M
+                u = u if u <= 0.5 else 1 - u
+                wc = w * float(smoothstep(0.06, 0.16, u))
+                P = np.array(B.V[grid[r, col]])
+                near = tree.query_ball_point(P[:2], 0.022)
+                zs = [Vt[i, 2] for i in near if Vt[i, 2] < P[2]]
+                if zs:
+                    zt = max(zs) + h.get("liegen_abstand", 0.007)
+                    dz[r, col] = wc * max(0.0, P[2] - zt)
+        # Verschiebung glätten, damit keine Zacken oder Umschläge entstehen
+        for _ in range(6):
+            sm = dz.copy()
+            sm[1:-1, 1:-1] = 0.2 * (dz[1:-1, 1:-1] * 2 + dz[:-2, 1:-1] + dz[2:, 1:-1] + 0.5 * (dz[1:-1, :-2] + dz[1:-1, 2:]))
+            sm[0, :] = 0
+            sm[Rh, :] = 0
+            dz = sm
+        # monoton: weiter oben nie stärker absenken als die Reihe darunter + Höhenzuwachs
+        seen = set()
+        for r in range(1, Rh):
+            for col in range(1, M):
+                vi = grid[r, col]
+                if vi in seen or dz[r, col] <= 0:
+                    continue
+                seen.add(vi)
+                x, y, z = B.V[vi]
+                B.V[vi] = (x, y, z - float(dz[r, col]))
     for r in range(Rh):
         for col in range(M):
             B.quad(grid[r, col], grid[r, col + 1], grid[r + 1, col + 1], grid[r + 1, col])

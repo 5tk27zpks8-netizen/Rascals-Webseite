@@ -226,7 +226,8 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
 
   const color = new THREE.Color(o.color)
   const shade = (o.part === 'innen' ? 0.62 : o.part === 'unterschirm' ? 0.82 : 1) * (o.cap ? 0.66 : 1)
-  if (o.part === 'band') color.set('#1d1e22')
+  // Schweißband: dunkles Ripsband im Ton der Krone (nicht schwarz)
+  if (o.part === 'band') color.set(o.color).multiplyScalar(0.62).lerp(new THREE.Color('#1d1e22'), 0.35)
   color.multiplyScalar(shade)
 
   const m = new THREE.MeshPhysicalMaterial({
@@ -236,7 +237,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     aoMap: orm,
     aoMapIntensity: 0.6,
     normalMap: normal,
-    normalScale: new THREE.Vector2(...(o.fabric === 'twill' || o.fabric === 'sweat' ? [1.1, 1.1] : [0.55, 0.55]) as [number, number]),
+    normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [1.1, 1.1] : [0.55, 0.55]) as [number, number]),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.8,
     sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.15),
@@ -376,11 +377,15 @@ float dH = vNaht.x * ${NAHT_SKALA.toFixed(3)};
 float dP = vNaht.y * ${NAHT_SKALA.toFixed(3)};
 float seamM = exp(-(dG * dG) / (0.0016 * 0.0016));
 float stitch = clamp(nahtLinie(dT, uStepp.x) + nahtLinie(dT, uStepp.y) + nahtReihe(dH, uSaum) + nahtReihe(dP, uTasche), 0.0, 1.0);
-float edgeM = exp(-(dH * dH) / (0.0035 * 0.0035));
+float edgeM = exp(-(dH * dH) / (0.0065 * 0.0065));
 #else
 float seamM = vMask.b;
 float stitch = 1.0 - vMask.a;
 float edgeM = 0.0;
+#endif
+#ifdef CAP_INNEN
+// Innen decken die Nahtbänder die Kronennähte ab: keine zweite, versetzte Nahtrille daneben
+seamM *= 0.12;
 #endif
 float wiped = wipeMask(vObj);
 ${o.part === 'band' ? '' : `diffuseColor.rgb = mix(diffuseColor.rgb, uWipeColor * ${shade.toFixed(3)}, wiped);`}
@@ -392,7 +397,7 @@ diffuseColor.rgb *= 1.0 + var * uVariation * fineK;
 vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
 float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
-diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.16 * uMacro;
+diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.3 * uMacro;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
@@ -401,11 +406,11 @@ float n1 = vnoise(vObj * 6.0);
 // gedrehte Achsen, damit das Korn nicht in Quadraten steht
 vec3 q1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 q2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
-float grain = vnoise(q1 * 120.0 + 1.7) * 0.45 + vnoise(q2 * 70.0 + 5.3) * 0.35 + vnoise(q1 * 30.0 + 2.9) * 0.2;
+float grain = vnoise(q1 * 190.0 + 1.7) * 0.45 + vnoise(q2 * 105.0 + 5.3) * 0.35 + vnoise(q1 * 42.0 + 2.9) * 0.2;
 float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0.5;
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.08 + edgeM * 0.09 + vMask.g * 0.035 + rim * 0.015;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.1 + edgeM * 0.16 + vMask.g * 0.05 + stitch * 0.05 + rim * 0.015;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.2, 0.85, grain);
 diffuseColor.rgb = diffuseColor.rgb * (0.66 + 0.5 * speck) * (1.0 + 0.7 * cloud) + vec3(bleach + 0.004 * speck);
@@ -448,7 +453,7 @@ float seamH = -seamM * 0.0016;
 #ifdef CAP_DETAIL
 seamH += capD.x * 0.0007;
 #endif
-seamH += (macroN - 0.5) * 0.00042 * uMacro * (1.0 - vMask.g);
+seamH += (macroN - 0.5) * 0.0007 * uMacro * (1.0 - vMask.g);
 normal = seamNormal(-vViewPosition, normal, seamH);`,
       )
       .replace(

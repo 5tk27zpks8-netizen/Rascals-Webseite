@@ -855,7 +855,7 @@ def add_pocket(ob, b, lod):
     # aufgesetzt: Nahtkanten liegen auf, die Fläche wölbt sich leicht ab
     lift = 0.0012 + 0.0038 * np.clip(dist["tasche"] / 0.02, 0, 1)
     # Eingriff steht ab: die offene Kante hebt sich, darunter entsteht ein Schattenspalt
-    lift = lift + 0.0045 * (1 - quad.smoothstep(0.0, 0.03, dist["saum"])) * np.clip(dist["tasche"] / 0.012, 0, 1)
+    lift = lift + 0.0085 * (1 - quad.smoothstep(0.0, 0.035, dist["saum"])) * np.clip(dist["tasche"] / 0.012, 0, 1)
     V[:, 1] -= lift
     del nx, sewn
     return V, B2.F, dist
@@ -975,9 +975,9 @@ def details_quad(b, garment, g, mats, lod):
             for i, z in enumerate(zs):
                 x = s.x + sx * 0.012 * (i / len(zs)) ** 1.5
                 hit = bvh.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))
-                y = (hit[0].y if hit[0] is not None else s.y) - 0.0031
+                y = (hit[0].y if hit[0] is not None else s.y) - 0.0047
                 pts.append((x, min(y, s.y - 0.002) if i == 0 else y, z))
-            objs.append(cord(pts, 0.0028, mats["kordel"], f"kordel_{k}", 1 if rack else 3))
+            objs.append(cord(pts, 0.0042, mats["kordel"], f"kordel_{k}", 1 if rack else 3))
             e = pts[-1]
             objs.append(cylinder((e[0], e[1], e[2] + 0.004), (e[0], e[1], e[2] - 0.026), 0.0034, mats["metall"], f"spitze_{k}"))
             st = pts[0]

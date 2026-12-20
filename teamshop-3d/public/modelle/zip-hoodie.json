@@ -1,0 +1,165 @@
+{
+ "base": "zip-hoodie",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "zip-hoodie.glb",
+   "tris": 47094
+  },
+  "rack": {
+   "file": "zip-hoodie-rack.glb",
+   "tris": 8730
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.015,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.0022,
+   0.0075,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.218,
+    0.124
+   ],
+   "normal": [
+    4e-05,
+    -0.00134,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.11,
+    -0.17,
+    0.12306
+   ],
+   "normal": [
+    0.11075,
+    -0.00194,
+    0.99385
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.11,
+    -0.17,
+    0.12312
+   ],
+   "normal": [
+    -0.11093,
+    -0.00278,
+    0.99382
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.13,
+    -0.124
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12379
+   ],
+   "normal": [
+    -3e-05,
+    -0.00489,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12379
+   ],
+   "normal": [
+    -3e-05,
+    -0.00489,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.12545
+   ],
+   "normal": [
+    0.05104,
+    -0.00744,
+    -0.99867
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.32,
+    0.12376
+   ],
+   "normal": [
+    -1e-05,
+    -0.00412,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.17,
+    -0.124
+   ],
+   "normal": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.34772,
+   -0.70419,
+   -0.12846
+  ],
+  "max": [
+   0.34737,
+   0.21385,
+   0.13703
+  ]
+ }
+}

@@ -368,7 +368,7 @@ class Cap:
             for j in range(n_r + 1):
                 t = j / n_r
                 x, y = ix + nx * L * t, iy + ny * L * t
-                z = float(self.zcut(np.array(x), np.array(y))) - p["tilt"] * L * t * t * 0.6 - p["bend"] * 0.35 * (x * x - ix * ix) * (1 if self.curved else 0)
+                z = float(self.zcut(np.array(x), np.array(y))) - p["tilt"] * L * t * t * 0.6 - p.get("brim_bend", p["bend"] * 0.35) * (x * x - ix * ix) * (1 if self.curved else 0)
                 verts.append((x, y, z + 0.0016))
                 dist_out = (1 - t) * L
                 dists.append((dist_out, t * L))
@@ -383,7 +383,7 @@ class Cap:
 
 
 def cap_gebogen():
-    c = Cap(curved=True, cut_back=0.105)
+    c = Cap(curved=True, cut_back=0.105, brim_bend=1.75)
     c.p["zones"] = {"front-mitte": ("front", 0.0, 0.046), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
     c.p["details"] = ["schirm", "schweissband", "riemen"]
     # Steppnähte: Riemenkanten 1,5 mm, Kronenunterkante 6,5 mm, Schirm 7 Reihen im Abstand 6,2 mm
@@ -395,14 +395,14 @@ def cap_gebogen():
 # ---------------------------------------------------------------- klassisch modelliert (Quad-Netz, quad.py)
 def hoodie_quad(zip=False):
     t = Top(
-        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.72,
+        t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.675,
         neck_w=0.074, neck_df=0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
-        sleeve=[(0.266, -0.004, -0.245), (0.276, -0.008, -0.34), (0.282, -0.01, -0.46), (0.286, -0.012, -0.588)],
-        sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042,
+        sleeve=[(0.266, -0.004, -0.245), (0.277, -0.008, -0.35), (0.284, -0.01, -0.49), (0.288, -0.012, -0.635)],
+        sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
-        hood=dict(ce=(0.0, 0.0, -0.03), R=(0.104, 0.1, 0.125), crown=(1.2, 2.4), phi0=22, em=0, tb=0.5, flach=0.25, flare=0.22),
-        pocket=None if zip else dict(z0=-0.585, z1=-0.39, wb=0.165, wt=0.122, hs=0.04),
+        hood=dict(ce=(0.0, 0.0, -0.035), R=(0.122, 0.1, 0.118), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
+        pocket=None if zip else dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
         zones={
@@ -424,11 +424,11 @@ def hoodie_quad(zip=False):
 
 def tshirt_oversize_quad():
     t = Top(
-        w=0.25, t=0.05, t_top=0.0, hem=-0.78, top=0.004, shoulder_drop=0.24, neck_x=0.075,
-        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.205, arm_extra=-0.03, collar_h=0.026,
-        sleeve=[(0.278, -0.004, -0.222), (0.314, -0.006, -0.34)],
-        sleeve_r=[0.07, 0.072], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
-        fold_lines=[(0.165, -0.06, 0.2, 0.0095), (0.07, -0.16, 0.085, 0.0065), (0.215, -0.3, 0.225, 0.0045)],
+        w=0.25, t=0.05, t_top=0.012, hem=-0.78, top=0.004, shoulder_drop=0.24, neck_x=0.075,
+        neck_w=0.086, neck_df=0.072, neck_db=0.02, arm_z=-0.265, arm_extra=-0.03, collar_h=0.038,
+        sleeve=[(0.288, -0.004, -0.282), (0.322, -0.006, -0.405)],
+        sleeve_r=[0.073, 0.071], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
+        fold_lines=[(0.2, -0.3, 0.13, 0.009), (0.075, -0.2, 0.06, 0.007), (0.215, -0.5, 0.222, 0.006)],
         saum_stepp=True, stepp_armloch=True,
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
@@ -540,7 +540,7 @@ def cropped_quad():
 def muskelshirt_quad():
     return quad_top(
         w=0.2, t=0.042, hem=-0.70, shoulder_drop=0.30, neck_x=0.06,
-        neck_w=0.068, neck_df=0.085, neck_db=0.03, arm_z=-0.29, arm_extra=0.035, collar_h=0.01,
+        neck_w=0.068, neck_df=0.085, neck_db=0.03, arm_z=-0.29, arm_extra=0.035, collar_h=0.01, arm_hw_fill=0.13,
         aermellos=True, saum_stepp=True, sleeve=[(0.25, 0, -0.2)], sleeve_r=[0.06],
         naht={"stepp": [0.003, -1], "saum": [0.009, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
     )
@@ -571,8 +571,43 @@ BASES = {
 }
 
 
+# Füllung wie ein Ghost-Mannequin: Volumen eines kräftigen Mannes (1,90 m, 90 kg), ohne sichtbaren Körper.
+# Halbe Rumpftiefe je Schnitt; eng anliegende Schnitte etwas flacher, Oversize etwas tiefer.
+FUELLUNG = {
+    "tshirt": 0.12, "langarm": 0.12, "langarm-tailliert": 0.11, "sweater": 0.122, "sweater-oversize": 0.128,
+    "sportshirt-eng": 0.11, "sportshirt-langarm-eng": 0.11, "cropped-shirt": 0.118, "muskelshirt": 0.112,
+    "hoodie": 0.124, "zip-hoodie": 0.124, "tshirt-oversize": 0.125,
+}
+
+
+def fuellen(b, tiefe):
+    """Rumpf rund und tief statt flach am Bügel, Ärmel rund gefüllt, nur weiche Falten."""
+    p = b.p
+    if p.get("fill"):
+        return
+    p["fill"] = True
+    p["t"] = tiefe
+    p["t_top"] = 0.0
+    p.setdefault("shoulder_round", 0.1)
+    p.setdefault("arm_band", 0.15)
+    # Armloch sitzt seitlich; Brust und Rücken laufen vor und hinter dem Arm weiter
+    p["arm_hw"] = p.get("arm_hw_fill", 0.08)
+    p["sleeve_y"] = 0.9
+    p["sleeve_r"] = [r * 1.12 for r in p["sleeve_r"]]
+    if p.get("cuff_r"):
+        p["cuff_r"] = p["cuff_r"] * 1.08
+    p["drape_frames"] = 1
+    # Falten wie im Katalog: Zugfalten schräg von der Achsel zur Brust, weiche Wellen über dem Saum
+    w = p.get("w", 0.23)
+    z_a = p.get("arm_z", -0.24)
+    zug = [(w - 0.02, z_a + 0.01, w * 0.35, 0.012, 0.26), (w - 0.03, z_a - 0.05, w * 0.55, 0.009, 0.3)]
+    p["fold_lines"] = list(p.get("fold_lines") or []) + zug
+
+
 def get(name):
     b = BASES[name]()
+    if name in FUELLUNG and getattr(b, "quad", False):
+        fuellen(b, FUELLUNG[name])
     if not hasattr(b, "bounds"):
         b.bounds = b.p.get("bounds", ((-0.48, 0.48), (-0.12, 0.12), (-0.80, 0.2)))
     return b
