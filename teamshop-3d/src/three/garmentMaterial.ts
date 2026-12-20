@@ -264,7 +264,9 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   const shade = (o.part === 'innen' ? (o.cap ? 0.62 : 0.85) : o.part === 'unterschirm' ? 0.82 : 1) * (o.cap ? 0.66 : 1)
   // Schweißband: dunkles Ripsband im Ton der Krone (nicht schwarz)
   if (o.part === 'band') color.set(o.color).multiplyScalar(0.62).lerp(new THREE.Color('#1d1e22'), 0.35)
-  color.multiplyScalar(shade)
+  // Gemessen gegen den Katalog: unter dem Studiolicht wirken dichte Stoffe (Sweat, Twill) rund 15 % zu hell
+  const ton = o.fabric.startsWith('washed') ? 1 : 0.86
+  color.multiplyScalar(shade * ton)
 
   const m = new THREE.MeshPhysicalMaterial({
     color,
@@ -292,7 +294,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   // Stoff in der gemessenen Katalogfarbe; nur die Außenseite trägt die Motive aus dem Foto
   const kat = o.katalog && o.part === 'stoff' ? o.katalog : undefined
   if (o.katalog && o.part !== 'band') {
-    m.color.set(o.katalog.grund).multiplyScalar(shade)
+    m.color.set(o.katalog.grund).multiplyScalar(shade * ton)
     m.sheenColor = new THREE.Color(o.katalog.grund).lerp(new THREE.Color('#ffffff'), 0.15)
   }
 
@@ -493,12 +495,12 @@ float cloud = vnoise(q2 * 5.0 + 4.1) * 0.65 + vnoise(q1 * 12.0 + 8.3) * 0.35 - 0
 vec3 vdir = normalize(vViewPosition);
 float rim = pow(1.0 - abs(dot(normalize(vNormal), vdir)), 2.0);
 // Rippe (Kragen, Bündchen) bleibt im Stoffton; Nähte nur leicht und unregelmäßig aufgehellt
-float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.075 * (0.4 + 1.2 * n1) + edgeM * 0.16 * (1.0 - vMask.g) + stitch * 0.06 + rim * 0.01;
+float bleach = 0.006 * smoothstep(0.35, 0.9, n1) + 0.006 * smoothstep(0.55, 0.9, grain) + seamM * 0.045 * smoothstep(0.3, 0.85, n1 + 0.4 * cloud) + edgeM * 0.09 * smoothstep(0.25, 0.8, n1) * (1.0 - vMask.g) + stitch * 0.06 + rim * 0.01;
 // senkrechte Wolkenstreifen wie bei hängend gefärbter Ware
 float streak = vnoise(vObj * vec3(16.0, 1.8, 16.0) + 2.3) * 0.55 + vnoise(vObj * vec3(48.0, 4.0, 48.0) + 6.1) * 0.45 - 0.5;
 // Katalog: Helligkeit schwankt im Stoff um rund ±10 Stufen -> kräftige Sprenkel aus dem Korn
 float speck = smoothstep(0.2, 0.85, grain);
-diffuseColor.rgb = diffuseColor.rgb * (0.72 + 0.45 * speck) * (1.0 + 0.45 * cloud + 0.9 * streak) + vec3(bleach + 0.004 * speck);
+diffuseColor.rgb = diffuseColor.rgb * (0.72 + 0.45 * speck) * (1.0 + 0.9 * cloud + 0.9 * streak) + vec3(bleach + 0.004 * speck);
 #endif
 float katA = 0.0;
 #ifdef KATALOG

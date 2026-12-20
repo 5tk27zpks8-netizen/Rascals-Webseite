@@ -398,7 +398,7 @@ class Cap:
 
 def cap_gebogen():
     # Katalog: Krone Höhe zu Breite etwa 0,6; Logo sitzt dicht über der Schirmnaht
-    c = Cap(curved=True, cut_back=0.105, brim_bend=1.95, h=0.084)
+    c = Cap(curved=True, cut_back=0.105, brim_bend=2.3, h=0.084)
     c.p["zones"] = {"front-mitte": ("front", 0.0, 0.039), "ruecken-oben": ("back", 0.0, 0.05), "seite-links": ("left", 0.0, 0.05)}
     c.p["details"] = ["schirm", "schweissband", "riemen"]
     # Steppnähte: Riemenkanten 1,5 mm, Kronenunterkante 6,5 mm, Schirm 7 Reihen im Abstand 6,2 mm
@@ -411,13 +411,13 @@ def cap_gebogen():
 def hoodie_quad(zip=False):
     t = Top(
         t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.115, shoulder_drop=0.55, hem=-0.675,
-        neck_w=0.074, neck_df=0.06 if zip else 0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
+        neck_w=0.074, neck_df=0.06 if zip else 0.075, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
         sleeve=[(0.266, -0.004, -0.245), (0.277, -0.008, -0.35), (0.284, -0.01, -0.49), (0.288, -0.012, -0.635)],
         sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
-        hood=dict(ce=(0.0, 0.016, -0.005), R=(0.122, 0.108, 0.165), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
-        pocket=dict(z0=-0.55, z1=-0.365, wb=0.182, wt=0.134, hs=0.044),
+        hood=dict(ce=(0.0, 0.016, -0.005), R=(0.122, 0.108, 0.138), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
+        pocket=dict(z0=-0.588, z1=-0.40, wb=0.182, wt=0.134, hs=0.044),
         stepp_armloch=True, kordel_z=-0.33, zip=zip, abd_max=5.0,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
         zones={
@@ -440,13 +440,14 @@ def hoodie_quad(zip=False):
 def tshirt_oversize_quad():
     t = Top(
         w=0.25, t=0.05, t_top=0.012, hem=-0.87, top=0.004, shoulder_drop=0.24, neck_x=0.075,
-        neck_w=0.086, neck_df=0.085, neck_db=0.02, arm_z=-0.3, arm_extra=-0.03, collar_h=0.045, collar_up=0.45,
+        neck_w=0.108, neck_df=0.085, neck_db=0.024, arm_z=-0.3, arm_extra=-0.03, collar_h=0.03, collar_up=0.45,
         sleeve=[(0.288, -0.004, -0.317), (0.322, -0.006, -0.44)],
         sleeve_r=[0.073, 0.071], sleeve_y=0.52, sleeve_fit=0.6, drape_frames=6, folds=0.0,
         fold_lines=[(0.2, -0.3, 0.13, 0.009), (0.075, -0.2, 0.06, 0.007), (0.215, -0.5, 0.222, 0.006)],
         saum_stepp=True, stepp_armloch=True,
         # Oversize: weicher Jersey mit mehr Zugabe -> weiche Längsfalten im Fall
         weite=0.065, biege=0.3, abd_max=8.0, tiefe_faktor=0.75,
+        schulter_senken=dict(d=0.045, x0=0.08, x1=0.32, h=0.24),
         naht={"stepp": [0.0035, -1], "saum": [0.022, 0.028, 0, 0], "tasche": [-1, -1, 0, 0]},
         zones={
             "brust-mitte": ("front", 0.0, -0.23),

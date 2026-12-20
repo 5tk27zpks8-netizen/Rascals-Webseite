@@ -200,7 +200,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     // Fäden schattieren sich zum Rand hin selbst ab, Garn ist etwas satter als die Druckvorlage
     for (let i = 0; i < W * H; i++) {
       const a = ha[i * 4 + 3]! / 255
-      const f = 0.86 * (0.78 + 0.22 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.3) * faden[i]!
+      const f = 0.72 * (0.78 + 0.22 * Math.min(1, Math.max(0, (a - 0.35) / 0.55))) * (1 + (h[i]! - a) * 0.3) * faden[i]!
       px.data[i * 4] = Math.min(255, px.data[i * 4]! * f)
       px.data[i * 4 + 1] = Math.min(255, px.data[i * 4 + 1]! * f)
       px.data[i * 4 + 2] = Math.min(255, px.data[i * 4 + 2]! * f)
@@ -255,7 +255,7 @@ export function createDecalMaterial(maps: MotifMaps, technique: Technique, unifo
     polygonOffsetUnits: -2,
     roughness: technique === 'druck' ? 0.62 : technique === 'stick' ? 0.38 : 0.82,
     // Garnglanz nur leicht: zu viel Schimmer hellt Rot zu Rosa auf
-    sheen: technique === 'stick' ? 0.35 : 0.2,
+    sheen: technique === 'stick' ? 0.2 : 0.2,
     sheenRoughness: 0.4,
     sheenColor: new THREE.Color('#ffffff'),
   })

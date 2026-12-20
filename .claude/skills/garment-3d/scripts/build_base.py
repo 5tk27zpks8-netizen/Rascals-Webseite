@@ -331,6 +331,18 @@ def drape_koerper(ob, b, g):
         after[:, 1] = yc + (after[:, 1] - yc) * (1.0 - (1.0 - tf) * w)
         ob.data.vertices.foreach_set("co", after.ravel())
         ob.data.update()
+    # Schulter abfallen lassen: die Füllung hebt die Schulterlinie fast waagerecht an, am Ärmelansatz
+    # entsteht dann eine harte Ecke (wirkt wie ein Buckel). Katalog: schräge, weich gerundete Schulter.
+    ss = b.p.get("schulter_senken")
+    if ss:
+        zt = float(after[:, 2].max())
+        ax = np.abs(after[:, 0])
+        sx = np.clip((ax - ss["x0"]) / (ss["x1"] - ss["x0"]), 0.0, 1.0)
+        sx = sx * sx * (3 - 2 * sx)
+        wz = np.clip((after[:, 2] - (zt - ss["h"])) / ss["h"], 0.0, 1.0)
+        after[:, 2] -= ss["d"] * sx * wz
+        ob.data.vertices.foreach_set("co", after.ravel())
+        ob.data.update()
     bpy.data.objects.remove(body, do_unlink=True)
     mag = np.linalg.norm(after - v, axis=1)
     print("Körper-Fall: Punkte", len(v0), "Versatz p50/p95/max", *np.round(np.percentile(mag, [50, 95, 100]), 4))
