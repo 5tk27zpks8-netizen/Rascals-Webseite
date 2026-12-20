@@ -58,6 +58,7 @@ Katalogbild.
 | K3 | 6,0 | 6,0 | 7,6 |
 | K4 | 6,3 | 5,2 | 7,4 |
 | K5 | 6,5 | 5,2 | 7,5 |
+| K6 (Zusatz) | 6,4 | 6,2 | 7,6 |
 
 K1 (ganzes Katalogfoto als Stoff projiziert): Fotolicht doppelt zur 3D-Schattierung (fleckig, „nass“), Seiten
 und Ärmel zu Streifen gezogen, Projektionsnaht über den Rücken, Arme zu weit abgespreizt, Ärmel zu dick.
@@ -162,3 +163,18 @@ Behoben seit Runde 4:
 - Tee: Löcher unter den Ärmeln, Silhouette.
 - Cap: Moiré am Schirm, Sägezahn am Kronenrand.
 - Hoodie: Saumbündchen, Kordeln.
+
+### Zusatzrunde K6 (nach der Meldung, ohne Kosten)
+
+Tee mit T-Form (Ärmel rund 25° abgespreizt), flacherem Profil und kräftigeren Waschkanten: 5,2 -> 6,2.
+Hoodie mit 20 % flacherem Rumpf und halbierten Ärmelstauchfalten: 6,4 (keine Verbesserung).
+Cap mit 4 statt 6 Schirmsteppreihen: 7,6.
+
+Offene Ursachen laut qa-kritiker:
+- Hoodie: Kapuze rund 40 % zu hoch und im Profil doppelt gewölbt, weil der Bügelhaken die Kapuzenspitze
+  anhebt. Bündchen stehen nach außen (A-Umriss). Profil weiter zu tief und unten bauchig. Kaum Falten
+  (28 % der Katalog-Faltenstärke).
+- Tee: Waschkanten wirken wie weicher Schein statt Nahtband mit Stichen. Schulterhörner auf den Bügelenden.
+  Ärmel nun 22 % zu weit abgespreizt (Ziel etwa 15°), Rumpf rund 16 % zu kurz. Keine sichtbaren
+  Doppelsteppungen.
+- Cap: Stufen an der hinteren Unterkante, Riemenende fehlt, Logo-Rot leicht rosa, Krone rund 15 % zu hell.
