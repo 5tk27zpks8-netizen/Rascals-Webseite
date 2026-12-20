@@ -302,11 +302,12 @@ p {
   display: flex;
   align-items: center;
   pointer-events: none;
-  transition: opacity 0.4s var(--ease-out), filter 0.4s var(--ease-out);
+  transition: opacity 0.4s var(--ease-out), transform 0.6s var(--ease-out);
 }
-/* Referenz: das Laufband bleibt in der Detailansicht scharf stehen; nur leicht zurückgenommen */
+/* Referenz: das Laufband bleibt in der Detailansicht scharf stehen und rückt unter das Teil */
 .laufband[data-dim='true'] {
   opacity: 0.9;
+  transform: translateY(10.5vh);
 }
 .laufband-spur {
   display: flex;
@@ -771,8 +772,8 @@ p {
     gap: 10px;
     padding: 16px;
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.86);
-    backdrop-filter: blur(12px);
+    /* deckend: das Laufband dahinter darf nicht als Schliere durchscheinen */
+    background: var(--weiss);
     box-shadow: 0 -10px 40px -24px rgba(20, 23, 47, 0.5);
   }
   .detail-info .text {

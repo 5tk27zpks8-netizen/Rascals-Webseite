@@ -166,8 +166,8 @@ export function RailScene({ items, dim }: Props) {
       if (j === i) return
       const an = anim(p.id)
       gsap.to(an, { shift: Math.sign(j - i) * SHIFT, f: 0, wipe: 0, duration: 0.3, ease: 'power2.out', overwrite: 'auto' })
-      // Die Lücke schließt sich schon, während das Teil einschwebt (überlappend statt nacheinander)
-      gsap.to(an, { shift: 0, duration: 0.4, ease: 'power2.inOut', delay: fl.duration * 0.7 })
+      // Die Lücke schließt sich schon, während das Teil einschwebt (überlappend: zur Landung ist sie zu; expo.inOut ist bei 70 % schon fast am Platz)
+      gsap.to(an, { shift: 0, duration: 0.35, ease: 'power2.inOut', delay: fl.duration * 0.42 })
     })
     gsap.to(a, {
       f: 0,
@@ -504,6 +504,11 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
   const lod = isDetail && phase !== 'stange' ? 'detail' : 'rack'
   const tmp = useMemo(() => ({ v: new THREE.Vector3() }), [])
   const layerRef = useRef(-1)
+  const frameRef = useRef(0)
+  // Der Haken wird nachgeladen: dann die Ebene sofort neu setzen, nicht erst nach 30 Bildern
+  useEffect(() => {
+    layerRef.current = -1
+  }, [hookFit])
 
   useFrame(({ clock }) => {
     const g = group.current
@@ -544,7 +549,10 @@ function RailItem({ product, index, anim: a, rail, zoomRef, swapRef, wipeRef, po
     const sw = swapRef.current
     const front = phase === 'stange' || isDetail || sw?.from === product.id || sw?.to === product.id
     const layer = front ? 0 : LAYER_HINTEN
-    if (layer !== layerRef.current || (clock.elapsedTime * 60) % 30 < 1) {
+    // Ebene bei Wechsel setzen und zur Sicherheit alle 30 Bilder (nachgeladene Teile wie der Haken);
+    // ein Bildzähler statt der Uhr, damit es auch bei sehr niedriger Bildrate greift
+    frameRef.current++
+    if (layer !== layerRef.current || frameRef.current % 30 === 0) {
       g.traverse((o) => o.layers.set(layer))
       layerRef.current = layer
     }

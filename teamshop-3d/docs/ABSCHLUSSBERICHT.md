@@ -2,12 +2,14 @@
 
 **Status: angehalten an der Abbruchbedingung des Auftrags.** Die drei Pilotmodelle erreichen nach den fünf erlaubten
 Runden nicht 8 von 10. Bis der Auftraggeber über den weiteren Modellbau entscheidet, werden die übrigen Modelle und
-die Module C bis G nicht gebaut.
+die Module C bis G nicht gebaut. Die Module A und B haben ihre fünf Prüfrunden durchlaufen (Ergebnis unter „Module“).
 
 ## Was läuft
 
 - Kleiderstange (Modul A) und Detailansicht (Modul B): Kategorien wechseln, Teil öffnen, rundum drehen, blättern,
   schließen; Rückweg bleibt im Shop, auch nach einem Direktlink.
+  Haken sitzen auf der Stange, Hover dreht zur Front, die Reihe wird erst im Flug unscharf, Farbwechsel steigt vom
+  Saum auf, Rückflug landet im Profil in einer freigehaltenen Lücke, Teile schwingen nach.
 - Bestellliste mit Zähler, Entfernen, CSV-Export und Druckansicht. Größenwahl erscheint, sobald die CSV Größen enthält.
 - 21 Grundmodelle als GLB mit getrenntem Bügel und Haken. Für 18 Produkte fehlt noch ein Grundmodell (Hosen, Röhren,
   Kopfbedeckungen, Kleinteile).
@@ -33,15 +35,40 @@ auf einem Ersatzkörper mit Bügel. Bügelpunkte heben Kapuze und Schultern an, 
 
 | Modul | Stand | Vergleichsbild |
 |---|---|---|
-| A Kleiderstange | gebaut, E2E-getestet | noch nicht nach Pilotabnahme erstellt |
-| B Detail | gebaut, E2E-getestet | noch nicht nach Pilotabnahme erstellt |
+| A Kleiderstange | gebaut, E2E-getestet, 5 Prüfrunden | `docs/vergleich/A.png` |
+| B Detail | gebaut, E2E-getestet, 5 Prüfrunden | `docs/vergleich/B.png` |
 | C Komplettlooks | nicht gebaut | – |
 | D Accessoire-Rad | nicht gebaut | – |
 | E Dunkle Bühne | nicht gebaut | – |
 | F Begehbarer Store | nicht gebaut | – |
 | G Kabine | nicht gebaut | – |
 
-## Prüfergebnisse (20.12.2026, Commit 3d9de78 und folgende)
+Noten von qa-kritiker je Runde (Ablauf / Timing / Bildaufbau / Echtheit / Flüssigkeit, Grenze 8):
+
+| Runde | A Kleiderstange | B Detail |
+|---|---|---|
+| 1 | 7 / 7 / 6 / 5 / 6 | 6 / 7 / 6 / 5 / 6 |
+| 2 | 7 / 7 / 6 / 6 / 6 | 6 / 7 / 7 / 6 / 6 |
+| 3 | 8 / 7 / 7 / 6 / 7 | 6 / 6 / 7 / 5 / 6 |
+| 4 | 8 / 8 / 8 / 6 / 7 | 7 / 6 / 7 / 5 / 6 |
+| 5 | **8 / 7 / 7 / 6 / 7** | **8 / 8 / 7 / 6 / 7** |
+
+Was nach Runde 5 unter 8 bleibt, mit Ursache und Stand:
+
+| Wert | Note | Ursache | Stand |
+|---|---|---|---|
+| A Timing | 7 | Lücke beim Rückflug schloss sich erst nach der Landung (Start bei 70 % des Flugs) | nach Runde 5 auf 42 % vorgezogen, nicht neu bewertet |
+| A Bildaufbau | 7 | kleine weiße Schilder an den Haken fehlen; Fortschrittslinie fehlt am Desktop, weil alle 9 Teile ins Bild passen | Schilder offen (Inhalt nur Kurzname/Art.-Nr., keine Preise) |
+| A Echtheit | 6 | Modellgeometrie: Rumpf zu tief, Ärmel mit dem Rumpf verschmolzen, Saumspitzen im Profil | gehört zur Modellabnahme (Pilotmängel, Punkt 2 unten) |
+| A Flüssigkeit | 7 | Bildrate unter Software-Rendering nicht messbar; späte Lücke (s. Timing) | Lücke behoben, fps auf GPU offen |
+| B Bildaufbau | 7 | Teil überlappte das Laufband; Handy-Karte ließ das Band durchscheinen | nach Runde 5 behoben (Band rückt im Detail unter das Teil, Karte deckend), nicht neu bewertet |
+| B Echtheit | 6 | Modellgeometrie und Material: aufgeblähte Ärmel, Melange zu fleckig | gehört zur Modellabnahme |
+| B Flüssigkeit | 7 | Bildrate nicht messbar (SwiftShader) | fps auf GPU offen |
+
+Nach Runde 5 zusätzlich behoben: Haken der übrigen Teile blieben in der Detailansicht scharf, weil sie nach dem
+Ebenenwechsel nachgeladen wurden (Ebene wird jetzt beim Laden des Hakens neu gesetzt).
+
+## Prüfergebnisse (20.12.2026, zuletzt nach Modulrunde 5)
 
 | Prüfung | Ergebnis |
 |---|---|
