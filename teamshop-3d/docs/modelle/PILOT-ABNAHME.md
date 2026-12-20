@@ -20,6 +20,7 @@ Ergebnis nach Runde 5: **kein Pilot bestanden.** Nach Briefing §11 wurde angeha
 | Q2 | 7 | 7 | 7,5 |
 | Q3 | 7,4 | 7,5 | 7,8 |
 | Q4 | 7,0 | 6,5 | 7,8 |
+| Q5 | 6,6 | 5,2 | 8,0 |
 
 Q1: Alte Mängel fast vollständig behoben (Farbe Hoodie, Kapuzenöffnung, Ärmeldeckel, Kragen, Saum, Satin, Schirmwulst, Schirmspitzen, Untersicht). Neu bemängelt: Hoodie-Silhouette (waagerechte, dicke Ärmel, Kapuzenflügel), Tee ohne überschnittene Schulter und pixelige Waschung, Cap zu hell, Schirmstiche zu lang, Schweißband ohne Struktur.
 
@@ -44,7 +45,39 @@ Q4: Neue Vorgabe des Auftraggebers: Oberteile gefüllt wie im Katalogbild des Ov
 - Tee: keine Hängefalten, Profil wie eine Patrone (Seitenradius zu groß), Kragen zu hell und zu schmal, rund 13 % zu kurz, Nähte wie Paspeln, Waschung zu schwach, Rückendruck zu klein, Brustdruck zu hoch.
 - Cap: Schweißband vorne in der Untersicht nicht sichtbar, gleiche Stichrichtung in allen Flächen, Riemenenden scheinen durch, Krone ohne Stoffstruktur, Schattenfleck neben der Kappe.
 
-## Offene Mängel nach Runde 5
+## Quad-Ansatz: Stand nach Runde Q5 (letzte erlaubte Runde)
+
+Q5-Einzelnoten (Form / Details / Material / Katalogtreue / Rundum):
+- Hoodie: 6,5 / 7,0 / 5,0 / 7,5 / 7,0
+- Tee: 4,0 / 5,0 / 6,5 / 5,5 / 5,0
+- Cap: 8,0 / 8,0 / 7,5 / 8,0 / 8,5
+
+Damit ist nur die Cap bestanden. Hoodie und Oversize-Tee bleiben unter 8. Nach dem Briefing (§11) wird hier angehalten und der Auftraggeber entscheidet.
+
+Ursache: Die Grundschnitte sind aus Formeln gebaut (Querschnitt plus Faltenfelder). Große, natürliche Hänge- und Stauchfalten entstehen so nicht, und die neue Füllvorgabe (Volumen 1,90 m / 90 kg) verstärkt beim Tee die runde „Patronen"-Form.
+
+Verbleibende Mängel Hoodie:
+1. Das Korn ist zu grob, die Oberfläche wirkt gehämmert.
+2. Es fehlen große Hänge- und Stauchfalten.
+3. Der Bügel ist in der Kapuzenöffnung zu sehen.
+4. Am Ärmel sind noch Ringfalten.
+5. Die Tasche hat keine Eingriffe.
+
+Verbleibende Mängel Tee:
+1. Die Ärmel sehen aus wie Puffärmel; es fehlen die überschnittene Schulter und der kastige Ärmel.
+2. Der Rumpf hat keine Falten.
+3. Das Profil ist weiter eine Patrone.
+4. Es fehlt ein echter Rippkragen, und der Bügel liegt frei.
+5. Die Waschung ist zu gleichmäßig.
+
+Verbleibende Mängel Cap:
+1. Der Köper wirkt fleckig.
+2. Das Riemenende fehlt.
+3. Der Patch hat keinen Rand.
+4. Die Nähte zeigen Treppenstufen.
+5. An der Öffnung stehen Ecken ab.
+
+## Alter SDF-Ansatz: Offene Mängel nach Runde 5
 
 Pixelangaben beziehen sich auf die Einzelbilder (700×900) in `.qa-frames/<id>/wXXX.png`.
 
