@@ -1,0 +1,165 @@
+{
+ "base": "polo",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "polo.glb",
+   "tris": 36334
+  },
+  "rack": {
+   "file": "polo-rack.glb",
+   "tris": 6870
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.003,
+   -1
+  ],
+  "saum": [
+   0.02,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.11799
+   ],
+   "normal": [
+    5e-05,
+    -0.00212,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.11721
+   ],
+   "normal": [
+    0.03112,
+    -0.00225,
+    0.99951
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.11721
+   ],
+   "normal": [
+    -0.03208,
+    -0.00171,
+    0.99948
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.118
+   ],
+   "normal": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.11789
+   ],
+   "normal": [
+    -0.0,
+    -0.0024,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.11771
+   ],
+   "normal": [
+    -2e-05,
+    -0.00522,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.11975
+   ],
+   "normal": [
+    0.00839,
+    0.00242,
+    -0.99996
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.11769
+   ],
+   "normal": [
+    -2e-05,
+    -0.00361,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.10987
+   ],
+   "normal": [
+    0.00239,
+    0.4189,
+    -0.90803
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.35719,
+   -0.72,
+   -0.12125
+  ],
+  "max": [
+   0.35415,
+   0.20385,
+   0.12333
+  ]
+ }
+}

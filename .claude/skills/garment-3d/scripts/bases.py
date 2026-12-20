@@ -396,13 +396,13 @@ def cap_gebogen():
 def hoodie_quad(zip=False):
     t = Top(
         t=0.074, t_top=0.01, drape_frames=8, hook_y=-0.042, shoulder_drop=0.55, hem=-0.675,
-        neck_w=0.074, neck_df=0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
+        neck_w=0.074, neck_df=0.06 if zip else 0.10, neck_db=0.024, arm_z=-0.225, arm_extra=-0.03,
         sleeve=[(0.266, -0.004, -0.245), (0.277, -0.008, -0.35), (0.284, -0.01, -0.49), (0.288, -0.012, -0.635)],
         sleeve_r=[0.058, 0.056, 0.052, 0.049], sleeve_y=0.6, cuff=0.068, cuff_r=0.042, stau=0.0045,
         band=0.062, band_w=0.018, folds=0.0,
         fold_lines=[(0.16, -0.07, 0.19, 0.008), (0.075, -0.2, 0.085, 0.0055)],
         hood=dict(ce=(0.0, 0.0, -0.035), R=(0.122, 0.1, 0.118), crown=(1.25, 2.4), phi0=50, em=10, tb=0.5, flach=0.25, flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006),
-        pocket=None if zip else dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
+        pocket=dict(z0=-0.55, z1=-0.365, wb=0.165, wt=0.122, hs=0.04),
         stepp_armloch=True, kordel_z=-0.33, zip=zip,
         naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [0.0022, 0.0075, 0, 0]},
         zones={
@@ -416,7 +416,7 @@ def hoodie_quad(zip=False):
             "brust-mitte-unten": ("front", 0.0, -0.32),
             "nacken": ("back", 0.0, -0.17),
         },
-        details=["kordeln"],
+        details=[] if zip else ["kordeln"],
     )
     t.quad = True
     return t
@@ -537,6 +537,75 @@ def cropped_quad():
     )
 
 
+def polo_quad():
+    # Polo (Katalog Folien 18-20): Pikee, Polokragen mit Steg, Knopfleiste mit drei Knöpfen, kurze Ärmel mit Rippbündchen
+    return quad_top(
+        w=0.232, t=0.046, hem=-0.72, shoulder_drop=0.40, neck_x=0.07,
+        neck_w=0.07, neck_df=0.03, neck_db=0.014, neck_exp=1.0, arm_z=-0.21,
+        polokragen=dict(steg=0.026, fall=0.044, spitze=0.072), leiste=dict(w=0.0145, l=0.135),
+        sleeve=[(0.262, -0.004, -0.222), (0.288, -0.005, -0.312)], sleeve_r=[0.064, 0.06], sleeve_y=0.52,
+        cuff=0.022, cuff_r=0.058, saum_stepp=True, details=["knoepfe"],
+        naht={"stepp": [0.003, -1], "saum": [0.02, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+def halfzip_quad():
+    # Half-Zip (Folie 10): Sweat, Stehkragen mit kurzem Reißverschluss, Rippbündchen an Ärmel und Saum
+    return quad_top(
+        w=0.24, t=0.054, hem=-0.70, shoulder_drop=0.48, neck_x=0.07, neck_w=0.074, neck_df=0.04, neck_db=0.016, neck_exp=1.0,
+        arm_z=-0.22, stehkragen=dict(h=0.068, lean=0.012),
+        sleeve=[(0.27, -0.004, -0.24), (0.281, -0.008, -0.34), (0.288, -0.01, -0.46), (0.292, -0.012, -0.585)],
+        sleeve_r=[0.068, 0.064, 0.059, 0.055], cuff=0.062, cuff_r=0.043, band=0.062, band_w=0.018,
+        sleeve_y=0.6, zip=dict(z0=-0.26), stepp_schulter=True,
+        naht={"stepp": [0.0035, -1], "saum": [0.015, -1, 0, 0], "tasche": [-1, -1, 0, 0]},
+    )
+
+
+JACKEN_KAPUZE = dict(ce=(0.0, 0.0, -0.03), R=(0.128, 0.108, 0.125), crown=(1.25, 2.4), phi0=46, em=10, tb=0.5, flach=0.25,
+                     flare=0.06, liegen=1.0, liegen_t=(0.25, 0.75), liegen_abstand=0.006)
+
+
+def jacke_quad(**kw):
+    """Jacken: weiter geschnitten, lange Ärmel mit Bündchen, Reißverschluss vorne (Band und Zähne dunkel)."""
+    base = dict(
+        w=0.255, t=0.056, hem=-0.72, shoulder_drop=0.42, neck_x=0.075, neck_w=0.078, neck_df=0.045, neck_db=0.018,
+        neck_exp=1.0, arm_z=-0.24,
+        sleeve=[(0.282, -0.004, -0.25), (0.293, -0.008, -0.36), (0.3, -0.01, -0.49), (0.304, -0.012, -0.615)],
+        sleeve_r=[0.074, 0.071, 0.066, 0.061], cuff=0.04, cuff_r=0.047, sleeve_y=0.6, saum_stepp=True,
+        stepp_schulter=True, zip=dict(metall=False, band=0.0115),
+        fold_lines=[(0.16, -0.08, 0.19, 0.009), (0.07, -0.22, 0.08, 0.007)],
+        naht={"stepp": [0.004, -1], "saum": [0.018, -1, 0, 0], "tasche": [0.003, 0.009, 0, 0]},
+    )
+    base.update(kw)
+    return quad_top(**base)
+
+
+def windbreaker_quad():
+    # Windbreaker (Folie 27): Schlupfjacke mit halbem Reißverschluss, Kapuze, große Bauchtasche, Nylon
+    return jacke_quad(hood=dict(JACKEN_KAPUZE), zip=dict(metall=False, band=0.0105, z0=-0.29), raglan=True, stepp_armloch=False,
+                      pocket=dict(z0=-0.47, z1=-0.305, wb=0.215, wt=0.215, hs=0.0), stau=0.004)
+
+
+def regenjacke_quad(kapuze=False):
+    # Regenjacken (Folien 28/29): durchgehender Reißverschluss; mit Stehkragen und Schulterklappen oder mit Kapuze
+    if kapuze:
+        return jacke_quad(hem=-0.76, hood=dict(JACKEN_KAPUZE), stau=0.004)
+    return jacke_quad(hem=-0.72, stehkragen=dict(h=0.075, lean=0.01), details=["schulterklappen"], stau=0.004)
+
+
+def winterjacke_quad():
+    # Winterjacke (Folie 30): Daunenjacke mit waagrechten Steppkammern, Kapuze, lang
+    return jacke_quad(w=0.27, hem=-0.86, hood=dict(JACKEN_KAPUZE, R=(0.135, 0.115, 0.13)),
+                      sleeve_r=[0.084, 0.081, 0.076, 0.07], cuff=0.035, cuff_r=0.05,
+                      kammern=dict(h=0.105, amp=0.011), fold_lines=None)
+
+
+def bomber_quad():
+    # Bomberjacke (Folie 31): Rippkragen, Rippbündchen an Ärmeln und Saum, durchgehender Reißverschluss
+    return jacke_quad(hem=-0.66, band=0.065, band_w=0.022, cuff=0.07, cuff_r=0.043,
+                      stehkragen=dict(h=0.05, lean=0.008, rippe=True), zip=dict(metall=True, band=0.011), stau=0.005)
+
+
 def muskelshirt_quad():
     return quad_top(
         w=0.2, t=0.042, hem=-0.70, shoulder_drop=0.30, neck_x=0.06,
@@ -567,6 +636,13 @@ BASES = {
     "hoodie": hoodie_quad,
     "zip-hoodie": lambda: hoodie_quad(zip=True),
     "tshirt-oversize": tshirt_oversize_quad,
+    "polo": polo_quad,
+    "half-zip": halfzip_quad,
+    "windbreaker": windbreaker_quad,
+    "regenjacke-kragen": regenjacke_quad,
+    "regenjacke-kapuze": lambda: regenjacke_quad(kapuze=True),
+    "winterjacke": winterjacke_quad,
+    "bomberjacke": bomber_quad,
     "cap-gebogen": cap_gebogen,
 }
 
@@ -576,7 +652,8 @@ BASES = {
 FUELLUNG = {
     "tshirt": 0.12, "langarm": 0.12, "langarm-tailliert": 0.11, "sweater": 0.122, "sweater-oversize": 0.128,
     "sportshirt-eng": 0.11, "sportshirt-langarm-eng": 0.11, "cropped-shirt": 0.118, "muskelshirt": 0.112,
-    "hoodie": 0.124, "zip-hoodie": 0.124, "tshirt-oversize": 0.125,
+    "hoodie": 0.124, "zip-hoodie": 0.124, "tshirt-oversize": 0.125, "polo": 0.118, "half-zip": 0.122,
+    "windbreaker": 0.132, "regenjacke-kragen": 0.13, "regenjacke-kapuze": 0.13, "winterjacke": 0.145, "bomberjacke": 0.13,
 }
 
 

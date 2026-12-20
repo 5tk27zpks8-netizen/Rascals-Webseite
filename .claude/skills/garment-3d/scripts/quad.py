@@ -91,6 +91,7 @@ class Builder:
         self.rib = []
         self.dick = []
         self.edges = {"rille": set(), "stepp": set(), "saum": set()}
+        self.aussen = []  # Flächen, deren Vorderseite vom Körper weg zeigen muss (umgelegter Kragen)
 
     def v(self, p, rib=0.0, dick=0.0):
         self.V.append((float(p[0]), float(p[1]), float(p[2])))
@@ -188,6 +189,15 @@ def fold_field(x, z, y, lines, hem, z_sh):
             d_out += amp * g * env
     # nicht über der Schulter (Bügel liegt dort auf)
     return d_out * float(smoothstep(0.0, 0.04, z_sh - z))
+
+
+def kammer(p, u):
+    """Steppkammer-Wölbung (Daunenjacke): u läuft in Metern entlang der Kammerrichtung."""
+    k = p.get("kammern")
+    if not k:
+        return 0.0
+    f = (u / k["h"]) % 1.0
+    return k["amp"] * math.sin(math.pi * f) ** 0.55
 
 
 def build_top(b, lod="detail"):
@@ -288,7 +298,11 @@ def build_top(b, lod="detail"):
             z = hem + (ztop[0] - hem) * f + (ztop[j] - ztop[0]) * f ** row_pow
             # zur Schulter hin flacher (Bügel), weich statt Knick in der letzten Reihe
             taper = taper_of(zsh[j] - z)
-            x, y = stadium(np.array([s_eff(s_all[j], k)]), W(z), T(z) * taper)
+            bump = kammer(p, z - hem) * float(smoothstep(0.0, 0.03, zsh[j] - z))
+            if bump > 0 and (hole[j] or j in hedge or abs(xr[j]) > W(z) - 0.05):
+                # am Armloch keine Wölbung, sonst klafft die Naht zum Ärmel
+                bump *= float(smoothstep(z_ab - 0.01, z_ab - 0.06, z))
+            x, y = stadium(np.array([s_eff(s_all[j], k)]), W(z) + bump, T(z) * taper + bump)
             x, y = float(x[0]), float(y[0])
             # weiche senkrechte Zugfalten unter den Bügelenden
             if p.get("fold_lines"):
@@ -340,6 +354,15 @@ def build_top(b, lod="detail"):
     if p["band"] > 0:
         kb = int(np.argmin(np.abs(z_side - (hem + p["band"]))))
         B.tag("rille", [idx[kb, j] for j in range(N)], closed=True)
+    if p.get("kammern"):
+        hk = p["kammern"]["h"]
+        zc = hem + hk
+        while zc < z_side[k_ab] - 0.02:
+            kk = int(np.argmin(np.abs(z_side - zc)))
+            ring = [idx[kk, j] for j in range(N) if idx[kk, j] >= 0]
+            B.tag("rille", ring, closed=True)
+            B.tag("stepp", ring, closed=True)
+            zc += hk
     hem_loop = [idx[0, j] for j in range(N)]
     if p.get("saum_stepp"):
         B.tag("saum", hem_loop, closed=True)
@@ -400,8 +423,76 @@ def build_top(b, lod="detail"):
                 B.tag("rille", line)
                 B.tag("stepp", line)
 
+    def surf_walk(vi_loop, d):
+        """Vom Halspunkt aus die Spalte am Rumpf hinab bis zur Bogenlänge d: Punkt und Normale."""
+        kj = info["kj"].get(vi_loop)
+        if kj is None:
+            P = np.array(B.V[vi_loop])
+            return P, np.array([0.0, 0.0, 1.0])
+        k0, j = kj
+        acc = 0.0
+        prev = np.array(B.V[idx[k0, j]])
+        k = k0
+        while k > 1 and idx[k - 1, j] >= 0:
+            nxt = np.array(B.V[idx[k - 1, j]])
+            seg = float(np.linalg.norm(nxt - prev))
+            if acc + seg >= d:
+                f = (d - acc) / max(seg, 1e-9)
+                P = prev + (nxt - prev) * f
+                break
+            acc += seg
+            prev = nxt
+            k -= 1
+        else:
+            P = prev
+        kk = max(1, min(R - 2, k))
+        a = np.array(B.V[idx[kk + 1, j]]) - np.array(B.V[idx[kk - 1, j]])
+        jl, jr = (j - 1) % N, (j + 1) % N
+        if idx[kk, jl] >= 0 and idx[kk, jr] >= 0:
+            c = np.array(B.V[idx[kk, jr]]) - np.array(B.V[idx[kk, jl]])
+            n = np.cross(a, c)
+        else:
+            n = np.array([P[0], P[1], 0.0])
+        n /= np.linalg.norm(n) + 1e-12
+        if n.dot(np.array([P[0], P[1], 0.15])) < 0:
+            n = -n
+        return P, n
+
+    kj = {}
+    for j in range(N):
+        if idx[R - 1, j] >= 0 and front[j]:
+            kj.setdefault(idx[R - 1, j], (R - 1, j))
+    for j in range(N):
+        if idx[R - 1, j] >= 0 and back[j]:
+            kj.setdefault(idx[R - 1, j], (R - 1, j))
+    info["kj"] = kj
+    info["surf_walk"] = surf_walk
+    info["neck_front_z"] = float(B.V[neck_loop[0]][2])
+
+    if p.get("leiste"):
+        # Knopfleiste: zwei senkrechte Nähte bei x = ±halbe Breite, unten quer verbunden
+        lw, ll = p["leiste"]["w"], p["leiste"]["l"]
+        zn = info["neck_front_z"]
+        cols = []
+        for sx in (-1, 1):
+            cand = [j for j in range(N) if front[j]]
+            jx = min(cand, key=lambda j: abs(xr[j] - sx * lw))
+            line = [idx[k, jx] for k in range(R - 1, -1, -1) if idx[k, jx] >= 0 and B.V[idx[k, jx]][2] > zn - ll]
+            B.tag("rille", line)
+            B.tag("stepp", line)
+            cols.append((jx, line))
+        kb = min(int(np.argmin(np.abs(np.array([B.V[idx[k, cols[0][0]]][2] if idx[k, cols[0][0]] >= 0 else 9 for k in range(R)]) - (zn - ll)))), R - 2)
+        j0, j1 = sorted((cols[0][0], cols[1][0]))
+        bottom = [idx[kb, j] for j in range(j0, j1 + 1) if idx[kb, j] >= 0]
+        B.tag("rille", bottom)
+        B.tag("stepp", bottom)
+
     if p.get("hood"):
         hood(B, b, neck_loop, det, info)
+    elif p.get("polokragen"):
+        polokragen(B, b, neck_loop, det, info)
+    elif p.get("stehkragen"):
+        stehkragen(B, b, neck_loop, det, info)
     elif p.get("collar_h"):
         collar(B, b, neck_loop, det, info)
     else:
@@ -409,7 +500,7 @@ def build_top(b, lod="detail"):
 
     V = np.array(B.V)
     dist = B.distances(["rille", "stepp", "saum"])
-    return {"V": V, "F": B.F, "rib": np.array(B.rib), "dick": np.array(B.dick), "dist": dist, "info": info}
+    return {"V": V, "F": B.F, "rib": np.array(B.rib), "dick": np.array(B.dick), "dist": dist, "info": info, "aussen": B.aussen}
 
 
 def sleeve(B, b, loop, side, det, info):
@@ -468,6 +559,8 @@ def sleeve(B, b, loop, side, det, info):
         fold_env = 0.0022 + 0.0035 * float(smoothstep(L - 0.16, L - 0.02, t))
         noise = (vnoise2(ph * 1.6 + 3 * side, t * 14.0, 3) - 0.5) * 2 + 0.5 * (vnoise2(ph * 3.1, t * 31.0, 7) - 0.5) * 2
         r_eff = r + fold_env * noise * float(smoothstep(0.04, 0.12, t))
+        if p.get("kammern"):
+            r_eff = r_eff + kammer(p, L - cuff - t + 0.02) * float(smoothstep(0.02, 0.06, t)) * (1 - float(smoothstep(L - cuff - 0.01, L - cuff + 0.005, t)))
         # Stauchfalten quer über dem Bündchen: ringförmig, Höhe wechselt um den Umfang
         stau = p.get("stau", 0.0)
         if stau > 0:
@@ -761,6 +854,106 @@ def collar(B, b, neck_loop, det, info):
     B.tag("rille", neck_loop, closed=True)
     B.tag("stepp", neck_loop, closed=True)
     info["collar_top"] = prev
+
+
+def stehkragen(B, b, neck_loop, det, info):
+    """Stehkragen (Half-Zip, Regenjacke, Bomber): steht senkrecht vom Halsausschnitt auf, oben leicht nach innen."""
+    k = b.p["stehkragen"]
+    h, lean = k.get("h", 0.065), k.get("lean", 0.01)
+    rib = 1.0 if k.get("rippe") else 0.0
+    Nk = np.array([B.V[i] for i in neck_loop])
+    ctr = Nk.mean(0)
+    rows = 6 if det else 2
+    prev = list(neck_loop)
+    for r in range(1, rows + 1):
+        t = r / rows
+        ring = []
+        for P in Nk:
+            inw = ctr - P
+            inw[2] = 0
+            inw /= np.linalg.norm(inw) + 1e-9
+            # Oberkante umgeschlagen: letzte Reihe rundet nach innen ab
+            Q = P + np.array([0, 0, h * t]) + inw * lean * t * t
+            ring.append(B.v(Q, rib=rib, dick=1.0))
+        n = len(ring)
+        for i in range(n):
+            i1 = (i + 1) % n
+            B.quad(prev[i], prev[i1], ring[i1], ring[i])
+        prev = ring
+    for i in neck_loop:
+        B.dick[i] = 1.0
+    B.tag("rille", neck_loop, closed=True)
+    B.tag("stepp", neck_loop, closed=True)
+    B.tag("saum", prev, closed=True)
+    info["collar_top"] = prev
+
+
+def polokragen(B, b, neck_loop, det, info):
+    """Polokragen: Steg steht auf, der Kragen fällt außen über und liegt auf Schultern, Brust und Rücken.
+    Vorne offen über der Knopfleiste, mit Kragenspitzen."""
+    k = b.p["polokragen"]
+    hs, fall_b, fall_f = k.get("steg", 0.026), k.get("fall", 0.042), k.get("spitze", 0.07)
+    lw = b.p.get("leiste", {}).get("w", 0.014)
+    walk = info["surf_walk"]
+    M = len(neck_loop)
+    Nk = np.array([B.V[i] for i in neck_loop])
+    ctr = Nk.mean(0)
+    sgn = 1.0 if Nk[M // 4, 0] > 0 else -1.0
+    rs = 3 if det else 1
+    rf = 6 if det else 2
+    grid = np.full((rs + rf + 1, M + 1), -1, dtype=int)
+    for col in range(M + 1):
+        grid[0, col] = neck_loop[col % M]
+    for col in range(M + 1):
+        u = col / M
+        uu = u if u <= 0.5 else 1 - u
+        side = sgn if u < 0.5 else -sgn
+        P0 = Nk[col % M].copy()
+        # vorne bis an die Kante der Knopfleiste
+        if abs(P0[0]) < lw:
+            P0[0] = side * lw
+        inw = ctr - P0
+        inw[2] = 0
+        inw /= np.linalg.norm(inw) + 1e-9
+        out = -inw
+        for r in range(1, rs + 1):
+            t = r / rs
+            Q = P0 + np.array([0, 0, hs * t]) + inw * 0.003 * t
+            grid[r, col] = B.v(Q, dick=1.0)
+        top = P0 + np.array([0, 0, hs + 0.003]) + out * 0.003
+        tip = float(smoothstep(0.09, 0.0, uu))
+        L = fall_b + (fall_f - fall_b) * tip
+        for r in range(1, rf + 1):
+            sf = r / rf
+            Ps, n = walk(neck_loop[col % M], L * sf)
+            if abs(Ps[0]) < lw + 0.004 * tip:
+                Ps = Ps.copy()
+                Ps[0] = side * (lw + 0.004 * tip)
+            # Spitzen laufen schräg nach außen
+            Ps = Ps + np.array([side * 0.022 * tip * sf * sf, 0.0, 0.0])
+            on = Ps + n * (0.0038 + 0.004 * (1 - sf))
+            roll = top + out * (0.006 + 0.01 * sf) - np.array([0, 0, 0.012 * sf])
+            w = float(smoothstep(0.0, 0.85, sf))
+            Q = roll * (1 - w) + on * w
+            grid[rs + r, col] = B.v(Q, dick=1.0)
+    # Umschlag: der Kragen beginnt oben als eigene Lage mit umgekehrter Ausrichtung,
+    # damit seine sichtbare Seite außen liegt (wie beim echten, umgelegten Kragen)
+    fold = [B.v(B.V[grid[rs, c]], dick=1.0) for c in range(M + 1)]
+    for r in range(rs):
+        for col in range(M):
+            B.quad(grid[r, col], grid[r, col + 1], grid[r + 1, col + 1], grid[r + 1, col])
+    for r in range(rs, rs + rf):
+        for col in range(M):
+            a = fold[col] if r == rs else grid[r, col]
+            bq = fold[col + 1] if r == rs else grid[r, col + 1]
+            B.aussen.append(len(B.F))
+            B.quad(bq, a, grid[r + 1, col], grid[r + 1, col + 1])
+    B.tag("rille", neck_loop, closed=True)
+    B.tag("stepp", neck_loop, closed=True)
+    B.tag("saum", [grid[rs + rf, c] for c in range(M + 1)])
+    for col in (0, M):
+        B.tag("saum", [grid[r, col] for r in range(rs + rf + 1)])
+    info["collar_top"] = [grid[rs + rf, c] for c in range(M + 1)]
 
 
 def pocket_grid(p, det):

@@ -1,0 +1,165 @@
+{
+ "base": "windbreaker",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "windbreaker.glb",
+   "tris": 51076
+  },
+  "rack": {
+   "file": "windbreaker-rack.glb",
+   "tris": 8826
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.004,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.003,
+   0.009,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.132
+   ],
+   "normal": [
+    0.0,
+    -2e-05,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.13142
+   ],
+   "normal": [
+    0.03376,
+    -0.00363,
+    0.99942
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.13143
+   ],
+   "normal": [
+    -0.0356,
+    -0.0037,
+    0.99936
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.132
+   ],
+   "normal": [
+    -0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.13193
+   ],
+   "normal": [
+    -3e-05,
+    -0.00322,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.13176
+   ],
+   "normal": [
+    -1e-05,
+    -0.00413,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.13564
+   ],
+   "normal": [
+    0.04075,
+    -0.00501,
+    -0.99916
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.1339
+   ],
+   "normal": [
+    1e-05,
+    0.11448,
+    0.99343
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.12311
+   ],
+   "normal": [
+    0.00021,
+    0.47046,
+    -0.88242
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.37748,
+   -0.72,
+   -0.13657
+  ],
+  "max": [
+   0.37801,
+   0.20385,
+   0.14299
+  ]
+ }
+}

@@ -782,7 +782,7 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
 NAHT_SKALA = 0.06  # Abstände werden durch diese Länge geteilt (1 = weit weg)
 
 
-def mesh_from_quad(name, V, F):
+def mesh_from_quad(name, V, F, aussen=()):
     me = bpy.data.meshes.new(name)
     me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in F])
     me.update()
@@ -800,6 +800,21 @@ def mesh_from_quad(name, V, F):
     # Normalen nach außen (vom Rumpf weg)
     if np.mean(np.sum(n[:, :2] * radial[:, :2], 1) > 0) < 0.5:
         me.flip_normals()
+    if len(aussen):
+        # umgelegte Lagen einzeln ausrichten: Vorderseite weg von der Körperachse und nach oben
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.faces.ensure_lookup_table()
+        flip = []
+        for fi in aussen:
+            f = bm.faces[fi]
+            c = f.calc_center_median()
+            ref = Vector((c.x, c.y, 0.0)).normalized() + Vector((0, 0, 0.5))
+            if f.normal.dot(ref) < 0:
+                flip.append(f)
+        bmesh.ops.reverse_faces(bm, faces=flip)
+        bm.to_mesh(me)
+        bm.free()
     return ob
 
 
@@ -876,7 +891,7 @@ def build_quad(name, outdir, lods, prev=None, color="#21254b"):
     info = {"base": name, "kind": b.kind, "lods": {}, "naht": b.p.get("naht", {})}
     for lod in lods:
         g = quad.build_top(b, lod)
-        ob = mesh_from_quad("stoff", g["V"], g["F"])
+        ob = mesh_from_quad("stoff", g["V"], g["F"], g.get("aussen", ()))
         drape(ob, b)
         me = ob.data
         nv = len(me.vertices)
@@ -959,6 +974,110 @@ def build_quad(name, outdir, lods, prev=None, color="#21254b"):
     print(json.dumps({k: v for k, v in info.items() if k != "zones"}), "Zonen:", list(info.get("zones", {})))
 
 
+def mesh_obj(name, verts, faces, mat, smooth=False):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, v)) for v in verts], [], [tuple(f) for f in faces])
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat)
+    for poly in me.polygons:
+        poly.use_smooth = smooth
+    return ob
+
+
+def reissverschluss(b, garment, mats, rack, zp):
+    """Reißverschluss vorne Mitte: Band, Zahnreihe, Schieber mit Zipper. Folgt der Oberfläche per Strahl."""
+    bvh = raycaster(garment)
+    zt = mats["metall"] if zp.get("metall", True) else mats["band"]
+    z_lo = zp.get("z0", b.p["hem"] + 0.004)
+    z_hi = zp.get("z1")
+    step = 0.012 if rack else 0.0032
+    pts = []
+    z = z_lo
+    top_auto = z_hi is None
+    while True:
+        hit = bvh.ray_cast(Vector((0.0, -1.0, z)), Vector((0, 1, 0)))
+        if hit[0] is None or (top_auto and hit[0].y > -0.03):
+            break
+        n = hit[1] if hit[1].dot(Vector((0, -1, 0))) > 0 else -hit[1]
+        pts.append((np.array(hit[0]), np.array(n)))
+        z += step
+        if z_hi is not None and z > z_hi:
+            break
+    if len(pts) < 3:
+        return []
+    objs = []
+    # Band (Stoffband, 2,4 cm)
+    V, F = [], []
+    for i, (P, n) in enumerate(pts):
+        ax = np.array([1.0, 0.0, 0.0])
+        ax = ax - n * ax.dot(n)
+        ax /= np.linalg.norm(ax)
+        for sx in (-1, 1):
+            V.append(P + n * 0.0009 + ax * sx * zp.get("band", 0.012))
+        if i:
+            a = 2 * (i - 1)
+            F.append((a, a + 1, a + 3, a + 2))
+    objs.append(mesh_obj("zip_band", V, F, mats["band"], smooth=True))
+    # Zähne
+    V, F = [], []
+    tw, th = 0.0042, 0.0026
+    if rack:
+        for i, (P, n) in enumerate(pts):
+            ax = np.array([1.0, 0.0, 0.0]) - n * n[0]
+            ax /= np.linalg.norm(ax)
+            for sx, hh in ((-1, 0.0012), (-0.5, th), (0.5, th), (1, 0.0012)):
+                V.append(P + n * hh + ax * sx * tw)
+            if i:
+                a = 4 * (i - 1)
+                for k in range(3):
+                    F.append((a + k, a + k + 1, a + k + 5, a + k + 4))
+    else:
+        for i in range(len(pts) - 1):
+            P, n = pts[i]
+            Pn = pts[i + 1][0]
+            t = Pn - P
+            t /= np.linalg.norm(t)
+            ax = np.cross(t, n)
+            ax /= np.linalg.norm(ax)
+            off = ax * (0.0009 if i % 2 else -0.0009)
+            c = P + n * 0.0016 + off
+            hx, ht, hn = tw * 0.72, step * 0.36, th * 0.55
+            base = len(V)
+            for dx in (-1, 1):
+                for dt in (-1, 1):
+                    for dn in (-1, 1):
+                        V.append(c + ax * dx * hx + t * dt * ht + n * dn * hn)
+            # Würfel: Indizes (dx,dt,dn) -> base + (dx>0)*4 + (dt>0)*2 + (dn>0)
+            q = lambda a, bb, cc: base + a * 4 + bb * 2 + cc
+            F += [(q(0, 0, 1), q(1, 0, 1), q(1, 1, 1), q(0, 1, 1)), (q(0, 0, 0), q(0, 1, 0), q(1, 1, 0), q(1, 0, 0)),
+                  (q(0, 0, 0), q(1, 0, 0), q(1, 0, 1), q(0, 0, 1)), (q(0, 1, 0), q(0, 1, 1), q(1, 1, 1), q(1, 1, 0)),
+                  (q(0, 0, 0), q(0, 0, 1), q(0, 1, 1), q(0, 1, 0)), (q(1, 0, 0), q(1, 1, 0), q(1, 1, 1), q(1, 0, 1))]
+    objs.append(mesh_obj("zip_zaehne", V, F, zt))
+    # Schieber oben mit Zipper (hängt nach unten)
+    P, n = pts[int(len(pts) * zp.get("schieber", 1.0)) - 1]
+    t = np.array([0.0, 0.0, 1.0])
+    ax = np.array([1.0, 0.0, 0.0])
+    sv, sf = [], []
+
+    def quader(c, a, bq, cq, base_n):
+        base = len(sv)
+        for dx in (-1, 1):
+            for dt in (-1, 1):
+                for dn in (-1, 1):
+                    sv.append(c + ax * dx * a + t * dt * bq + base_n * dn * cq)
+        q = lambda a1, b1, c1: base + a1 * 4 + b1 * 2 + c1
+        sf.extend([(q(0, 0, 1), q(1, 0, 1), q(1, 1, 1), q(0, 1, 1)), (q(0, 0, 0), q(0, 1, 0), q(1, 1, 0), q(1, 0, 0)),
+                   (q(0, 0, 0), q(1, 0, 0), q(1, 0, 1), q(0, 0, 1)), (q(0, 1, 0), q(0, 1, 1), q(1, 1, 1), q(1, 1, 0)),
+                   (q(0, 0, 0), q(0, 0, 1), q(0, 1, 1), q(0, 1, 0)), (q(1, 0, 0), q(1, 1, 0), q(1, 1, 1), q(1, 0, 1))])
+
+    quader(P + n * 0.0038 - t * 0.008, 0.0058, 0.0095, 0.0022, n)
+    quader(P + n * 0.0062 - t * 0.029, 0.0036, 0.0125, 0.0007, n)
+    objs.append(mesh_obj("zip_schieber", sv, sf, zt))
+    return objs
+
+
 def details_quad(b, garment, g, mats, lod):
     rack = lod == "rack"
     objs = []
@@ -987,6 +1106,46 @@ def details_quad(b, garment, g, mats, lod):
             ro.name = f"oese_{k}"
             ro.data.materials.append(mats["metall"])
             objs.append(ro)
+    if "knoepfe" in b.p.get("details", []):
+        bvh = raycaster(garment)
+        zn = g["info"]["neck_front_z"]
+        for k, dz in enumerate((0.03, 0.068, 0.106)):
+            hit = bvh.ray_cast(Vector((0.0, -1.0, zn - dz)), Vector((0, 1, 0)))
+            if hit[0] is None:
+                continue
+            n = hit[1] if hit[1].y < 0 else -hit[1]
+            P = hit[0]
+            ob = cylinder(P + n * 0.0006, P + n * 0.0032, 0.0056, mats["band"], f"knopf_{k}", 10 if rack else 20)
+            objs.append(ob)
+    if "schulterklappen" in b.p.get("details", []):
+        # Schulterklappe: Stoffstreifen auf der Schulternaht, außen angenäht, innen mit Knopf
+        bvh = raycaster(garment)
+        for sx in (-1, 1):
+            V, F = [], []
+            xs = np.linspace(0.095, b.p["w"] - 0.005, 6 if rack else 12)
+            for i, x in enumerate(xs):
+                hit = bvh.ray_cast(Vector((sx * x, 0.0, 0.5)), Vector((0, 0, -1)))
+                if hit[0] is None:
+                    continue
+                P = np.array(hit[0])
+                n = np.array(hit[1]) if hit[1].z > 0 else -np.array(hit[1])
+                tip = 1.0 - 0.45 * max(0.0, 1 - i / 2.5)  # zur Halsseite spitz zulaufend
+                for sy in (-1, 1):
+                    V.append(P + n * 0.0022 + np.array([0, sy * 0.017 * tip, 0]))
+                if len(V) >= 4:
+                    a = len(V) - 4
+                    F.append((a, a + 1, a + 3, a + 2))
+            if len(F) > 1:
+                ob = mesh_obj(f"klappe_{sx}", V, F, mats["stoff"], smooth=True)
+                sol = ob.modifiers.new("s", "SOLIDIFY")
+                sol.thickness = 0.0025
+                apply_modifier(ob, sol)
+                objs.append(ob)
+                P0 = (np.array(V[0]) + np.array(V[1])) / 2
+                objs.append(cylinder(P0 + np.array([sx * 0.012, 0, 0.0022]), P0 + np.array([sx * 0.012, 0, 0.0045]), 0.0048, mats["band"], f"klappenknopf_{sx}", 10 if rack else 16))
+    zp = b.p.get("zip")
+    if zp:
+        objs += reissverschluss(b, garment, mats, rack, zp if isinstance(zp, dict) else {})
     return objs
 
 

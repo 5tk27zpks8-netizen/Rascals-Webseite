@@ -19,6 +19,7 @@ Ergebnis nach Runde 5: **kein Pilot bestanden.** Nach Briefing §11 wurde angeha
 | Q1 | 6,5 | 7 | 7,5 |
 | Q2 | 7 | 7 | 7,5 |
 | Q3 | 7,4 | 7,5 | 7,8 |
+| Q4 | 7,0 | 6,5 | 7,8 |
 
 Q1: Alte Mängel fast vollständig behoben (Farbe Hoodie, Kapuzenöffnung, Ärmeldeckel, Kragen, Saum, Satin, Schirmwulst, Schirmspitzen, Untersicht). Neu bemängelt: Hoodie-Silhouette (waagerechte, dicke Ärmel, Kapuzenflügel), Tee ohne überschnittene Schulter und pixelige Waschung, Cap zu hell, Schirmstiche zu lang, Schweißband ohne Struktur.
 
@@ -37,6 +38,11 @@ Q3: Behoben sind die gezackten Kapuzenecken, die Lampenschirm-Kapuze, der flache
 - Hoodie: Kapuze wirkt wie ein Helm (Öffnung nur ein Schlitz, rund 20 % zu schmal, Pilzprofil bei 90°), Sweat-Korn nicht sichtbar, Falten wie Nadelstreifen, Taschenspalt nur eine Haarlinie, Ärmel zu kurz, Saum wellig, Kordeln zu dünn.
 - Tee: Rumpf ohne Falten (Helligkeitsstreuung 3,8 statt 8,1), Achsel zu hoch, Waschung ohne Bezug zu Nähten und Kanten, Giebelschulter und kantige Ärmelöffnung bei 90°, Kragen halb so breit wie im Katalog.
 - Cap: Logo zu groß (57 % der Kronenbreite), alle Stickflächen mit gleicher Stichrichtung, Schattenstreifen neben dem Nahtband in der Untersicht, Schweißband wie ein Gitter, Schirm zu flach gebogen.
+
+Q4: Neue Vorgabe des Auftraggebers: Oberteile gefüllt wie im Katalogbild des Oversize-Tees (Ghost-Mannequin, Volumen eines Mannes mit 1,90 m und 90 kg, ohne sichtbaren Körper). Umgesetzt sind der runde, tiefe Rumpf, runde Ärmel, die breite Kapuzenöffnung, die Ärmellänge des Hoodies und die Cap-Logogröße. Neu bemängelt:
+- Hoodie: Löcher unter den Achseln (Ärmel berührt den Rumpf weiter unten wieder), kaum Falten, Ringfalten am Ärmel, Kapuze hinten zu niedrig mit Lippe, Bügeldraht durch die Kapuze, Sweat-Korn, Rippen-Moiré.
+- Tee: keine Hängefalten, Profil wie eine Patrone (Seitenradius zu groß), Kragen zu hell und zu schmal, rund 13 % zu kurz, Nähte wie Paspeln, Waschung zu schwach, Rückendruck zu klein, Brustdruck zu hoch.
+- Cap: Schweißband vorne in der Untersicht nicht sichtbar, gleiche Stichrichtung in allen Flächen, Riemenenden scheinen durch, Krone ohne Stoffstruktur, Schattenfleck neben der Kappe.
 
 ## Offene Mängel nach Runde 5
 
