@@ -37,16 +37,16 @@
  "strick": {
   "tile": 0.05,
   "roughness": 0.95,
-  "sheen": 0.8,
-  "ton": 4.0,
-  "sheenTon": 0.22,
-  "meliert": 0.22,
-  "fuge": 1.0,
+  "sheen": 0.45,
+  "ton": 4.6,
+  "sheenTon": 0.2,
+  "meliert": 0.5,
+  "fuge": 0.4,
   "spiegel": 0.6,
   "rauMin": 0.92,
   "kanteMatt": 0.8,
-  "masche": 1.0,
-  "relief": 1.4
+  "masche": 2.4,
+  "relief": 1.8
  },
  "nylon": {
   "tile": 0.03,

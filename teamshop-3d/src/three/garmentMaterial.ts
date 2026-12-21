@@ -521,8 +521,10 @@ diffuseColor.rgb += 0.12 * wipeSeam(vObj);
 float fineK = 1.0 - smoothstep(uFine.x, uFine.y, length(fwidth(vUv0 * uOrmRepeat)));
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;
 // Maschenbild (nur Stoffe mit 'masche'): zwischen den Maschen dunkel, auf den Maschenschenkeln hell
-float maschR = smoothstep(0.74, 0.98, texture2D(uOrm, vUv0 * uOrmRepeat).r);
-diffuseColor.rgb *= mix(1.0, 0.45 + 0.75 * maschR, uMasche * fineK);
+// früher ausblenden als die übrige Feinstruktur: kleine Maschen schlagen sonst als Karo/Moiré durch
+float maschK = 1.0 - smoothstep(0.025, 0.07, length(fwidth(vUv0 * uOrmRepeat)));
+float maschR = smoothstep(0.8, 0.98, texture2D(uOrm, vUv0 * uOrmRepeat).r);
+diffuseColor.rgb *= mix(1.0, 0.45 + 0.75 * maschR, uMasche * maschK);
 diffuseColor.rgb *= 1.0 + var * uVariation * fineK;
 // Baumwollmelange: weiches Korn von wenigen Millimetern, auf Shop-Größe sichtbar
 vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
@@ -530,8 +532,13 @@ vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
 float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
 diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.5 * uMacro;
 // Garnmelange (nur Stoffe mit 'meliert', z. B. Strick): Fasern und Fäden von 0,5 bis 4 mm heller/dunkler
-float melN = vnoise(mq1 * 1500.0 + 1.3) * 0.5 + vnoise(mq2 * 640.0 + 4.1) * 0.3 + vnoise(mq1 * 260.0 + 7.9) * 0.2;
+// feinste Oktave nur, solange sie größer als ein Pixel ist (kein Flimmern)
+float melFein = 1.0 - smoothstep(0.0005, 0.0015, length(fwidth(vObj)));
+float melN = mix(0.5, vnoise(mq1 * 1500.0 + 1.3), melFein) * 0.5 + vnoise(mq2 * 640.0 + 4.1) * 0.3 + vnoise(mq1 * 260.0 + 7.9) * 0.2;
 diffuseColor.rgb *= 1.0 + (melN - 0.5) * 2.4 * uMeliert;
+// meliertes Garn: einzelne hellere Fasern als Sprenkel (Heather), nur solange sie aufgelöst werden
+float faser = smoothstep(0.6, 0.8, vnoise(mq2 * 1100.0 + 9.1)) * mix(0.35, 1.0, melFein);
+diffuseColor.rgb *= 1.0 + 2.2 * uMeliert * faser;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten

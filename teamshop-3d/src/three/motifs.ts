@@ -179,9 +179,12 @@ function patchHoehe(h: Float32Array, motivAlpha: Uint8ClampedArray, farbe: Uint8
       const koeper = 0.5 + 0.5 * Math.sin(((x * 0.8 + y) / (0.5 * mm)) * Math.PI)
       const rund = Math.sin(Math.min(1, o.e / kante) * Math.PI * 0.5)
       const schatten = Math.exp(-(((o.e - rand) / fuge) ** 2))
-      h[i] = rund * (0.6 + web + o.ring * (0.55 + 0.14 * o.s) - 0.35 * schatten + a * (0.2 + 0.07 * koeper))
+      h[i] = rund * (0.6 + web + o.ring * (0.55 + 0.14 * o.s) - 0.35 * schatten + a * (0.5 + 0.14 * koeper))
+      // erhabene Schrift wirft nach unten einen schmalen Schatten auf den Grund (Licht von oben)
+      const oben = y >= 4 ? motivAlpha[(i - 4 * W) * 4 + 3]! / 255 : 0
+      const wurf = a < 0.3 ? 0.4 * oben : 0
       // Farbe: Fuge und gerundete Kante im Schatten, Garn im Motiv leicht unruhig
-      const k = (1 - 0.55 * schatten) * (0.55 + 0.45 * rund) * (a > 0.3 ? 0.88 + 0.12 * koeper : 1)
+      const k = (1 - 0.55 * schatten) * (0.55 + 0.45 * rund) * (1 - wurf) * (a > 0.3 ? 0.84 + 0.16 * koeper : 1)
       farbe[i * 4] = farbe[i * 4]! * k
       farbe[i * 4 + 1] = farbe[i * 4 + 1]! * k
       farbe[i * 4 + 2] = farbe[i * 4 + 2]! * k
@@ -302,7 +305,7 @@ export function loadMotif(id: string, technique: Technique): Promise<MotifMaps> 
 }
 
 function motifPad(w: number, h: number, technique: Technique): number {
-  if (technique === 'patch') return Math.round(Math.max(w, h) * 0.06)
+  if (technique === 'patch') return Math.round(Math.max(w, h) * 0.045)
   if (technique === 'stick') return Math.round(Math.max(w, h) * 0.014) + 4
   return 4
 }

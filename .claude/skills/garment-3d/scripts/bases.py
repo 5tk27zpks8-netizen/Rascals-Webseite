@@ -435,10 +435,11 @@ class Beanie:
 
     def __init__(self, **kw):
         self.p = dict(
-            rx=0.086, ry=0.1, h=0.152,           # Kopfellipse, Höhe ab Bruchkante
-            z_s=0.03, pw=2.2,                    # bis z_s senkrecht, darüber Kuppel (Superellipse, rund-elliptisch)
-            umschlag=0.062, aussen=0.0045,       # Umschlaghöhe, Umschlag steht so weit über den Körper
-            rippen=56, tief=0.0013,              # Rippenzahl ringsum (Vielfaches von 8: Strickkarte), Rippenhöhe (±)
+            rx=0.086, ry=0.1, h=0.148,           # Kopfellipse, Höhe ab Bruchkante (Krone über dem Umschlag 9 cm)
+            z_s=0.05, pw=2.2,                    # bis z_s senkrecht (volle Flanken), darüber Kuppel (Superellipse)
+            umschlag=0.058, aussen=0.003,        # Umschlaghöhe, Umschlag steht so weit über den Körper
+            rippen=56, tief=0.001,               # Rippenzahl ringsum (Vielfaches von 8: Strickkarte), Rippenhöhe (±)
+            unruhe=0.0012,                       # leichte Unregelmäßigkeit der Krone, an der Spitze gerafft
             patch=None,                          # (x-halb, z-mitte, z-halb, Dicke) für den Aufnäher
             maschen_v=1.25,                      # Maschenreihen etwas niedriger als die Strick-Karte (Rippstrick)
             bommel=False,
@@ -489,6 +490,11 @@ class Beanie:
         nB = _normalen(PB)
         if np.mean(np.sum(nB[..., :2] * PB[..., :2], 2)) < 0:
             nB = -nB
+        # gestrickt statt gedreht: Krone leicht unregelmäßig, zur Spitze hin stärker und gerafft (Abnahmen)
+        tz = np.clip((z_rows - c) / (h - c), 0, 1)
+        wob = (0.6 * np.sin(2 * th + 0.7) + 0.4 * np.sin(3 * th + 2.1))[None, :] * (0.25 + 0.75 * smoothstep(0.4, 1.0, tz))[:, None]
+        raff = np.sin(7 * th + 0.4)[None, :] * (smoothstep(0.3, 0.06, r_rows) * (r_rows > 0.03))[:, None]
+        PB = PB + nB * (p["unruhe"] * (wob + 0.6 * raff))[..., None]
         # Rippen laufen zum Scheitel hin flacher aus (Abnahmen), unten volle Höhe
         ampB = np.clip((r_rows - 0.04) / 0.56, 0, 1) ** 1.5
         PB = PB + nB * (A * ampB[:, None] * g[None, :])[..., None]
@@ -606,11 +612,13 @@ class Beanie:
 
 
 def beanie():
-    # Katalog (Folie 41/42): kurze Fisherman-Beanie, breiter Umschlag (rund 0,44 der Höhe), grobe Rippe
+    # Katalog (Folie 41/42): kurze Fisherman-Beanie, breiter Umschlag (rund 0,39 der Höhe), grobe Rippe
     # (rund 54 Rippen ringsum, gut 1 cm), kein Bommel. Aufnäher 8 cm breit mittig vorne auf dem Umschlag.
     b = Beanie()
-    zm = 0.033
-    b.p["patch"] = (0.0395, zm, 0.021, 0.0018)  # 8 cm x 4,3 cm (Motiv mit Rand), 1,8 mm dick
+    # Patch 8 cm x 4,3 cm (products.json widthCm, Motiv mit Rand), 1,8 mm dick; füllt rund 74 % des Umschlags,
+    # oben etwas mehr Rand als unten
+    zm = 0.0285
+    b.p["patch"] = (0.0395, zm, 0.0214, 0.0018)
     b.p["zones"] = {"umschlag-mitte": ("front", 0.0, zm)}
     b.p["details"] = []
     b.p["bounds"] = ((-0.11, 0.11), (-0.12, 0.12), (-0.01, 0.16))
