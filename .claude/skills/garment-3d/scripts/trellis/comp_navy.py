@@ -40,7 +40,8 @@ neckm=cv2.GaussianBlur(neck.astype(np.float32),(0,0),2)
 print('Kragen-Innen-Texel',int(neck.sum()))
 # Rippstrick an Saumbund und Halsbündchen (feine Längsrippen, ca. 4 mm Abstand)
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-X,Y,Z=pos[...,0],pos[...,1],pos[...,2]
+SCL=(1.25,1.0,0.95)  # Navy-Schnitt in smooth.py skaliert: Zonen (Saum, Bündchen, Nähte) im unskalierten TRELLIS-Raum auswerten
+X,Y,Z=pos[...,0]/SCL[0],pos[...,1]/SCL[1],pos[...,2]/SCL[2]
 hem=cov*(1-ss(-0.420,-0.412,Z))*(1-ss(0.262,0.272,np.abs(X)))
 cuf=cov*(1-ss(-0.432,-0.422,Z))*ss(0.272,0.282,np.abs(X))
 arcF=np.arctan2(Y+0.065,X-np.sign(X)*0.312)*0.045
@@ -53,7 +54,7 @@ arcC=np.arctan2(Y-0.03,X)*0.12
 rC=0.5+0.5*np.sin(2*np.pi*arcC/0.0035)
 rib=hem*(rH-0.5)+cuf*(rF-0.5)  # Halsbündchen-Rippen kommen über band (Abstand zur Kante)
 ribm=np.maximum.reduce([hem,cuf])
-base=base*(1+0.14*rib-0.04*ribm)[...,None]
+base=base*(1+0.32*rib-0.04*ribm)[...,None]  # Navy: Rippen brauchen mehr Hell-Dunkel als Grau
 # Ansatznähte an Saum- und Ärmelbündchen (Doppelnaht)
 sH=(np.exp(-((Z+0.414)/0.0010)**2)+np.exp(-((Z+0.408)/0.0010)**2))*cov*(1-ss(0.262,0.272,np.abs(X)))
 sF=(np.exp(-((Z+0.427)/0.0010)**2)+np.exp(-((Z+0.421)/0.0010)**2))*cov*ss(0.272,0.282,np.abs(X))
@@ -97,7 +98,7 @@ inner=cov*(1-ss(0.045,0.06,dist))*ss(0.0,0.3,inward2)
 band=cov*(1-ss(0.023,0.026,dist))*(1-inner)
 seam=cov*(np.exp(-((dist-0.0265)/0.0010)**2)+np.exp(-((dist-0.0300)/0.0010)**2))*(1-inner)
 rB=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y-0.03,X)*0.12)/0.0035)
-base=base*(1+0.12*band*(rB-0.5))[...,None]
+base=base*(1+0.30*band*(rB-0.5))[...,None]
 base=base*(1-0.22*seam)[...,None]
 
 vz=np.zeros_like(band)
@@ -147,7 +148,8 @@ out=out*0.735  # Albedo für nichtmetallischen Stoff (Metallic 0) auf Katalog-He
 Image.fromarray((np.clip(out,0,1)*255).round().astype(np.uint8)).save(D+'tex_new.png')
 # Höhenkarte für Bump: Rippen an Bündchen + feine Fleece-Körnung, Druck glatt
 gf=octave(0.45); gf=0.6*gf+0.4*octave(1.0); gf/=gf.std()  # feine, ungerichtete Fleece-Körnung
-h=0.5+0.35*rib*2*(1-pr)+0.06*gf*(1-ribm)*(1-pr)-0.25*sS*(1-pr)
+h=0.5+0.50*rib*2*(1-pr)+0.06*gf*(1-ribm)*(1-pr)-0.25*sS*(1-pr)
+h=h+0.50*2*band*(rB-0.5)-0.25*np.clip(seam,0,1)-0.25*np.clip(sH+sF,0,1)  # dunkler Stoff: Rippen und Nähte müssen übers Relief kommen
 h[r0:r1,c0:c1]=0.5+0.15*(wrib-0.5)*(rr<76)+0.04*g[r0:r1,c0:c1]
 # Inselränder auffüllen (Padding), damit Filterung und Bump an UV-Kanten keine hellen Säume erzeugen
 Mk=cov.copy(); Mk[r0:r1,c0:c1]=True
