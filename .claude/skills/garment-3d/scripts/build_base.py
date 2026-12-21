@@ -849,10 +849,35 @@ def preview(objs, path, color):
     bpy.ops.render.render(write_still=True)
 
 
+def netz_objekt(b, lod):
+    """Grundschnitte mit eigenem Quad-Netz je LOD (Beanie): Netz mit Windung nach außen, UV je Ecke
+    (Maschen laufen entlang der Rippen), Vertexfarbe R = Verdeckung (Strahlen) x Rillen, G/B frei, A = 1."""
+    V, F, UV, rille = b.netz(lod)
+    me = bpy.data.meshes.new("stoff")
+    me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in F])
+    me.update()
+    ob = bpy.data.objects.new("stoff", me)
+    bpy.context.scene.collection.objects.link(ob)
+    uv = me.uv_layers.new(name="UVMap")
+    flat = [c for poly in UV for c in poly]
+    uv.data.foreach_set("uv", np.array(flat, dtype=np.float32).ravel())
+    ao = ao_rays(ob, 14, 0.04)
+    # Rillen im Rippstrick liegen im Schatten der Grate
+    ao = np.clip(ao * (1 - 0.62 * rille), 0.25, 1)
+    col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
+    n = len(V)
+    col.data.foreach_set("color", np.stack([ao, np.zeros(n), np.zeros(n), np.ones(n)], 1).astype(np.float32).ravel())
+    me.color_attributes.active_color = col
+    return ob
+
+
 def build(name, outdir, lods, prev=None, color="#21254b"):
     reset()
     b = bases.get(name)
-    vol, origin, h = evaluate_volume(b)
+    if hasattr(b, "netz"):
+        vol = origin = h = None
+    else:
+        vol, origin, h = evaluate_volume(b)
     mats = {
         "stoff": material("stoff", (0.8, 0.8, 0.8), 0.9, 0, 0.6),
         "innen": material("innen", (0.5, 0.5, 0.5), 0.95),
@@ -861,12 +886,15 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
         "metall": material("metall", (0.85, 0.85, 0.86), 0.25, 1.0),
         "band": material("band", (0.12, 0.12, 0.13), 0.9),
     }
-    if hasattr(b, "quad_crown"):
+    if hasattr(b, "netz"):
+        base_ob = None  # Netz entsteht je LOD in netz_objekt()
+    elif hasattr(b, "quad_crown"):
         Vq, Fq = b.quad_crown()
         base_ob = mesh_from_quad(b.kind, Vq, Fq)
     else:
         base_ob = mesh_from_volume(b, vol, origin, h)
-    base_ob.data.name = "stoff"
+    if base_ob is not None:
+        base_ob.data.name = "stoff"
     info = {"base": name, "kind": b.kind, "lods": {}}
     if b.kind == "cap":
         info["cap"] = {k: round(float(b.p[k]), 4) for k in ("rx", "ry", "h", "bend", "front", "pw")}
@@ -874,14 +902,17 @@ def build(name, outdir, lods, prev=None, color="#21254b"):
     if b.p.get("naht"):
         info["naht"] = b.p["naht"]
     for lod in lods:
-        ob = base_ob.copy()
-        ob.data = base_ob.data.copy()
-        bpy.context.scene.collection.objects.link(ob)
-        ob.name = "stoff"
-        decimate(ob, TARGET_TRIS[lod] / 2.1 * (0.62 if b.kind == "cap" else 1.0), b if lod == "detail" else None)
-        drape(ob, b)
-        vertex_attributes(ob, b, vol, origin, h)
-        box_uv(ob)
+        if base_ob is None:
+            ob = netz_objekt(b, lod)
+        else:
+            ob = base_ob.copy()
+            ob.data = base_ob.data.copy()
+            bpy.context.scene.collection.objects.link(ob)
+            ob.name = "stoff"
+            decimate(ob, TARGET_TRIS[lod] / 2.1 * (0.62 if b.kind == "cap" else 1.0), b if lod == "detail" else None)
+            drape(ob, b)
+            vertex_attributes(ob, b, vol, origin, h)
+            box_uv(ob)
         if b.p.get("naht"):
             me = ob.data
             ao = np.array([c.color[0] for c in me.color_attributes["Color"].data])

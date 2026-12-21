@@ -1,4 +1,47 @@
 {
+ "beanie": {
+  "base": "beanie",
+  "kind": "beanie",
+  "lods": {
+   "detail": {
+    "file": "beanie.glb",
+    "tris": 45696,
+    "bytes": 317288
+   },
+   "rack": {
+    "file": "beanie-rack.glb",
+    "tris": 8960,
+    "bytes": 73636
+   }
+  },
+  "zones": {
+   "umschlag-mitte": {
+    "position": [
+     0.0,
+     0.034,
+     0.10535
+    ],
+    "normal": [
+     -0.00122,
+     0.04166,
+     0.99913
+    ],
+    "side": "front"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.09289,
+    -0.00132,
+    -0.10689
+   ],
+   "max": [
+    0.09289,
+    0.1472,
+    0.10689
+   ]
+  }
+ },
  "bomberjacke": {
   "base": "bomberjacke",
   "kind": "top",

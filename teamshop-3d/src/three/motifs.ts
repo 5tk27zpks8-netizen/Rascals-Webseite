@@ -112,6 +112,35 @@ function satin(h: Float32Array, faden: Float32Array, ha: Uint8ClampedArray, hb: 
   }
 }
 
+function rundRechteck(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath()
+  c.moveTo(x + r, y)
+  c.arcTo(x + w, y, x + w, y + h, r)
+  c.arcTo(x + w, y + h, x, y + h, r)
+  c.arcTo(x, y + h, x, y, r)
+  c.arcTo(x, y, x + w, y, r)
+  c.closePath()
+}
+
+/** Patch-Grund: dunkles Rechteck (leicht gerundete Ecken), hellerer Kettelrand, gestrichelte Steppnaht innen. */
+function patchGrund(c: CanvasRenderingContext2D, W: number, H: number, pad: number) {
+  const rand = Math.max(2, pad * 0.22)
+  rundRechteck(c, 1, 1, W - 2, H - 2, pad * 0.25)
+  c.fillStyle = '#161619'
+  c.fill()
+  c.lineWidth = rand
+  c.strokeStyle = '#2b2c31'
+  rundRechteck(c, 1 + rand / 2, 1 + rand / 2, W - 2 - rand, H - 2 - rand, pad * 0.2)
+  c.stroke()
+  const ins = rand + pad * 0.28
+  c.setLineDash([pad * 0.22, pad * 0.12])
+  c.lineWidth = Math.max(1, pad * 0.07)
+  c.strokeStyle = '#4a4b52'
+  rundRechteck(c, ins, ins, W - 2 * ins, H - 2 * ins, pad * 0.12)
+  c.stroke()
+  c.setLineDash([])
+}
+
 /**
  * Erzeugt Farbe + Normalmap je Technik:
  * druck: flach, nur leichte Kante; stick: erhabene Kante + Satinstich-Fäden; patch: Aufnäher mit Rand und Steppnaht.
@@ -125,19 +154,9 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   color.height = H
   const c = color.getContext('2d', { willReadFrequently: true })!
   if (technique === 'patch') {
-    // Aufnäher: Motivumriss weich erweitert, heller Twill-Grund, dunkler Rand
-    c.filter = `blur(${pad * 0.5}px)`
-    c.drawImage(img, pad, pad)
-    c.filter = 'none'
-    const d = c.getImageData(0, 0, W, H)
-    for (let i = 0; i < d.data.length; i += 4) {
-      const a = d.data[i + 3]! > 6 ? 255 : 0
-      d.data[i] = 236
-      d.data[i + 1] = 232
-      d.data[i + 2] = 222
-      d.data[i + 3] = a
-    }
-    c.putImageData(d, 0, 0)
+    // Aufnäher wie im Katalog (Beanies, Folie 41/42): rechteckiger, dunkler Webgrund mit umkettetem Rand
+    // und umlaufender Steppnaht; das Motiv liegt darauf
+    patchGrund(c, W, H, pad)
   }
   if (technique === 'stick') {
     // erhabene Stickerei wirft einen schmalen, weichen Schatten auf den Stoff
@@ -174,6 +193,25 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     satin(h, faden, ha, wc.getImageData(0, 0, W, H).data, px.data, W, H)
   }
   else for (let i = 0; i < W * H; i++) h[i] = ha[i * 4 + 3]! / 255
+  if (technique === 'patch') {
+    // Kettelrand wulstig erhaben, Motiv leicht erhaben auf dem Webgrund
+    const mo = document.createElement('canvas')
+    mo.width = W
+    mo.height = H
+    const mc = mo.getContext('2d', { willReadFrequently: true })!
+    mc.filter = 'blur(1.5px)'
+    mc.drawImage(img, pad, pad)
+    const ma = mc.getImageData(0, 0, W, H).data
+    const rand = Math.max(2, pad * 0.22)
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = y * W + x
+        const e = Math.min(x, y, W - 1 - x, H - 1 - y)
+        const ring = e < rand * 1.6 ? Math.sin(Math.min(1, e / (rand * 1.6)) * Math.PI) : 0
+        h[i] = h[i]! + 0.35 * ring + 0.18 * (ma[i * 4 + 3]! / 255)
+      }
+    }
+  }
   const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 2.8 : 4.5
   const nimg = c.createImageData(W, H)
   for (let y = 0; y < H; y++) {

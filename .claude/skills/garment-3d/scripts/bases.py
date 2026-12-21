@@ -407,6 +407,199 @@ def cap_gebogen():
     return c
 
 
+# ---------------------------------------------------------------- Mützen
+def _ellipse_bogen(rx, ry, s):
+    """Winkel auf der Ellipse (vorne = -y) zu gleichmäßigen Bogenlängenanteilen s in [0, 1)."""
+    th = np.linspace(0, 2 * np.pi, 4097)
+    pts = np.stack([rx * np.sin(th), -ry * np.cos(th)], 1)
+    cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])
+    return np.interp(s * cum[-1], cum, th), float(cum[-1])
+
+
+def _normalen(P, wrap_cols=True):
+    """Flächennormalen eines Gitters P[reihe, spalte] (Spalten laufen ringsum)."""
+    ds = (np.roll(P, -1, axis=1) - np.roll(P, 1, axis=1)) if wrap_cols else np.gradient(P, axis=1)
+    dr = np.gradient(P, axis=0)
+    n = np.cross(dr, ds)
+    return n / np.maximum(np.linalg.norm(n, axis=2, keepdims=True), 1e-12)
+
+
+class Beanie:
+    """Rippstrick-Beanie mit Umschlag (Fisherman-Form, kurz, ohne Bommel), gefüllt wie auf einem Kopf.
+    Zwei Stofflagen als Quad-Netz: Körper (Krone bis zur Bruchkante unten) und Umschlag (Bruchkante, außen hoch,
+    oben ein gerundeter Wulst, der an der Krone anliegt). Die Rippen sind echte Geometrie: N Rippen rund um den
+    Kopf, oben zur Mitte zusammenlaufend; die Rillen werden über die Vertexfarbe (AO) dunkler."""
+
+    kind = "beanie"
+    thickness = 0.003
+
+    def __init__(self, **kw):
+        self.p = dict(
+            rx=0.086, ry=0.1, h=0.147, pw=3.1,   # Kopfform (Superellipsoid), Höhe ab Bruchkante
+            umschlag=0.064, aussen=0.0045,       # Umschlaghöhe, Umschlag steht so weit über den Körper
+            rippen=56, tief=0.0024,              # Rippenzahl ringsum (Vielfaches von 8: Strickkarte), Rippenhöhe (±)
+            patch=None,                          # (x-halb, z-mitte, z-halb, Glättung) für den Aufnäher
+            maschen_v=1.25,                      # Maschenreihen etwas niedriger als die Strick-Karte (Rippstrick)
+            bommel=False,
+        )
+        self.p.update(kw)
+
+    def r_n(self, z):
+        """relativer Radius des Körpers in der Höhe z (1 = Kopfellipse)"""
+        p = self.p
+        t = np.clip(np.asarray(z, float) / p["h"], 0, 1)
+        return (1 - t ** p["pw"]) ** (1 / p["pw"])
+
+    def netz(self, lod="detail"):
+        """Quad-Netz je LOD. Rückgabe: V (n,3), F (Flächen), UV je Ecke (Liste wie F), Rille (0..1 je Punkt)."""
+        p = self.p
+        fein = lod == "detail"
+        N, A, t = p["rippen"], p["tief"], self.thickness
+        # Spalten je Rippe: Grat (0), Flanke, Rille (0,5), Flanke; Rillen schmaler als die Grate
+        frac, gv = ([0.0, 0.3, 0.5, 0.7], [1.0, 0.6, -1.0, 0.6]) if fein else ([0.0, 0.5], [1.0, -1.0])
+        s = np.array([(k + f) / N for k in range(N) for f in frac])
+        g = np.tile(gv, N)
+        nc = len(s)
+        th, umfang = _ellipse_bogen(p["rx"], p["ry"], s)
+        ex, ey = p["rx"] * np.sin(th), -p["ry"] * np.cos(th)
+        hn = np.stack([np.sin(th) / p["rx"], -np.cos(th) / p["ry"]], 1)
+        hn /= np.linalg.norm(hn, axis=1, keepdims=True)
+        c, d_o = p["umschlag"], p["aussen"]
+        rho_f = (d_o + t) / 2          # Bruchkante: Halbkreis um beide Lagen
+        rho_t = 0.0035                 # Wulst oben am Umschlag
+
+        # --- Körper: Superellipsoid von der Bruchkante bis kurz vor den Scheitel
+        pw, h = p["pw"], p["h"]
+        a0 = math.asin((rho_f / h) ** (pw / 2))
+        a1 = math.acos(0.02 ** (pw / 2))
+        aa = np.linspace(a0, a1, 2000)
+        rr = np.cos(aa) ** (2 / pw)
+        zz = h * np.sin(aa) ** (2 / pw)
+        Rm = math.sqrt((p["rx"] ** 2 + p["ry"] ** 2) / 2)
+        L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(rr) * Rm, np.diff(zz)))])
+        z_vers = c - 0.009             # darunter verdeckt der Umschlag den Körper: wenige Reihen
+        L_vers = float(np.interp(z_vers, zz, L))
+        n_vers, n_sicht = (3, 27) if fein else (1, 11)
+        Lr = np.concatenate([np.linspace(0, L_vers, n_vers + 1)[:-1], np.linspace(L_vers, L[-1], n_sicht)])
+        r_rows = np.interp(Lr, L, rr)
+        z_rows = np.interp(Lr, L, zz)
+        PB = np.stack([ex[None, :] * r_rows[:, None], ey[None, :] * r_rows[:, None], np.broadcast_to(z_rows[:, None], (len(Lr), nc))], 2)
+        nB = _normalen(PB)
+        if np.mean(np.sum(nB[..., :2] * PB[..., :2], 2)) < 0:
+            nB = -nB
+        # Rippen laufen zum Scheitel hin flacher aus (Abnahmen), unten volle Höhe
+        ampB = np.clip((r_rows - 0.04) / 0.56, 0, 1) ** 1.5
+        PB = PB + nB * (A * ampB[:, None] * g[None, :])[..., None]
+        vB = (Lr + rho_f) / 0.1 * p["maschen_v"]
+
+        # --- Umschlag: Profil (Abstand d zur Körperfläche, Höhe z)
+        n_fold, n_gerade, n_wulst = (6, 10, 4) if fein else (3, 2, 2)
+        prof = []
+        dc = (d_o - t) / 2
+        for al in np.linspace(math.pi, 2 * math.pi, n_fold + 1):
+            prof.append((dc + rho_f * math.cos(al), rho_f + rho_f * math.sin(al)))
+        for zg in np.linspace(rho_f, c - rho_t, n_gerade + 1)[1:]:
+            prof.append((d_o, zg))
+        for al in np.linspace(0, math.pi / 2, n_wulst + 1)[1:]:
+            prof.append((d_o - rho_t + rho_t * math.cos(al), c - rho_t + rho_t * math.sin(al)))
+        prof = np.array(prof)
+        lu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(prof, axis=0), axis=1))])
+        rz = self.r_n(prof[:, 1])
+        PU = np.stack([
+            ex[None, :] * rz[:, None] + hn[None, :, 0] * prof[:, 0:1],
+            ey[None, :] * rz[:, None] + hn[None, :, 1] * prof[:, 0:1],
+            np.broadcast_to(prof[:, 1:2], (len(prof), nc)),
+        ], 2)
+        nU = _normalen(PU)
+        # außen am geraden Teil zeigt die Normale vom Kopf weg
+        mid = n_fold + n_gerade // 2
+        if np.mean(np.sum(nU[mid, :, :2] * PU[mid, :, :2], 1)) < 0:
+            nU = -nU
+        gU = np.broadcast_to(g[None, :], (len(prof), nc)).copy()
+        # an Bruchkante und Wulst laufen die Rippen flacher aus: Kanten fast gerade wie im Katalog
+        kante = np.ones(len(prof))
+        kante[: n_fold + 1] = 0.55 + 0.45 * np.clip((prof[: n_fold + 1, 0] - dc) / rho_f, 0, 1)
+        kante[-n_wulst:] = np.linspace(0.75, 0.4, n_wulst)
+        gU *= kante[:, None]
+        if p.get("patch"):
+            # Aufnäher drückt die Rippen flach: Rillen halb gefüllt, gleichmäßige Fläche unter dem Motiv
+            xh, zm, zh, k = p["patch"]
+            X, Y, Z = PU[..., 0], PU[..., 1], PU[..., 2]
+            f = smoothstep(xh + 0.003, xh - 0.003, np.abs(X)) * smoothstep(zh + 0.003, zh - 0.003, np.abs(Z - zm)) * (Y < 0)
+            gU = gU * (1 - f * k) + f * k * 0.5
+        PU = PU + nU * (A * gU)[..., None]
+        vU = lu / 0.1 * p["maschen_v"]
+
+        # --- Flächen (Windung so, dass die Normale nach außen zeigt), UV je Ecke
+        V, F, UV = [], [], []
+        rille = []
+        # zwei Maschenstäbchen (Strick-Karte: 8 je Kachel) je Rippe, eines mittig auf dem Grat; ringsum ganzzahlig
+        u_col = (s + 0.25 / N) * N / 8.0
+        u_end = (1 + 0.25 / N) * N / 8.0
+
+        def gitter(P, vv, gg, flip):
+            off = len(V)
+            nr = P.shape[0]
+            for i in range(nr):
+                for j in range(nc):
+                    V.append(tuple(float(q) for q in P[i, j]))
+                    rille.append(float((1 - gg[i, j]) / 2))
+            for i in range(nr - 1):
+                for j in range(nc):
+                    j1 = (j + 1) % nc
+                    uj, uj1 = u_col[j], (u_col[j1] if j1 else u_end)
+                    f = [off + i * nc + j, off + i * nc + j1, off + (i + 1) * nc + j1, off + (i + 1) * nc + j]
+                    uv = [(uj, vv[i]), (uj1, vv[i]), (uj1, vv[i + 1]), (uj, vv[i + 1])]
+                    if flip:
+                        f, uv = f[::-1], uv[::-1]
+                    F.append(tuple(f))
+                    UV.append(uv)
+            return off
+
+        def ausrichten(P):
+            # Windung (i, j) -> Normale = d/dj x d/di; Vorzeichen gegen die Außenrichtung prüfen
+            dj = np.roll(P, -1, axis=1) - P
+            di = np.gradient(P, axis=0)
+            n = np.cross(dj, di)
+            return n
+
+        gB = np.broadcast_to(g[None, :] * ampB[:, None], PB.shape[:2])
+        nb = ausrichten(PB)
+        flipB = np.mean(np.sum(nb[..., :2] * PB[..., :2], 2) + nb[..., 2] * 0.2) < 0
+        offB = gitter(PB, vB, gB, flipB)
+        # Scheitel: Fächer zum Mittelpunkt
+        top = len(V)
+        V.append((0.0, 0.0, h + 0.0002))
+        rille.append(0.0)
+        last = offB + (PB.shape[0] - 1) * nc
+        vtop = vB[-1] + 0.004 / 0.1
+        for j in range(nc):
+            j1 = (j + 1) % nc
+            uj, uj1 = u_col[j], (u_col[j1] if j1 else u_end)
+            f = [last + j, last + j1, top]
+            uv = [(uj, vB[-1]), (uj1, vB[-1]), ((uj + uj1) / 2, vtop)]
+            if flipB:
+                f, uv = f[::-1], uv[::-1]
+            F.append(tuple(f))
+            UV.append(uv)
+        nu = ausrichten(PU)
+        flipU = np.mean(np.sum(nu[mid, :, :2] * PU[mid, :, :2], 1)) < 0
+        gitter(PU, vU, gU, flipU)
+        return np.array(V), F, UV, np.array(rille)
+
+
+def beanie():
+    # Katalog (Folie 41/42): kurze Fisherman-Beanie, breiter Umschlag (rund 0,44 der Höhe), grobe Rippe
+    # (rund 54 Rippen ringsum, gut 1 cm), kein Bommel. Aufnäher 8 cm breit mittig vorne auf dem Umschlag.
+    b = Beanie()
+    zm = 0.034
+    b.p["patch"] = (0.041, zm, 0.0235, 1.0)  # 8 cm x 4,4 cm (Motiv mit Rand), Rippen darunter flach
+    b.p["zones"] = {"umschlag-mitte": ("front", 0.0, zm)}
+    b.p["details"] = []
+    b.p["bounds"] = ((-0.11, 0.11), (-0.12, 0.12), (-0.01, 0.16))
+    return b
+
+
 # ---------------------------------------------------------------- klassisch modelliert (Quad-Netz, quad.py)
 def hoodie_quad(zip=False):
     t = Top(
@@ -662,6 +855,7 @@ BASES = {
     "winterjacke": winterjacke_quad,
     "bomberjacke": bomber_quad,
     "cap-gebogen": cap_gebogen,
+    "beanie": beanie,
 }
 
 

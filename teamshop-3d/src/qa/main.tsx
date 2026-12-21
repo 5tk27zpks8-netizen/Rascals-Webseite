@@ -41,9 +41,9 @@ function QaView() {
   const radius = 1.04 * Math.max(max.x - pivot.x, pivot.x - min.x, max.z - pivot.z, pivot.z - min.z)
   // Bildformat 700×900: sichtbare Breite = Höhe × 0,778; Drehung braucht die volle Breite 2·Radius
   const h = Math.max(top - min.y, (radius * 2) / (700 / 900)) * 1.14
-  // Kopfbedeckungen wie im Katalog leicht von oben (14°), Kleidung frontal
+  // Kopfbedeckungen wie im Katalog leicht von oben (Caps 14°, Beanies 8°), Kleidung frontal
   const dist = h / (2 * Math.tan((22 * Math.PI) / 360))
-  const elev = info.kind === 'cap' ? (14 * Math.PI) / 180 : 0
+  const elev = info.kind === 'cap' ? (14 * Math.PI) / 180 : info.kind === 'beanie' ? (8 * Math.PI) / 180 : 0
   const camPos: [number, number, number] = [center.x, center.y + Math.sin(elev) * dist, Math.cos(elev) * dist]
   return (
     <Canvas
