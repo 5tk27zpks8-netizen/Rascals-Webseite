@@ -580,7 +580,11 @@ reflectedLight.indirectDiffuse *= vao;
 reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
 reflectedLight.indirectSpecular *= vao;
 reflectedLight.indirectDiffuse *= uHell;
-reflectedLight.indirectSpecular *= uHell;`,
+reflectedLight.indirectSpecular *= uHell;
+// Silhouette (Modul E): auch direktes Licht dämpfen, nur der Saum zur Kamera hin bleibt, dazu ein kühles Kantenlicht
+float randW = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 3.0);
+reflectedLight.directDiffuse *= mix(uHell, 1.0, randW);
+reflectedLight.directDiffuse += vec3(0.62, 0.71, 1.0) * 0.35 * pow(randW, 1.3) * (1.0 - uHell) * diffuseColor.a;`,
       )
   }
   m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${capInnen ? 'ci' : ''}-${naht ? 'naht' : ''}-${kat ? (kat.hinten ? 'kh' : 'kv') : ''}`

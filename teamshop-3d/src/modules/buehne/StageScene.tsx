@@ -26,7 +26,8 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export function drehKurve(p: CatalogProduct): [number, number][] {
   const hinten = p.prints.length > 0 && p.prints.every((d) => d.zone.startsWith('ruecken') || d.zone.startsWith('nacken'))
   const zwei = hinten ? -Math.PI + 0.35 : 0.35
-  const drei = hinten ? -2 * Math.PI + 0.6 : -Math.PI + 0.6
+  // Kapitel 3 (Bestellen): Dreiviertel von vorn
+  const drei = hinten ? -2 * Math.PI + 0.9 : -0.9
   const voll = -2 * Math.PI
   return [
     [0, 0],
@@ -92,7 +93,9 @@ function Ring() {
   const basis = [1, 1, 0.55, 0.35]
   // In den Kapiteln ist der Ring weg (Video 3,2 s ff.), danach kommt er wieder
   useFrame(() => {
-    const f = 1 - flutBei(buehne.p)
+    const p = buehne.p
+    // verschwindet schon mit dem ersten Scroll, vor der Flut
+    const f = 1 - Math.max(flutBei(p), smooth(0, 0.08, p) * (1 - smooth(0.9, 0.98, p)))
     mats.current.forEach((m, i) => m && (m.opacity = basis[i]! * f))
     if (ref.current) ref.current.visible = f > 0.01
   })
@@ -100,7 +103,7 @@ function Ring() {
     if (m) mats.current[i] = m
   }
   return (
-    <group ref={ref} position={[0, 0.82, -0.15]}>
+    <group ref={ref} position={[0, 0.78, -0.15]}>
       <mesh rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.24, 0.011, 12, 96]} />
         <meshBasicMaterial ref={setM(0)} color="#dfe8ff" transparent toneMapped={false} />
@@ -126,26 +129,30 @@ const SOCKEL_Y = -0.46
 function Sockel() {
   const glow = useMemo(() => glowTexture(), [])
   const ref = useRef<THREE.Group>(null)
+  const koerper = useRef<THREE.MeshStandardMaterial>(null)
+  const kante = useRef<THREE.MeshBasicMaterial>(null)
   const schein = useRef<THREE.MeshBasicMaterial>(null)
-  // In der Story sinkt der Sockel aus dem Bild, sein Schein ist sofort weg
+  // Mit dem ersten Scroll blendet der Sockel zusammen mit dem Licht aus (nur leicht absinkend)
   useFrame(() => {
     const g = ref.current
     if (!g) return
     const p = buehne.p
-    const weg = smooth(0.02, 0.16, p) * (1 - smooth(0.82, 0.98, p))
-    g.position.y = SOCKEL_Y - weg * 0.5
-    g.visible = weg < 0.98
-    if (schein.current) schein.current.opacity = 0.4 * (1 - smooth(0.0, 0.05, p) * (1 - smooth(0.9, 0.98, p)))
+    const weg = smooth(0.0, 0.08, p) * (1 - smooth(0.9, 0.98, p))
+    g.position.y = SOCKEL_Y - weg * 0.12
+    g.visible = weg < 0.99
+    if (koerper.current) koerper.current.opacity = 1 - weg
+    if (kante.current) kante.current.opacity = 1 - weg
+    if (schein.current) schein.current.opacity = 0.4 * (1 - smooth(0.0, 0.04, p) * (1 - smooth(0.9, 0.98, p)))
   })
   return (
     <group ref={ref} position={[0, SOCKEL_Y, 0]}>
       <mesh receiveShadow>
         <cylinderGeometry args={[0.3, 0.33, 0.05, 64]} />
-        <meshStandardMaterial color="#10121c" roughness={0.35} metalness={0.6} />
+        <meshStandardMaterial ref={koerper} color="#10121c" roughness={0.35} metalness={0.6} transparent />
       </mesh>
       <mesh position-y={0.026} rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.3, 0.004, 8, 96]} />
-        <meshBasicMaterial color="#b9c6ff" toneMapped={false} />
+        <meshBasicMaterial ref={kante} color="#b9c6ff" transparent toneMapped={false} />
       </mesh>
       <mesh position-y={0.028} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[0.9, 0.9]} />
@@ -189,6 +196,8 @@ function Kegel({ heroRef }: { heroRef: React.MutableRefObject<THREE.Vector3> }) 
   const kegel = useRef<THREE.Mesh>(null)
   const mat = useMemo(() => kegelMaterial(), [])
   const quelle = useMemo(() => new THREE.Vector3(-1.3, 1.5, 0.9), [])
+  const punkt = useRef<THREE.SpotLight>(null)
+  const ziel = useMemo(() => new THREE.Object3D(), [])
   useEffect(() => () => mat.dispose(), [mat])
   useFrame(() => {
     const h = halter.current
@@ -196,8 +205,15 @@ function Kegel({ heroRef }: { heroRef: React.MutableRefObject<THREE.Vector3> }) 
     if (!h || !k) return
     const p = buehne.p
     const s = smooth(0.29, 0.34, p) * (1 - smooth(0.54, 0.59, p))
-    mat.uniforms.uStaerke!.value = 0.07 * s
+    mat.uniforms.uStaerke!.value = 0.2 * s
     h.visible = s > 0.01
+    // heller Fleck auf der Druckstelle (Brust)
+    if (punkt.current) {
+      punkt.current.intensity = 30 * s
+      punkt.current.position.copy(quelle)
+      ziel.position.set(heroRef.current.x, heroRef.current.y + 0.18, heroRef.current.z + 0.1)
+      ziel.updateMatrixWorld()
+    }
     if (!h.visible) return
     h.position.copy(quelle)
     h.lookAt(heroRef.current.x, heroRef.current.y + 0.18, heroRef.current.z)
@@ -206,12 +222,16 @@ function Kegel({ heroRef }: { heroRef: React.MutableRefObject<THREE.Vector3> }) 
     k.position.set(0, 0, laenge / 2)
   })
   return (
+    <>
+      <spotLight ref={punkt} angle={0.09} penumbra={0.6} distance={8} decay={2} intensity={0} target={ziel} />
+      <primitive object={ziel} />
     <group ref={halter}>
       {/* Spitze an der Quelle, Öffnung zum Teil */}
       <mesh ref={kegel} rotation-x={-Math.PI / 2} material={mat}>
         <coneGeometry args={[0.5, 1, 48, 1, true]} />
       </mesh>
     </group>
+    </>
   )
 }
 
@@ -242,8 +262,8 @@ function Schriftzug({ portrait }: { portrait: boolean }) {
     }
   })
   return (
-    <mesh ref={ref} position={[0, portrait ? 0.2 : 0.1, -0.9]}>
-      <planeGeometry args={portrait ? [1.7, 1.7] : [4.7, 1.18]} />
+    <mesh ref={ref} position={[0, portrait ? 0.28 : 0.1, -0.9]}>
+      <planeGeometry args={portrait ? [1.5, 1.5] : [4.7, 1.18]} />
       <meshBasicMaterial ref={mat} map={tex} color="#ffd9cf" transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>
   )
@@ -267,7 +287,7 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
   const [hookFit, setHookFit] = useState<HookFit | null>(null)
   const hangY = hookFit ? hookFit.top - 2 * 0.0019 - ROD_R : d.top
   const lod = aktiv ? 'detail' : 'rack'
-  const spacing = portrait ? 0.62 : 0.8
+  const spacing = portrait ? 0.78 : 0.8
   // Nachschwingen nach dem Wechsel: gedämpfte Feder, angestoßen von der Geschwindigkeit der Reihe
   const feder = useRef({ last: Number.NaN, s: 0, v: 0 })
 
@@ -286,8 +306,10 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
     const x = slot * spacing * (1 + weg * 2.2)
     // in den Kapiteln noch etwas näher; beim Schriftzug mittig vor der Schrift
     const naeher = smooth(0.28, 0.45, p) * (1 - smooth(0.76, 0.98, p))
-    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.4))
-    const y = HANG_Y + c * nah * (portrait ? 0.14 : 0.05) - weg * 0.1
+    // Kapitel 2 (Veredelung): Nahaufnahme der Druckstelle
+    const nahauf = smooth(0.29, 0.36, p) * (1 - smooth(0.43, 0.5, p))
+    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.4) + nahauf * (portrait ? 0.3 : 0.4))
+    const y = HANG_Y + c * (nah * (portrait ? 0.14 : 0.05) - nahauf * 0.14 - schriftBei(p) * 0.12) - weg * 0.1
     const seite = portrait ? 0 : 0.36 * (1 - schriftBei(p))
     g.position.set(x + c * nah * seite, y, z)
     g.visible = a < 2.6 + weg * 2
@@ -312,7 +334,7 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation()
-    if (buehne.p > 0.03) return
+    if (useBuehne.getState().bewegt) return
     const slot = Math.round(slotVon(index, buehne.pos, n))
     if (slot !== 0) buehneApi.gehe(slot)
   }
@@ -378,7 +400,7 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
     const p = buehne.p
     const nah = anflugBei(p)
     // Licht folgt dem Teil nach vorn; beim Schriftzug kurz heller
-    s.intensity = 40 * buehne.licht * (1 + 0.3 * schriftBei(p))
+    s.intensity = (portrait ? 30 : 40) * buehne.licht * (1 + 0.3 * schriftBei(p)) * (1 - 0.3 * nah)
     s.position.set(heroRef.current.x * 0.6 - 0.2, 2.1, 2.0 + nah * 0.8)
     target.position.copy(heroRef.current)
     target.updateMatrixWorld()
@@ -396,10 +418,10 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
       </Environment>
       <ambientLight intensity={0.03} />
       {/* Kantenlicht von hinten links/rechts: die äußeren Teile bleiben Silhouetten mit schmalem Saum */}
-      <directionalLight ref={kante1} position={[-2.4, 1.4, -2.6]} intensity={2.4} color="#a9b8ff" />
-      <directionalLight ref={kante2} position={[2.4, 1.2, -2.6]} intensity={2.0} color="#c3ccff" />
+      <directionalLight ref={kante1} position={[-2.4, 1.4, -2.6]} intensity={5} color="#a9b8ff" />
+      <directionalLight ref={kante2} position={[2.4, 1.2, -2.6]} intensity={4.2} color="#c3ccff" />
       <primitive object={target} />
-      <spotLight ref={spot} angle={0.22} penumbra={0.75} distance={9} decay={2} intensity={0} target={target} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
+      <spotLight ref={spot} angle={portrait ? 0.16 : 0.22} penumbra={0.75} distance={9} decay={2} intensity={0} target={target} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <Ring />
       <Sockel />
       <Kegel heroRef={heroRef} />

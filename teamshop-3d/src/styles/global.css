@@ -1076,23 +1076,27 @@ body.buehne-seite .marke small {
 }
 .buehne-ende {
   position: absolute;
-  left: 50%;
-  bottom: 8vh;
-  transform: translateX(-50%);
+  right: clamp(16px, 3vw, 40px);
+  bottom: 18px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  animation: zeile-hoch-ein 400ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  gap: 4px;
+  animation: ende-ein 400ms cubic-bezier(0.215, 0.61, 0.355, 1) both;
 }
-@keyframes zeile-hoch-ein {
+.buehne-ende .buehne-knopf {
+  margin-top: 0;
+}
+.buehne-ende > * {
+  white-space: nowrap;
+}
+@keyframes ende-ein {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: translate(-50%, 0);
+    transform: translateY(0);
   }
 }
 .buehne-nach-oben {
@@ -1115,6 +1119,12 @@ body.buehne-seite .marke small {
     right: auto;
     left: 50%;
     transform: translateX(-50%);
+  }
+  .buehne-ende {
+    right: 50%;
+    bottom: 10px;
+    transform: translateX(50%);
+    animation: none;
   }
   .buehne-pfeile {
     top: 44%;

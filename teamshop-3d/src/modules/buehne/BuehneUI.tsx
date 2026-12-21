@@ -83,7 +83,8 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
       const k = kapitelVon(buehne.p)
       const st = useBuehne.getState()
       if (k !== st.kapitel) st.setKapitel(k)
-      const b = buehne.p > 0.02
+      // am Ende kehrt die Bühne mit Name und Pfeilen zurück
+      const b = buehne.p > 0.02 && buehne.p < 0.97
       if (b !== st.bewegt) st.setBewegt(b)
       if (linie.current) linie.current.style.transform = `scaleX(${buehne.p})`
     }
@@ -94,7 +95,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
   // Tastatur: Pfeile wechseln das Teil, solange die Bühne zu sehen ist
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || buehne.p > 0.03) return
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || useBuehne.getState().bewegt) return
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         e.preventDefault()
         buehneApi.gehe(e.key === 'ArrowRight' ? 1 : -1)
@@ -172,7 +173,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
         </button>
       </div>
 
-      <p className="buehne-hinweis" data-weg={!aufBuehne}>
+      <p className="buehne-hinweis" data-weg={!aufBuehne || kapitel === 5}>
         Scrollen für die Geschichte
       </p>
 
