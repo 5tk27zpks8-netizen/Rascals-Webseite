@@ -37,15 +37,15 @@ test.describe('Modul E: dunkle Bühne', () => {
     await expect(page.locator('canvas')).toBeVisible()
     const scrollZu = (p: number) => page.evaluate((p) => window.scrollTo(0, p * (document.documentElement.scrollHeight - innerHeight)), p)
 
-    await scrollZu(0.18)
+    await scrollZu(0.22)
     const text = page.locator('.buehne-text')
     await expect(text.getByRole('heading', { level: 2 })).toBeVisible({ timeout: 15000 })
     await expect(page.getByRole('region', { name: 'Teil auf der Bühne' })).toHaveAttribute('data-weg', 'true')
 
-    await scrollZu(0.4)
+    await scrollZu(0.37)
     await expect(text.getByText('Veredelung')).toBeVisible({ timeout: 15000 })
 
-    await scrollZu(0.62)
+    await scrollZu(0.51)
     await expect(text.getByText('Bestellen')).toBeVisible({ timeout: 15000 })
     await expect(text.getByRole('link', { name: 'Im Detail ansehen' })).toHaveAttribute('href', /\/produkt\//)
 

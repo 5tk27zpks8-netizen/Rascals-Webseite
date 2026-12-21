@@ -2,8 +2,31 @@ import type { CatalogProduct } from '../../data/catalog'
 import { GRUPPEN_NAME } from '../stange/kategorien'
 import { farbname, variantenName } from '../stange/farben'
 
-/** Grenzen der Scroll-Story (Anteil 0..1), gemessen in Video 00-14-18: Kapitel bei 25/50/75 %, dann Schriftzug, dann dunkel. */
-export const KAPITEL_GRENZEN = [0.04, 0.25, 0.5, 0.75, 0.9] as const
+/**
+ * Grenzen der Scroll-Story (Anteil 0..1), aus Video 00-14-18 (3,2–10,6 s):
+ * Text erst nach ≈65 % des Anflugs, drei Kapitel, Schriftzug bei ≈58–74 %, danach ein langer Rückweg ins Dunkle (≈27 %).
+ */
+export const KAPITEL_GRENZEN = [0.15, 0.3, 0.45, 0.58, 0.74] as const
+
+const glatt = (a: number, b: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+/** Anflug des Hauptteils (0..1): kommt zwischen 2 und 20 % nach vorn, geht ab 76 % zurück auf den Platz */
+export function anflugBei(p: number): number {
+  return glatt(0.02, 0.2, p) * (1 - glatt(0.76, 0.98, p))
+}
+
+/** Rote Flut im Raum (0..1) */
+export function flutBei(p: number): number {
+  return glatt(0.06, 0.22, p) * (1 - glatt(0.74, 0.94, p))
+}
+
+/** Großer Schriftzug hinter dem Teil (0..1) */
+export function schriftBei(p: number): number {
+  return glatt(0.58, 0.64, p) * (1 - glatt(0.72, 0.77, p))
+}
 
 /** 0 = Bühne, 1–3 = Textkapitel, 4 = großer Schriftzug, 5 = Rückweg ins Dunkle */
 export function kapitelVon(p: number): number {

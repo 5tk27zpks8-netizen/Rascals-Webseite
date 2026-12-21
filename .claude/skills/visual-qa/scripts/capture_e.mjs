@@ -59,11 +59,11 @@ await wait(4000)
 console.log('Story mit:', await name())
 
 const punkte = [
-  ['e4-anflug', 0.14],
-  ['e5-kapitel1', 0.2],
-  ['e6-kapitel2', 0.42],
-  ['e7-kapitel3', 0.62],
-  ['e8-schrift', 0.83],
+  ['e4-anflug', 0.1],
+  ['e5-kapitel1', 0.23],
+  ['e6-kapitel2', 0.39],
+  ['e7-kapitel3', 0.53],
+  ['e8-schrift', 0.68],
   ['e9-ende', 1],
 ]
 for (const [n, p] of punkte) {

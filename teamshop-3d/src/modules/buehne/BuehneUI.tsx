@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import type { CatalogProduct } from '../../data/catalog'
@@ -7,14 +7,9 @@ import { routeToPath, useRouter } from '../../lib/router'
 import { motion, prefersReducedMotion, token } from '../../motion/tokens'
 import { buehne, useBuehne } from './state'
 import { buehneApi } from './api'
-import { kapitelInhalt, kapitelVon, namensZeilen, raumFarbe } from './inhalt'
+import { flutBei, kapitelInhalt, kapitelVon, namensZeilen, raumFarbe } from './inhalt'
 
 gsap.registerPlugin(ScrollTrigger)
-
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
-  return t * t * (3 - 2 * t)
-}
 
 /** Farbiger Raum hinter der Bühne: Grundton aus dem mittleren Teil, beim Scrollen flutet die Vereinsfarbe Rot. */
 export function BuehneRaum({ items }: { items: CatalogProduct[] }) {
@@ -30,7 +25,7 @@ export function BuehneRaum({ items }: { items: CatalogProduct[] }) {
     })
     const tick = () => {
       const p = buehne.p
-      el.style.setProperty('--flut', String(smooth(0.06, 0.22, p) * (1 - smooth(0.88, 0.97, p))))
+      el.style.setProperty('--flut', String(flutBei(p)))
       el.style.setProperty('--licht', String(buehne.licht))
     }
     gsap.ticker.add(tick)
@@ -73,6 +68,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
   const navigate = useRouter((s) => s.navigate)
   const index = useBuehne((s) => s.index)
   const kapitel = useBuehne((s) => s.kapitel)
+  const bewegt = useBuehne((s) => s.bewegt)
   const linie = useRef<HTMLDivElement>(null)
   const produkt = items[index]!
   const zeilen = useMemo(() => namensZeilen(produkt, variantsOf(produkt)), [produkt])
@@ -85,7 +81,10 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
   useEffect(() => {
     const tick = () => {
       const k = kapitelVon(buehne.p)
-      if (k !== useBuehne.getState().kapitel) useBuehne.getState().setKapitel(k)
+      const st = useBuehne.getState()
+      if (k !== st.kapitel) st.setKapitel(k)
+      const b = buehne.p > 0.02
+      if (b !== st.bewegt) st.setBewegt(b)
       if (linie.current) linie.current.style.transform = `scaleX(${buehne.p})`
     }
     gsap.ticker.add(tick)
@@ -116,8 +115,18 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
     }
   }, [items])
 
-  const aufBuehne = kapitel === 0
-  const text = kapitel >= 1 && kapitel <= 3 ? inhalt[kapitel - 1]! : null
+  const aufBuehne = !bewegt
+  // Kapiteltext: der alte Block schiebt sich erst aus der Maske, dann kommt der neue
+  const ziel = kapitel >= 1 && kapitel <= 3 ? `${produkt.id}|${kapitel}` : ''
+  const [gezeigt, setGezeigt] = useState('')
+  useEffect(() => {
+    if (ziel === gezeigt) return
+    const t = window.setTimeout(() => setGezeigt(ziel), gezeigt ? (prefersReducedMotion() ? 0 : 250) : 0)
+    return () => window.clearTimeout(t)
+  }, [ziel, gezeigt])
+  const aus = gezeigt !== ziel
+  const gezeigtKapitel = gezeigt ? Number(gezeigt.split('|')[1]) : 0
+  const text = gezeigtKapitel ? inhalt[gezeigtKapitel - 1]! : null
   const zeileStil = (i: number) => ({ animationDuration: `${nameT.duration}s`, animationDelay: `${prefersReducedMotion() ? 0 : i * motion.stageName.stagger}s` })
   const detailHref = routeToPath({ name: 'produkt', id: produkt.id })
   const geheDetail = (e: React.MouseEvent) => {
@@ -168,7 +177,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
       </p>
 
       {text && (
-        <article className="buehne-text" key={`${produkt.id}-${kapitel}`} aria-live="polite">
+        <article className="buehne-text" key={gezeigt} data-aus={aus} aria-live="polite">
           <span className="maske">
             <span className="zeile buehne-marke" style={zeileStil(0)}>
               {text.marke}
@@ -188,7 +197,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
               </span>
             </span>
           ))}
-          {kapitel === 3 && (
+          {gezeigtKapitel === 3 && (
             <span className="maske">
               <a className="zeile buehne-knopf" style={zeileStil(text.zeilen.length + 2)} href={detailHref} onClick={geheDetail}>
                 Im Detail ansehen

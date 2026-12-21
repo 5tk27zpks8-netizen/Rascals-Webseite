@@ -13,15 +13,20 @@ export const buehne = {
 interface BuehneState {
   index: number
   kapitel: number
+  /** Story hat begonnen (erster Scroll): Bühnenbedienung blendet aus */
+  bewegt: boolean
   setIndex: (i: number) => void
   setKapitel: (k: number) => void
+  setBewegt: (b: boolean) => void
 }
 
 export const useBuehne = create<BuehneState>((set) => ({
   index: 0,
   kapitel: 0,
+  bewegt: false,
   setIndex: (index) => set({ index }),
   setKapitel: (kapitel) => set({ kapitel }),
+  setBewegt: (bewegt) => set({ bewegt }),
 }))
 
 /** Index im Ring der Teile */

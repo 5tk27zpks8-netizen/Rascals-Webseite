@@ -11,33 +11,44 @@ import { token } from '../../motion/tokens'
 import { CAMERA, dims } from '../stange/layout'
 import { buehne, slotVon, useBuehne } from './state'
 import { buehneApi } from './api'
+import { anflugBei, flutBei, schriftBei } from './inhalt'
 
 /** Hakenspitze aller Teile auf der Bühne (Weltkoordinaten) */
-const HANG_Y = 0.46
+const HANG_Y = 0.55
 const ROD_R = 0.011
 
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b)
 
-/** Drehung des Hauptteils über die Story: Seite → Rücken → Front, beim Schriftzug weiter, am Ende wieder vorn. */
-const DREHUNG: [number, number][] = [
-  [0, 0],
-  [0.2, -0.5],
-  [0.3, -0.5],
-  [0.45, -Math.PI],
-  [0.55, -Math.PI],
-  [0.7, -2 * Math.PI + 0.45],
-  [0.77, -2 * Math.PI + 0.45],
-  [0.88, -2 * Math.PI - 0.7],
-  [1, -2 * Math.PI],
-]
+/**
+ * Drehung des Hauptteils über die Story. Kapitel 2 (Veredelung) zeigt die Seite mit dem Druck,
+ * nie eine reine Seitenansicht; beim Schriftzug dreht es langsam weiter, am Ende steht es wieder vorn.
+ */
+export function drehKurve(p: CatalogProduct): [number, number][] {
+  const hinten = p.prints.length > 0 && p.prints.every((d) => d.zone.startsWith('ruecken') || d.zone.startsWith('nacken'))
+  const zwei = hinten ? -Math.PI + 0.35 : 0.35
+  const drei = hinten ? -2 * Math.PI + 0.6 : -Math.PI + 0.6
+  const voll = -2 * Math.PI
+  return [
+    [0, 0],
+    [0.13, -0.45],
+    [0.27, -0.45],
+    [0.34, zwei],
+    [0.43, zwei],
+    [0.5, drei],
+    [0.56, drei],
+    [0.64, voll + 0.4],
+    [0.75, voll - 0.4],
+    [0.96, voll],
+  ]
+}
 
-export function drehungBei(p: number): number {
-  for (let i = 1; i < DREHUNG.length; i++) {
-    const [p1, r1] = DREHUNG[i]!
-    const [p0, r0] = DREHUNG[i - 1]!
+export function drehungBei(kurve: [number, number][], p: number): number {
+  for (let i = 1; i < kurve.length; i++) {
+    const [p1, r1] = kurve[i]!
+    const [p0, r0] = kurve[i - 1]!
     if (p <= p1) return r0 + (r1 - r0) * smooth(p0, p1, p)
   }
-  return DREHUNG[DREHUNG.length - 1]![1]
+  return kurve[kurve.length - 1]![1]
 }
 
 /** Weiche, runde Leuchtscheibe (für Ring- und Sockelschein) */
@@ -56,17 +67,18 @@ function glowTexture(): THREE.CanvasTexture {
   return t
 }
 
-/** Riesiger Schriftzug hinter dem Teil (Höhepunkt der Story). Text: Vereinsname. */
-function schriftTexture(text: string): THREE.CanvasTexture {
+/** Riesiger Schriftzug hinter dem Teil (Höhepunkt der Story). Text: Vereinsname; hochkant zweizeilig. */
+function schriftTexture(zeilen: string[]): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 2048
-  c.height = 512
+  c.height = zeilen.length > 1 ? 2048 : 512
   const g = c.getContext('2d')!
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
-  g.font = `400 380px Graduate, Rockwell, Georgia, serif`
-  g.fillText(text, 1024, 270, 2000)
+  const gr = zeilen.length > 1 ? 820 : 400
+  g.font = `400 ${gr}px Graduate, Rockwell, Georgia, serif`
+  zeilen.forEach((z, i) => g.fillText(z, 1024, zeilen.length > 1 ? 560 + i * 960 : 280, 2040))
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
@@ -75,41 +87,58 @@ function schriftTexture(text: string): THREE.CanvasTexture {
 
 function Ring() {
   const glow = useMemo(() => glowTexture(), [])
+  const ref = useRef<THREE.Group>(null)
+  const mats = useRef<THREE.MeshBasicMaterial[]>([])
+  const basis = [1, 1, 0.55, 0.35]
+  // In den Kapiteln ist der Ring weg (Video 3,2 s ff.), danach kommt er wieder
+  useFrame(() => {
+    const f = 1 - flutBei(buehne.p)
+    mats.current.forEach((m, i) => m && (m.opacity = basis[i]! * f))
+    if (ref.current) ref.current.visible = f > 0.01
+  })
+  const setM = (i: number) => (m: THREE.MeshBasicMaterial | null) => {
+    if (m) mats.current[i] = m
+  }
   return (
-    <group position={[0, 0.76, -0.15]}>
+    <group ref={ref} position={[0, 0.82, -0.15]}>
       <mesh rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.24, 0.011, 12, 96]} />
-        <meshBasicMaterial color="#dfe8ff" toneMapped={false} />
+        <meshBasicMaterial ref={setM(0)} color="#dfe8ff" transparent toneMapped={false} />
       </mesh>
       <mesh rotation-x={Math.PI / 2} position-y={-0.025}>
         <torusGeometry args={[0.2, 0.006, 8, 96]} />
-        <meshBasicMaterial color="#9fb3ff" toneMapped={false} />
+        <meshBasicMaterial ref={setM(1)} color="#9fb3ff" transparent toneMapped={false} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} scale={[1.4, 1.4, 1]}>
         <planeGeometry args={[0.8, 0.8]} />
-        <meshBasicMaterial map={glow} color="#8fa5ff" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial ref={setM(2)} map={glow} color="#8fa5ff" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh position={[0, -0.02, 0.05]}>
         <planeGeometry args={[1.1, 0.26]} />
-        <meshBasicMaterial map={glow} color="#6f86ff" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial ref={setM(3)} map={glow} color="#6f86ff" transparent opacity={0.35} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
+const SOCKEL_Y = -0.46
+
 function Sockel() {
   const glow = useMemo(() => glowTexture(), [])
   const ref = useRef<THREE.Group>(null)
-  // In der Story sinkt der Sockel aus dem Bild, das Teil löst sich davon
+  const schein = useRef<THREE.MeshBasicMaterial>(null)
+  // In der Story sinkt der Sockel aus dem Bild, sein Schein ist sofort weg
   useFrame(() => {
     const g = ref.current
     if (!g) return
-    const weg = smooth(0.02, 0.16, buehne.p) * (1 - smooth(0.9, 1, buehne.p))
-    g.position.y = -0.47 - weg * 0.5
+    const p = buehne.p
+    const weg = smooth(0.02, 0.16, p) * (1 - smooth(0.82, 0.98, p))
+    g.position.y = SOCKEL_Y - weg * 0.5
     g.visible = weg < 0.98
+    if (schein.current) schein.current.opacity = 0.4 * (1 - smooth(0.0, 0.05, p) * (1 - smooth(0.9, 0.98, p)))
   })
   return (
-    <group ref={ref} position={[0, -0.47, 0]}>
+    <group ref={ref} position={[0, SOCKEL_Y, 0]}>
       <mesh receiveShadow>
         <cylinderGeometry args={[0.3, 0.33, 0.05, 64]} />
         <meshStandardMaterial color="#10121c" roughness={0.35} metalness={0.6} />
@@ -120,59 +149,102 @@ function Sockel() {
       </mesh>
       <mesh position-y={0.028} rotation-x={-Math.PI / 2}>
         <planeGeometry args={[0.9, 0.9]} />
-        <meshBasicMaterial map={glow} color="#7d93ff" transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        <meshBasicMaterial ref={schein} map={glow} color="#7d93ff" transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </mesh>
     </group>
   )
 }
 
+const kegelMaterial = () =>
+  new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: { uStaerke: { value: 0 } },
+    vertexShader: /* glsl */ `
+      varying float vLaenge;
+      varying float vRand;
+      void main() {
+        vLaenge = uv.y;
+        vec3 n = normalize(normalMatrix * normal);
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        vRand = abs(dot(n, normalize(-mv.xyz)));
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uStaerke;
+      varying float vLaenge;
+      varying float vRand;
+      void main() {
+        // hell an der Quelle, weich auslaufend zum Teil; Ränder weich statt Papierkante
+        float a = uStaerke * pow(vLaenge, 1.6) * smoothstep(0.0, 0.55, vRand);
+        gl_FragColor = vec4(vec3(1.0, 0.93, 0.88) * a, a);
+      }`,
+  })
+
 /** Lichtkegel, der in den Kapiteln auf das Teil zeigt */
-function Kegel() {
-  const ref = useRef<THREE.Mesh>(null)
-  const mat = useRef<THREE.MeshBasicMaterial>(null)
+function Kegel({ heroRef }: { heroRef: React.MutableRefObject<THREE.Vector3> }) {
+  const halter = useRef<THREE.Group>(null)
+  const kegel = useRef<THREE.Mesh>(null)
+  const mat = useMemo(() => kegelMaterial(), [])
+  const quelle = useMemo(() => new THREE.Vector3(-1.3, 1.5, 0.9), [])
+  useEffect(() => () => mat.dispose(), [mat])
   useFrame(() => {
+    const h = halter.current
+    const k = kegel.current
+    if (!h || !k) return
     const p = buehne.p
-    const k = smooth(0.24, 0.32, p) * (1 - smooth(0.66, 0.74, p))
-    if (mat.current) mat.current.opacity = 0.09 * k
-    if (ref.current) ref.current.visible = k > 0.01
+    const s = smooth(0.29, 0.34, p) * (1 - smooth(0.54, 0.59, p))
+    mat.uniforms.uStaerke!.value = 0.07 * s
+    h.visible = s > 0.01
+    if (!h.visible) return
+    h.position.copy(quelle)
+    h.lookAt(heroRef.current.x, heroRef.current.y + 0.18, heroRef.current.z)
+    const laenge = quelle.distanceTo(heroRef.current) + 0.3
+    k.scale.set(0.42 * laenge, laenge, 0.42 * laenge)
+    k.position.set(0, 0, laenge / 2)
   })
   return (
-    <mesh ref={ref} position={[-0.55, 1.1, 0.6]} rotation={[0.35, 0, 0.62]}>
-      <coneGeometry args={[0.55, 2.6, 48, 1, true]} />
-      <meshBasicMaterial ref={mat} color="#ffffff" transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
+    <group ref={halter}>
+      {/* Spitze an der Quelle, Öffnung zum Teil */}
+      <mesh ref={kegel} rotation-x={-Math.PI / 2} material={mat}>
+        <coneGeometry args={[0.5, 1, 48, 1, true]} />
+      </mesh>
+    </group>
   )
 }
 
 function Schriftzug({ portrait }: { portrait: boolean }) {
   const ref = useRef<THREE.Mesh>(null)
   const mat = useRef<THREE.MeshBasicMaterial>(null)
-  const [tex, setTex] = useState(() => schriftTexture('RASCALS'))
-  // Schrift erst nach dem Laden der Webfont zeichnen
+  const zeilen = useMemo(() => (portrait ? ['RAS', 'CALS'] : ['RASCALS']), [portrait])
+  const [tex, setTex] = useState(() => schriftTexture(zeilen))
+  // Schrift neu zeichnen, sobald die Webfont geladen ist
   useEffect(() => {
     let weg = false
     document.fonts?.load('400 120px Graduate').then(() => {
-      if (!weg) setTex(schriftTexture('RASCALS'))
+      if (!weg) setTex(schriftTexture(zeilen))
     })
     return () => {
       weg = true
     }
-  }, [])
+  }, [zeilen])
   useEffect(() => () => tex.dispose(), [tex])
   useFrame(() => {
     const p = buehne.p
-    const k = smooth(0.73, 0.8, p) * (1 - smooth(0.87, 0.92, p))
-    if (mat.current) mat.current.opacity = 0.92 * k
+    const k = schriftBei(p)
+    if (mat.current) mat.current.opacity = 0.5 * k
     if (ref.current) {
       ref.current.visible = k > 0.01
-      const s = (portrait ? 0.36 : 1) * (0.92 + 0.12 * smooth(0.73, 0.9, p))
+      const s = 0.94 + 0.1 * smooth(0.58, 0.77, p)
       ref.current.scale.set(s, s, 1)
     }
   })
   return (
-    <mesh ref={ref} position={[0, 0.12, -0.9]}>
-      <planeGeometry args={[3.6, 0.9]} />
-      <meshBasicMaterial ref={mat} map={tex} color="#f1eef6" transparent opacity={0} depthWrite={false} toneMapped={false} />
+    <mesh ref={ref} position={[0, portrait ? 0.2 : 0.1, -0.9]}>
+      <planeGeometry args={portrait ? [1.7, 1.7] : [4.7, 1.18]} />
+      <meshBasicMaterial ref={mat} map={tex} color="#ffd9cf" transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>
   )
 }
@@ -191,38 +263,50 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
   const body = useRef<THREE.Group>(null)
   const uniforms = useMemo<GarmentUniforms>(() => createGarmentUniforms(), [])
   const d = useMemo(() => dims(product), [product])
+  const kurve = useMemo(() => drehKurve(product), [product])
   const [hookFit, setHookFit] = useState<HookFit | null>(null)
   const hangY = hookFit ? hookFit.top - 2 * 0.0019 - ROD_R : d.top
   const lod = aktiv ? 'detail' : 'rack'
-  const spacing = portrait ? 0.56 : 0.66
+  const spacing = portrait ? 0.62 : 0.8
+  // Nachschwingen nach dem Wechsel: gedämpfte Feder, angestoßen von der Geschwindigkeit der Reihe
+  const feder = useRef({ last: Number.NaN, s: 0, v: 0 })
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, dtRaw) => {
     const g = group.current
     const b = body.current
     if (!g || !b) return
+    const dt = Math.min(dtRaw, 0.05)
     const slot = slotVon(index, buehne.pos, n)
     const a = Math.abs(slot)
     const p = buehne.p
-    // Story: Nachbarn gehen nach außen ab, das Hauptteil kommt näher und kippt
-    const nah = smooth(0.02, 0.2, p) * (1 - smooth(0.9, 1, p))
+    // Story: Nachbarn gehen nach außen ab, das Hauptteil kommt näher und kippt leicht
+    const nah = anflugBei(p)
     const c = Math.max(0, 1 - a)
     const weg = nah * (1 - c)
-    const x = slot * spacing * (1 + weg * 2.4)
-    // in den Kapiteln kommt es noch näher (füllt fast die Bildhöhe), beim Rückweg wieder auf den Platz
-    const naeher = smooth(0.28, 0.5, p) * (1 - smooth(0.86, 0.98, p))
-    const z = -0.22 * a * a + c * (nah * (portrait ? 0.55 : 1.05) + naeher * (portrait ? 0.35 : 0.7))
-    const y = HANG_Y + c * nah * (portrait ? 0.12 : 0.04) - weg * 0.1
-    g.position.set(x + c * nah * (portrait ? 0 : 0.36), y, z)
+    const x = slot * spacing * (1 + weg * 2.2)
+    // in den Kapiteln noch etwas näher; beim Schriftzug mittig vor der Schrift
+    const naeher = smooth(0.28, 0.45, p) * (1 - smooth(0.76, 0.98, p))
+    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.4))
+    const y = HANG_Y + c * nah * (portrait ? 0.14 : 0.05) - weg * 0.1
+    const seite = portrait ? 0 : 0.36 * (1 - schriftBei(p))
+    g.position.set(x + c * nah * seite, y, z)
     g.visible = a < 2.6 + weg * 2
-    // ruhiges Schweben, beim Kippen etwas mehr Schräglage
+    // Feder
+    const f = feder.current
+    const vel = Number.isNaN(f.last) || dt <= 0 ? 0 : (buehne.pos - f.last) / dt
+    f.last = buehne.pos
+    f.v += ((-vel * 0.045 - f.s) * 60 - f.v * 6) * dt
+    f.s += f.v * dt
     const t = clock.elapsedTime
-    g.rotation.z = Math.sin(t * 0.7 + index * 1.7) * 0.012 - c * nah * 0.16
-    g.rotation.x = c * nah * 0.06
+    g.rotation.z = Math.sin(t * 0.7 + index * 1.7) * 0.01 + THREE.MathUtils.clamp(f.s, -0.08, 0.08) - c * nah * 0.08
+    g.rotation.x = c * nah * 0.05
     // zur Mitte gewandt; das Hauptteil dreht über die Story
-    b.rotation.y = -slot * 0.42 + c * drehungBei(p)
+    b.rotation.y = -slot * 0.42 + c * drehungBei(kurve, p)
     uniforms.uTime.value = t
-    uniforms.uSway.value = 0.004
+    uniforms.uSway.value = 0.004 + Math.min(0.012, Math.abs(f.v) * 0.05)
     uniforms.uWipeActive.value = 0
+    // Silhouetten: Nachbarn behalten nur das Kantenlicht
+    uniforms.uHell.value = THREE.MathUtils.lerp(0.08, 1, c * c)
     if (c > 0.5) heroRef.current.set(g.position.x, g.position.y - d.height * 0.45, g.position.z)
   })
 
@@ -284,16 +368,24 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
     for (const k of [-1, 1]) preloadModel(items[(index + k + n) % n]!.base, 'detail')
   }, [index, items, n])
 
+  const kante1 = useRef<THREE.DirectionalLight>(null)
+  const kante2 = useRef<THREE.DirectionalLight>(null)
+  const farben = useMemo(() => ({ kalt1: new THREE.Color('#a9b8ff'), kalt2: new THREE.Color('#c3ccff'), warm: new THREE.Color('#ffb59f') }), [])
+
   useFrame(() => {
     const s = spot.current
     if (!s) return
     const p = buehne.p
-    const nah = smooth(0.02, 0.2, p) * (1 - smooth(0.9, 1, p))
+    const nah = anflugBei(p)
     // Licht folgt dem Teil nach vorn; beim Schriftzug kurz heller
-    s.intensity = 26 * buehne.licht * (1 + 0.35 * smooth(0.73, 0.82, p) * (1 - smooth(0.88, 0.94, p)))
+    s.intensity = 40 * buehne.licht * (1 + 0.3 * schriftBei(p))
     s.position.set(heroRef.current.x * 0.6 - 0.2, 2.1, 2.0 + nah * 0.8)
     target.position.copy(heroRef.current)
     target.updateMatrixWorld()
+    // Kantenlicht wird auf Rot warm, damit der Stoff nicht bläulich wirkt
+    const f = flutBei(p)
+    kante1.current?.color.copy(farben.kalt1).lerp(farben.warm, f)
+    kante2.current?.color.copy(farben.kalt2).lerp(farben.warm, f)
   })
 
   return (
@@ -301,18 +393,17 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
       <Environment resolution={128} frames={1}>
         <color attach="background" args={['#020206']} />
         <Lightformer form="rect" intensity={0.9} position={[0, 1.2, -4]} rotation-y={Math.PI} scale={[7, 3, 1]} color="#8da0ff" />
-        <Lightformer form="rect" intensity={0.07} position={[0, 2, 3]} scale={[5, 1.5, 1]} />
       </Environment>
       <ambientLight intensity={0.03} />
       {/* Kantenlicht von hinten links/rechts: die äußeren Teile bleiben Silhouetten mit schmalem Saum */}
-      <directionalLight position={[-2.4, 1.4, -2.6]} intensity={2.4} color="#a9b8ff" />
-      <directionalLight position={[2.4, 1.2, -2.6]} intensity={2.0} color="#c3ccff" />
+      <directionalLight ref={kante1} position={[-2.4, 1.4, -2.6]} intensity={2.4} color="#a9b8ff" />
+      <directionalLight ref={kante2} position={[2.4, 1.2, -2.6]} intensity={2.0} color="#c3ccff" />
       <primitive object={target} />
-      <spotLight ref={spot} angle={0.3} penumbra={0.75} distance={9} decay={2} intensity={0} target={target} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
+      <spotLight ref={spot} angle={0.22} penumbra={0.75} distance={9} decay={2} intensity={0} target={target} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <Ring />
       <Sockel />
-      <Kegel />
-      <Schriftzug portrait={portrait} />
+      <Kegel heroRef={heroRef} />
+      <Schriftzug key={portrait ? 'hoch' : 'quer'} portrait={portrait} />
       {items.map((p, i) => (
         <StageItem key={p.id} product={p} index={i} n={n} aktiv={i === index} portrait={portrait} heroRef={heroRef} />
       ))}

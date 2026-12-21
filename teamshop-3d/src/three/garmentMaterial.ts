@@ -101,6 +101,8 @@ export interface GarmentUniforms {
   uWipeColor: { value: THREE.Color }
   uWipeRange: { value: THREE.Vector2 }
   uWipeActive: { value: number }
+  /** Umgebungslicht 0..1: 1 = normal; Silhouetten auf der Bühne (Modul E) behalten nur das Kantenlicht */
+  uHell: { value: number }
 }
 
 export function createGarmentUniforms(): GarmentUniforms {
@@ -111,6 +113,7 @@ export function createGarmentUniforms(): GarmentUniforms {
     uWipeColor: { value: new THREE.Color() },
     uWipeRange: { value: new THREE.Vector2(-0.8, 0.2) },
     uWipeActive: { value: 0 },
+    uHell: { value: 1 },
   }
 }
 
@@ -120,6 +123,7 @@ uniform float uWipe;
 uniform vec2 uWipeRange;
 uniform float uWipeActive;
 uniform float uTime;
+uniform float uHell;
 float wipeEdge(vec3 p) {
   // beginnt direkt am Saum, damit der Anfang des Farbwechsels sofort sichtbar ist
   float h = mix(uWipeRange.x - 0.01, uWipeRange.y + 0.08, uWipe);
@@ -574,7 +578,9 @@ normal = seamNormal(-vViewPosition, normal, seamH);`,
 float vao = mix(1.0, vMask.r, 0.85);
 reflectedLight.indirectDiffuse *= vao;
 reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
-reflectedLight.indirectSpecular *= vao;`,
+reflectedLight.indirectSpecular *= vao;
+reflectedLight.indirectDiffuse *= uHell;
+reflectedLight.indirectSpecular *= uHell;`,
       )
   }
   m.customProgramCacheKey = () => `garment-${o.part}-${washed ? 'w' : 'n'}-${cap ? 'cap' : ''}-${capInnen ? 'ci' : ''}-${naht ? 'naht' : ''}-${kat ? (kat.hinten ? 'kh' : 'kv') : ''}`

@@ -848,8 +848,20 @@ p {
 body.buehne-seite {
   background: #04050a;
 }
-body.buehne-seite .marke {
+body.buehne-seite .marke,
+body.buehne-seite .marke small {
   color: var(--weiss);
+}
+.buehne-text[data-aus='true'] .zeile {
+  animation: zeile-raus 250ms cubic-bezier(0.55, 0.055, 0.675, 0.19) both !important;
+}
+@keyframes zeile-raus {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-105%);
+  }
 }
 .buehne-scroll {
   height: 700vh;
@@ -891,7 +903,7 @@ body.buehne-seite .marke {
 .buehne-name {
   position: absolute;
   left: 50%;
-  bottom: 9vh;
+  bottom: 5vh;
   transform: translateX(-50%);
   text-align: center;
   color: var(--weiss);
@@ -989,10 +1001,9 @@ body.buehne-seite .marke {
 }
 .buehne-hinweis {
   position: absolute;
-  left: 50%;
+  right: clamp(16px, 3vw, 40px);
   bottom: 22px;
   margin: 0;
-  transform: translateX(-50%);
   font-size: 11px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -1097,8 +1108,13 @@ body.buehne-seite .marke {
 }
 @media (max-width: 760px) {
   .buehne-name {
-    bottom: 12vh;
+    bottom: 9vh;
     width: 92vw;
+  }
+  .buehne-hinweis {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
   }
   .buehne-pfeile {
     top: 44%;
