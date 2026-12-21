@@ -456,8 +456,9 @@ class Beanie:
         p = self.p
         fein = lod == "detail"
         N, A, t = p["rippen"], p["tief"], self.thickness
-        # Spalten je Rippe: Grat (0), Flanke, Rille (0,5), Flanke; Rillen schmaler als die Grate
-        frac, gv = ([0.0, 0.3, 0.5, 0.7], [1.0, 0.6, -1.0, 0.6]) if fein else ([0.0, 0.5], [1.0, -1.0])
+        # Spalten je Rippe: Grat (0), Flanke, Rille (0,5), Flanke; Grat schmal und rund, Flanken fallen früh ab
+        # (Katalog: helle Maschenstäbchen, breite dunkle Fugen)
+        frac, gv = ([0.0, 0.28, 0.5, 0.72], [1.0, 0.2, -1.0, 0.2]) if fein else ([0.0, 0.5], [1.0, -1.0])
         s = np.array([(k + f) / N for k in range(N) for f in frac])
         g = np.tile(gv, N)
         nc = len(s)
@@ -500,6 +501,9 @@ class Beanie:
         for al in np.linspace(math.pi, 2 * math.pi, n_fold + 1):
             prof.append((dc + rho_f * math.cos(al), rho_f + rho_f * math.sin(al)))
         zg = list(np.linspace(rho_f, c - rho_t, n_gerade + 1)[1:])
+        if fein:
+            # dichtere Reihen über der Bruchkante: dort laufen die Rippen aus
+            zg = [z for z in zg if z > rho_f + 0.0065] + [rho_f + 0.0018, rho_f + 0.0036, rho_f + 0.0055]
         if fein and p.get("patch"):
             # Reihen genau an der Ober- und Unterkante des Aufnähers: scharfe Stufe statt Rampe
             _, zm, zh, _ = p["patch"]
@@ -526,11 +530,12 @@ class Beanie:
         gU = np.broadcast_to(g[None, :], (len(prof), nc)).copy()
         # an Bruchkante und Wulst laufen die Rippen flacher aus: Kanten fast gerade wie im Katalog
         kante = np.ones(len(prof))
-        kante[: n_fold + 1] = 0.55 + 0.45 * np.clip((prof[: n_fold + 1, 0] - dc) / rho_f, 0, 1)
+        # Bruchkante: in den letzten 5 mm auf 40 % ausgeblendet, um die Kante selbst noch flacher (keine Zinnen)
+        kante[: n_fold + 1] = 0.3 + 0.1 * np.clip((prof[: n_fold + 1, 0] - dc) / rho_f, 0, 1)
         # zur Oberkante hin (letzter Zentimeter und Wulst) fast glatt: gerade Kante mit leichter Welle
         zo = c - rho_t
         gerade = slice(n_fold + 1, n_fold + 1 + n_gerade)
-        kante[gerade] = 1 - 0.55 * smoothstep(zo - 0.012, zo, prof[gerade, 1])
+        kante[gerade] = (1 - 0.55 * smoothstep(zo - 0.012, zo, prof[gerade, 1])) * (0.4 + 0.6 * smoothstep(rho_f, rho_f + 0.005, prof[gerade, 1]))
         kante[-n_wulst:] = np.linspace(0.4, 0.15, n_wulst)
         gU *= kante[:, None]
         if p.get("patch"):

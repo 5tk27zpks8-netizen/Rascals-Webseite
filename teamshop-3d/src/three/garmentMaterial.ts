@@ -14,6 +14,18 @@ interface FabricMeta {
   sheenTon?: number
   /** Garnmelange: Helligkeit je Faden um ± diesen Anteil (Standard 0) */
   meliert?: number
+  /** Fugen (Rippentäler): Licht dort aus der Vertex-Verdeckung abdunkeln, 0..1 (Standard 0) */
+  fuge?: number
+  /** Stärke der Glanzspiegelung (Standard 1) */
+  spiegel?: number
+  /** Mindestrauheit (Standard 0,84 bei rauen Stoffen) */
+  rauMin?: number
+  /** Glanz an streifenden Flanken dämpfen, 0..1 (Standard 0): kein lackierter Rand */
+  kanteMatt?: number
+  /** Maschenbild auch in der Helligkeit (Verdeckung zwischen den Maschen aus der ORM-Karte), 0..1 (Standard 0) */
+  masche?: number
+  /** Faktor auf die Stärke der Stoff-Normalmap (Standard 1) */
+  relief?: number
 }
 
 const loader = new THREE.TextureLoader()
@@ -295,10 +307,11 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     aoMap: orm,
     aoMapIntensity: 0.6,
     normalMap: normal,
-    normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [0.45, 0.45] : [0.35, 0.35]) as [number, number]),
+    normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [0.45, 0.45] : [0.35, 0.35]) as [number, number]).multiplyScalar(o.part === 'band' ? 1 : (meta.relief ?? 1)),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.8,
     sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), meta.sheenTon ?? 0.15),
+    specularIntensity: meta.spiegel ?? 1,
     side: o.part === 'stoff' ? THREE.FrontSide : THREE.DoubleSide,
   })
   m.name = o.part
@@ -334,6 +347,10 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uFine: { value: new THREE.Vector2(...(washed ? [0.0025, 0.008] : [0.03, 0.12]) as [number, number]) },
       uMacro: { value: MACRO[o.fabric] ?? 0 },
       uMeliert: { value: meta.meliert ?? 0 },
+      uFuge: { value: meta.fuge ?? 0 },
+      uMasche: { value: meta.masche ?? 0 },
+      uRauMin: { value: meta.rauMin ?? (meta.roughness > 0.8 ? 0.84 : 0.3) },
+      uKanteMatt: { value: meta.kanteMatt ?? 0 },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
     if (capInnen) shader.defines = { ...shader.defines, CAP_INNEN: '' }
@@ -427,6 +444,10 @@ uniform float uStich;
 uniform vec2 uFine;
 uniform float uMacro;
 uniform float uMeliert;
+uniform float uFuge;
+uniform float uMasche;
+uniform float uRauMin;
+uniform float uKanteMatt;
 #ifdef NAHT
 uniform vec2 uStepp;
 uniform vec4 uSaum;
@@ -499,14 +520,17 @@ diffuseColor.rgb += 0.12 * wipeSeam(vObj);
 // feine Kachelstruktur ausblenden, sobald sie nicht mehr aufgelöst wird (sonst Moiré)
 float fineK = 1.0 - smoothstep(uFine.x, uFine.y, length(fwidth(vUv0 * uOrmRepeat)));
 float var = texture2D(uOrm, vUv0 * uOrmRepeat).b * 2.0 - 1.0;
+// Maschenbild (nur Stoffe mit 'masche'): zwischen den Maschen dunkel, auf den Maschenschenkeln hell
+float maschR = smoothstep(0.74, 0.98, texture2D(uOrm, vUv0 * uOrmRepeat).r);
+diffuseColor.rgb *= mix(1.0, 0.45 + 0.75 * maschR, uMasche * fineK);
 diffuseColor.rgb *= 1.0 + var * uVariation * fineK;
 // Baumwollmelange: weiches Korn von wenigen Millimetern, auf Shop-Größe sichtbar
 vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
 float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
 diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.5 * uMacro;
-// Garnmelange (nur Stoffe mit 'meliert', z. B. Strick): einzelne Fäden von rund 1 mm heller/dunkler
-float melN = vnoise(mq1 * 760.0 + 1.3) * 0.6 + vnoise(mq2 * 300.0 + 4.1) * 0.4;
+// Garnmelange (nur Stoffe mit 'meliert', z. B. Strick): Fasern und Fäden von 0,5 bis 4 mm heller/dunkler
+float melN = vnoise(mq1 * 1500.0 + 1.3) * 0.5 + vnoise(mq2 * 640.0 + 4.1) * 0.3 + vnoise(mq1 * 260.0 + 7.9) * 0.2;
 diffuseColor.rgb *= 1.0 + (melN - 0.5) * 2.4 * uMeliert;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
@@ -555,7 +579,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.75 + vec3(0.02), c
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRough > 0.8 ? 0.84 : 0.3, 1.0);
+roughnessFactor = clamp(texelRoughness.g * uRough / 0.9, uRauMin, 1.0);
 // Druckfarbe schließt das Gewebe: etwas glatter als der Stoff
 roughnessFactor = mix(roughnessFactor, 0.62, katA * 0.7);`,
       )
@@ -593,6 +617,21 @@ reflectedLight.directDiffuse *= mix(1.0, vao, 0.45);
 reflectedLight.indirectSpecular *= vao;
 reflectedLight.indirectDiffuse *= uHell;
 reflectedLight.indirectSpecular *= uHell;
+// Strick (uFuge > 0): Rippentäler aus der Vertex-Verdeckung tief im Schatten, auch für Schimmer und Glanz
+float fugeK = mix(1.0, smoothstep(0.45, 0.97, vMask.r), uFuge);
+reflectedLight.directDiffuse *= fugeK;
+reflectedLight.indirectDiffuse *= fugeK;
+reflectedLight.directSpecular *= fugeK;
+reflectedLight.indirectSpecular *= fugeK;
+#ifdef USE_SHEEN
+// Flaum-Schimmer nur auf den Rippenrücken, nicht in den Fugen
+sheenSpecularDirect *= fugeK * fugeK;
+sheenSpecularIndirect *= fugeK * fugeK;
+#endif
+// streifende Flanken ohne Glanzsaum (uKanteMatt > 0)
+float streif = smoothstep(0.35, 0.95, 1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))));
+reflectedLight.directSpecular *= 1.0 - uKanteMatt * streif;
+reflectedLight.indirectSpecular *= 1.0 - uKanteMatt * streif;
 // Silhouette (Modul E): auch direktes Licht dämpfen, nur der Saum zur Kamera hin bleibt, dazu ein kühles Kantenlicht
 float randW = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), 3.0);
 reflectedLight.directDiffuse *= mix(uHell, 1.0, randW);

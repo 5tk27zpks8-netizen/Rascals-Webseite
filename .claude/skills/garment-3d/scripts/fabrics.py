@@ -123,12 +123,14 @@ def fabric(name):
 
 
 SHEEN = {"jersey": 0.35, "sweat": 0.55, "fleece": 0.8, "frottee": 0.7, "twill": 0.25, "washed-navy": 0.35, "washed-schwarz": 0.35,
-         "strick": 0.37, "nylon": 0.1, "steppstoff": 0.15, "leder": 0.05, "gummi": 0.0}
+         "strick": 0.8, "nylon": 0.1, "steppstoff": 0.15, "leder": 0.05, "gummi": 0.0}
 
 
-# Zusatzwerte je Stoff (garmentMaterial.ts, optional): Strick schimmert in der eigenen Farbe statt grau, damit
-# dunkle Farben (Navy) satt bleiben; Grundfarbe dafür heller (gegen Katalog Folie 41/42 gemessen); Garnmelange
-EXTRA = {"strick": {"ton": 1.55, "sheenTon": 0.07, "meliert": 0.08}}
+# Zusatzwerte je Stoff (garmentMaterial.ts, optional), gegen Katalog Folie 41/42 gemessen (Mittel, Streuung):
+# Strick mit dunklen Fugen (Vertex-Verdeckung) und Maschenbild in der Helligkeit, Flaum-Schimmer nur auf den
+# Rippenrücken, wenig Glanz und kein Glanzsaum an streifenden Flanken, Garnmelange; Grundfarbe dafür heller
+EXTRA = {"strick": {"ton": 4.0, "sheenTon": 0.22, "meliert": 0.22, "fuge": 1.0, "spiegel": 0.6, "rauMin": 0.92,
+                    "kanteMatt": 0.8, "masche": 1.0, "relief": 1.4}}
 
 
 def main(out):

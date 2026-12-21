@@ -112,10 +112,11 @@ function satin(h: Float32Array, faden: Float32Array, ha: Uint8ClampedArray, hb: 
   }
 }
 
-/** Patch-Maße im Bild: Breite des Overlock-Rands (3,5 mm bei 8 cm Patchbreite) und Stichabstand (1,2 mm). */
+/** Patch-Maße im Bild (8 cm Patchbreite): Overlock-Rand 3,5 mm, Stich 1,2 mm, Webfaden 0,3 mm,
+ * Schattenfuge zwischen Rand und Grund 0,45 mm, Außenkante auf 0,5 mm gerundet. */
 function patchMasse(W: number) {
   const mm = W / 80
-  return { rand: 3.5 * mm, stich: 1.2 * mm, faden: 0.45 * mm }
+  return { rand: 3.5 * mm, stich: 1.2 * mm, faden: 0.3 * mm, fuge: 0.45 * mm, kante: 0.5 * mm, mm }
 }
 
 /** Overlock-Rand: Abstand zur Kante (0 = außen) und Schrägstich-Muster (0..1) je Pixel. */
@@ -157,15 +158,33 @@ function patchGrund(c: CanvasRenderingContext2D, W: number, H: number) {
   c.putImageData(d, 0, 0)
 }
 
-/** Höhenfeld des Patches: Gewebe fein, Overlock-Rand wulstig erhaben mit Fäden, Motiv leicht erhaben. */
-function patchHoehe(h: Float32Array, motivAlpha: Uint8ClampedArray, W: number, H: number) {
-  const { faden } = patchMasse(W)
+/**
+ * Höhenfeld und Feinschattierung des Patches: Leinwandbindung im Grund (Fäden 0,3 mm), Overlock-Rand als Wulst
+ * mit eigener Schattenfuge zum Grund, Außenkante gerundet; das Motiv ist eingewebt (feine Schrägbindung, leicht erhaben).
+ */
+function patchHoehe(h: Float32Array, motivAlpha: Uint8ClampedArray, farbe: Uint8ClampedArray, W: number, H: number) {
+  const { faden, fuge, kante, rand, mm } = patchMasse(W)
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x
       const o = overlock(x, y, W, H)
-      const web = 0.04 * Math.sin((x / faden) * Math.PI) * Math.sin((y / faden) * Math.PI)
-      h[i] = 1 + web + o.ring * (0.45 + 0.12 * o.s) + 0.18 * (motivAlpha[i * 4 + 3]! / 255)
+      const a = motivAlpha[i * 4 + 3]! / 255
+      // Leinwandbindung: Kett- und Schussfäden wechselnd oben, je Faden ein runder Buckel
+      const kx = Math.floor(x / faden)
+      const ky = Math.floor(y / faden)
+      const fx = Math.sin(((x % faden) / faden) * Math.PI)
+      const fy = Math.sin(((y % faden) / faden) * Math.PI)
+      const web = 0.11 * ((kx + ky) % 2 ? fx : fy) * (1 - a)
+      // eingewebtes Motiv: Schrägbindung, Fäden rund 0,5 mm
+      const koeper = 0.5 + 0.5 * Math.sin(((x * 0.8 + y) / (0.5 * mm)) * Math.PI)
+      const rund = Math.sin(Math.min(1, o.e / kante) * Math.PI * 0.5)
+      const schatten = Math.exp(-(((o.e - rand) / fuge) ** 2))
+      h[i] = rund * (0.6 + web + o.ring * (0.55 + 0.14 * o.s) - 0.35 * schatten + a * (0.2 + 0.07 * koeper))
+      // Farbe: Fuge und gerundete Kante im Schatten, Garn im Motiv leicht unruhig
+      const k = (1 - 0.55 * schatten) * (0.55 + 0.45 * rund) * (a > 0.3 ? 0.88 + 0.12 * koeper : 1)
+      farbe[i * 4] = farbe[i * 4]! * k
+      farbe[i * 4 + 1] = farbe[i * 4 + 1]! * k
+      farbe[i * 4 + 2] = farbe[i * 4 + 2]! * k
     }
   }
 }
@@ -229,7 +248,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
     const mc = mo.getContext('2d', { willReadFrequently: true })!
     mc.filter = 'blur(1.5px)'
     mc.drawImage(img, pad, pad)
-    patchHoehe(h, mc.getImageData(0, 0, W, H).data, W, H)
+    patchHoehe(h, mc.getImageData(0, 0, W, H).data, px.data, W, H)
   }
   const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 2.8 : 4.5
   const nimg = c.createImageData(W, H)
