@@ -30,3 +30,18 @@ Prüfwerkzeuge:
 - `colr.py`: Kragen-Nahaufnahmen
 
 Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Modell eingemessen. Für ein neues Teil müssen sie neu bestimmt werden, mit `ray.py` und `isect.py`.
+
+## Erweiterungen (Sweater navy)
+
+- `h2n.py <workdir>` – wandelt `height.png` in eine Tangentenraum-Normalenkarte `normal.jpg` (glTF/OpenGL-Konvention).
+  `build.py` nutzt jetzt einen Normal-Map-Knoten statt Bump; der glTF-Export schreibt so eine echte `normalTexture`
+  (vorher landete die 16-Bit-Höhenkarte fälschlich als Normalenkarte im GLB, 7,5 MB).
+- `decal_prep.py` – Drucke als eigene, 0,8 mm aufliegende Decal-Meshes mit hochaufgelöster RGBA-Textur
+  (Konturen aus der Katalog-Druckmaske geglättet, kleine Zeilen neu gesetzt, Linien gezeichnet). Nötig, weil die
+  TRELLIS-UVs auf der Brust nur ~1 Texel/mm haben; kleine Schriften würden sonst matschig.
+  Liest `fit_front.json`/`fit_back.json`, die `proj3.py` beim Silhouetten-Fit schreibt.
+- `comp_navy.py` – Komposit für den Navy-Sweater (Farbziel aus Katalogmedian + gemessene Korrektur, Drucke als Decals).
+- `sheet.py <workdir> <name> [ausgabeordner] [katalogordner]` – Vergleichsbild und 8-Winkel-Bogen.
+- Render: 128 Samples. Mit 24 Samples erzeugte der Denoiser ein „Knitterpapier“-Muster auf weißen Drucken.
+- Schnitt: Der Navy-Sweater ist laut Katalog kastiger (Breite/Höhe 1,32× des TRELLIS-Rumpfs) – in `smooth.py`
+  wird er mit x 1,25 / z 0,95 skaliert, damit Drucke unverzerrt (isotrop, ~1010 px/m) sitzen.

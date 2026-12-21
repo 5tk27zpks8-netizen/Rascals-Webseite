@@ -4,23 +4,52 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=D+'sweater.glb')
 ob=[o for o in bpy.data.objects if o.type=='MESH'][0]
 img=[i for i in bpy.data.images if i.size[0]>0][0]
-new=bpy.data.images.load(D+'tex_new.png'); img.user_remap(new)
+from PIL import Image as _I; _I.open(D+'tex_new.png').convert('RGB').save(D+'tex_new.jpg',quality=92)
+new=bpy.data.images.load(D+'tex_new.jpg'); img.user_remap(new)
 mat=ob.active_material; nt=mat.node_tree
 bsdf=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED')
-hi=nt.nodes.new('ShaderNodeTexImage'); hi.image=bpy.data.images.load(D+'height.png'); hi.image.colorspace_settings.name='Non-Color'
-bu=nt.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=0.35; bu.inputs['Distance'].default_value=0.002
-nt.links.new(hi.outputs['Color'],bu.inputs['Height'])
-if bsdf.inputs['Normal'].is_linked:
-    nt.links.new(bsdf.inputs['Normal'].links[0].from_socket,bu.inputs['Normal'])
-nt.links.new(bu.outputs['Normal'],bsdf.inputs['Normal'])
+# Stoffrelief als echte Tangentenraum-Normalenkarte (h2n.py), damit glTF/three.js sie korrekt liest
+hi=nt.nodes.new('ShaderNodeTexImage'); hi.image=bpy.data.images.load(D+'normal.jpg'); hi.image.colorspace_settings.name='Non-Color'
+nm=nt.nodes.new('ShaderNodeNormalMap'); nm.space='TANGENT'; nm.uv_map=ob.data.uv_layers.active.name
+nt.links.new(hi.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
 bsdf.inputs['Roughness'].default_value=1.0
 bsdf.inputs['Metallic'].default_value=0.0
 bsdf.inputs['Specular IOR Level'].default_value=0.08
 if 'Sheen Weight' in bsdf.inputs: bsdf.inputs['Sheen Weight'].default_value=0.3
-bpy.ops.export_scene.gltf(filepath=D+'sweater_v2.glb', export_format='GLB', use_selection=False, export_image_format='JPEG', export_jpeg_quality=92)
+# Druck vorn als eigenes, hauchdünn aufliegendes Decal mit hochaufgelöster Textur
+import json, bmesh
+J=json.load(open(D+'decal.json')) if os.path.exists(D+'decal.json') else {}
+for side,j in J.items():
+    dm=bpy.data.materials.new('druck_'+side); dm.use_nodes=True; dnt=dm.node_tree
+    db=next(n for n in dnt.nodes if n.type=='BSDF_PRINCIPLED')
+    ti=dnt.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(D+'decal_'+side+'.png'); ti.extension='CLIP'
+    dnt.links.new(ti.outputs['Color'],db.inputs['Base Color']); dnt.links.new(ti.outputs['Alpha'],db.inputs['Alpha'])
+    db.inputs['Roughness'].default_value=0.8; db.inputs['Specular IOR Level'].default_value=0.12
+    try: dm.surface_render_method='BLENDED'
+    except Exception: pass
+    bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bm.normal_update()
+    SG=j['SG']
+    def P(co): return (j['cx']+(co.x*(-SG)-j['mx'])*j['bx'], j['cz']-(co.z-j['mz'])*j['bz'])
+    kill=[]
+    for f in bm.faces:
+        ps=[P(v.co) for v in f.verts]
+        inside=any(j['x0']-3<=px<=j['x1']+3 and j['y0']-3<=py<=j['y1']+3 for px,py in ps)
+        if not inside or f.normal.y*SG<0.2: kill.append(f)
+    bmesh.ops.delete(bm,geom=kill,context='FACES')
+    for v in bm.verts: v.co=v.co+v.normal*0.0008
+    uvl=bm.loops.layers.uv.active or bm.loops.layers.uv.new()
+    for f in bm.faces:
+        for l in f.loops:
+            px,py=P(l.vert.co); l[uvl].uv=((px-j['x0'])/(j['x1']-j['x0']), 1-(py-j['y0'])/(j['y1']-j['y0']))
+    dme=bpy.data.meshes.new('druck_'+side); bm.to_mesh(dme); bm.free()
+    for poly in dme.polygons: poly.use_smooth=True
+    dme.materials.clear(); dme.materials.append(dm)
+    do=bpy.data.objects.new('druck_'+side,dme); bpy.context.scene.collection.objects.link(do)
+    print('Decal',side,len(dme.polygons),'Flächen')
+bpy.ops.export_scene.gltf(filepath=D+'sweater_v2.glb', export_format='GLB', use_selection=False, export_image_format='AUTO')
 # Kontrollbilder: 8 Winkel
 sc=bpy.context.scene
-sc.render.engine='CYCLES'; sc.cycles.samples=24; sc.cycles.use_denoising=True; sc.cycles.device='CPU'; sc.view_settings.view_transform='Standard'
+sc.render.engine='CYCLES'; sc.cycles.samples=128; sc.cycles.use_denoising=True  # 24 Samples + Denoiser erzeugte Knitter-Artefakte auf hellen Drucken; sc.cycles.device='CPU'; sc.view_settings.view_transform='Standard'
 sc.render.resolution_x=600; sc.render.resolution_y=700
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
 w.node_tree.nodes['Background'].inputs[0].default_value=(0.9,0.9,0.92,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.0
