@@ -7,7 +7,7 @@ import { routeToPath, useRouter } from '../../lib/router'
 import { motion, prefersReducedMotion, token } from '../../motion/tokens'
 import { buehne, useBuehne } from './state'
 import { buehneApi } from './api'
-import { flutBei, kapitelInhalt, kapitelVon, namensZeilen, raumFarbe } from './inhalt'
+import { flutBei, kegelBei, kapitelInhalt, kapitelVon, namensZeilen, raumFarbe } from './inhalt'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -26,6 +26,7 @@ export function BuehneRaum({ items }: { items: CatalogProduct[] }) {
     const tick = () => {
       const p = buehne.p
       el.style.setProperty('--flut', String(flutBei(p)))
+      el.style.setProperty('--kegel', String(kegelBei(p)))
       el.style.setProperty('--licht', String(buehne.licht))
     }
     gsap.ticker.add(tick)
@@ -34,6 +35,7 @@ export function BuehneRaum({ items }: { items: CatalogProduct[] }) {
   return (
     <div className="buehne-raum" ref={ref} aria-hidden="true">
       <div className="buehne-flut" />
+      <div className="buehne-kegel" />
     </div>
   )
 }
@@ -222,7 +224,7 @@ export function BuehneUI({ items }: { items: CatalogProduct[] }) {
             Zur Kleiderstange
           </a>
           <button type="button" className="buehne-nach-oben" onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}>
-            Zurück zur Bühne
+            Nach oben
           </button>
         </div>
       )}

@@ -20,7 +20,12 @@ export function anflugBei(p: number): number {
 
 /** Rote Flut im Raum (0..1) */
 export function flutBei(p: number): number {
-  return glatt(0.06, 0.22, p) * (1 - glatt(0.74, 0.94, p))
+  return glatt(0.08, 0.18, p) * (1 - glatt(0.76, 0.92, p))
+}
+
+/** Lichtkegel auf die Druckstelle, nur in Kapitel 2 (0..1) */
+export function kegelBei(p: number): number {
+  return glatt(0.29, 0.34, p) * (1 - glatt(0.42, 0.46, p))
 }
 
 /** Großer Schriftzug hinter dem Teil (0..1) */

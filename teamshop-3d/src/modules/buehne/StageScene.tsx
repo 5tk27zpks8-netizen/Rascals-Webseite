@@ -11,7 +11,7 @@ import { token } from '../../motion/tokens'
 import { CAMERA, dims } from '../stange/layout'
 import { buehne, slotVon, useBuehne } from './state'
 import { buehneApi } from './api'
-import { anflugBei, flutBei, schriftBei } from './inhalt'
+import { anflugBei, flutBei, kegelBei, schriftBei } from './inhalt'
 
 /** Hakenspitze aller Teile auf der Bühne (Weltkoordinaten) */
 const HANG_Y = 0.55
@@ -23,11 +23,11 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
  * Drehung des Hauptteils über die Story. Kapitel 2 (Veredelung) zeigt die Seite mit dem Druck,
  * nie eine reine Seitenansicht; beim Schriftzug dreht es langsam weiter, am Ende steht es wieder vorn.
  */
-export function drehKurve(p: CatalogProduct): [number, number][] {
+export function drehKurve(p: CatalogProduct, portrait = false): [number, number][] {
   const hinten = p.prints.length > 0 && p.prints.every((d) => d.zone.startsWith('ruecken') || d.zone.startsWith('nacken'))
   const zwei = hinten ? -Math.PI + 0.35 : 0.35
   // Kapitel 3 (Bestellen): Dreiviertel von vorn
-  const drei = hinten ? -2 * Math.PI + 0.9 : -0.9
+  const drei = hinten ? -2 * Math.PI + (portrait ? 0.55 : 0.9) : portrait ? -0.55 : -0.9
   const voll = -2 * Math.PI
   return [
     [0, 0],
@@ -72,14 +72,14 @@ function glowTexture(): THREE.CanvasTexture {
 function schriftTexture(zeilen: string[]): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 2048
-  c.height = zeilen.length > 1 ? 2048 : 512
+  c.height = zeilen.length > 1 ? 2400 : 512
   const g = c.getContext('2d')!
   g.fillStyle = '#ffffff'
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   const gr = zeilen.length > 1 ? 820 : 400
   g.font = `400 ${gr}px Graduate, Rockwell, Georgia, serif`
-  zeilen.forEach((z, i) => g.fillText(z, 1024, zeilen.length > 1 ? 560 + i * 960 : 280, 2040))
+  zeilen.forEach((z, i) => g.fillText(z, 1024, zeilen.length > 1 ? 560 + i * 1250 : 280, 2040))
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
@@ -138,7 +138,7 @@ function Sockel() {
     if (!g) return
     const p = buehne.p
     const weg = smooth(0.0, 0.08, p) * (1 - smooth(0.9, 0.98, p))
-    g.position.y = SOCKEL_Y - weg * 0.12
+    g.position.y = SOCKEL_Y
     g.visible = weg < 0.99
     if (koerper.current) koerper.current.opacity = 1 - weg
     if (kante.current) kante.current.opacity = 1 - weg
@@ -162,75 +162,35 @@ function Sockel() {
   )
 }
 
-const kegelMaterial = () =>
-  new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    uniforms: { uStaerke: { value: 0 } },
-    vertexShader: /* glsl */ `
-      varying float vLaenge;
-      varying float vRand;
-      void main() {
-        vLaenge = uv.y;
-        vec3 n = normalize(normalMatrix * normal);
-        vec4 mv = modelViewMatrix * vec4(position, 1.0);
-        vRand = abs(dot(n, normalize(-mv.xyz)));
-        gl_Position = projectionMatrix * mv;
-      }`,
-    fragmentShader: /* glsl */ `
-      uniform float uStaerke;
-      varying float vLaenge;
-      varying float vRand;
-      void main() {
-        // hell an der Quelle, weich auslaufend zum Teil; Ränder weich statt Papierkante
-        float a = uStaerke * pow(vLaenge, 1.6) * smoothstep(0.0, 0.55, vRand);
-        gl_FragColor = vec4(vec3(1.0, 0.93, 0.88) * a, a);
-      }`,
-  })
-
-/** Lichtkegel, der in den Kapiteln auf das Teil zeigt */
-function Kegel({ heroRef }: { heroRef: React.MutableRefObject<THREE.Vector3> }) {
-  const halter = useRef<THREE.Group>(null)
-  const kegel = useRef<THREE.Mesh>(null)
-  const mat = useMemo(() => kegelMaterial(), [])
-  const quelle = useMemo(() => new THREE.Vector3(-1.3, 1.5, 0.9), [])
+/** Licht auf die Druckstelle in Kapitel 2: schmaler Spot von rechts oben und ein weicher Lichtfleck.
+ * Der sichtbare Lichtkegel im Raum ist eine CSS-Ebene hinter der Leinwand (.buehne-kegel). */
+function Drucklicht({ heroRef, portrait }: { heroRef: React.MutableRefObject<THREE.Vector3>; portrait: boolean }) {
   const punkt = useRef<THREE.SpotLight>(null)
+  const fleck = useRef<THREE.Sprite>(null)
+  const glow = useMemo(() => glowTexture(), [])
   const ziel = useMemo(() => new THREE.Object3D(), [])
-  useEffect(() => () => mat.dispose(), [mat])
   useFrame(() => {
-    const h = halter.current
-    const k = kegel.current
-    if (!h || !k) return
-    const p = buehne.p
-    const s = smooth(0.29, 0.34, p) * (1 - smooth(0.54, 0.59, p))
-    mat.uniforms.uStaerke!.value = 0.2 * s
-    h.visible = s > 0.01
-    // heller Fleck auf der Druckstelle (Brust)
+    const s = kegelBei(buehne.p)
+    const h = heroRef.current
     if (punkt.current) {
-      punkt.current.intensity = 30 * s
-      punkt.current.position.copy(quelle)
-      ziel.position.set(heroRef.current.x, heroRef.current.y + 0.18, heroRef.current.z + 0.1)
+      punkt.current.intensity = (portrait ? 20 : 35) * s
+      punkt.current.position.set(1.6, 1.5, 1.4)
+      ziel.position.set(h.x, h.y + 0.07, h.z + 0.1)
       ziel.updateMatrixWorld()
     }
-    if (!h.visible) return
-    h.position.copy(quelle)
-    h.lookAt(heroRef.current.x, heroRef.current.y + 0.18, heroRef.current.z)
-    const laenge = quelle.distanceTo(heroRef.current) + 0.3
-    k.scale.set(0.42 * laenge, laenge, 0.42 * laenge)
-    k.position.set(0, 0, laenge / 2)
+    if (fleck.current) {
+      fleck.current.visible = s > 0.01
+      fleck.current.position.set(h.x, h.y + 0.07, h.z + 0.16)
+      ;(fleck.current.material as THREE.SpriteMaterial).opacity = 0.16 * s
+    }
   })
   return (
     <>
-      <spotLight ref={punkt} angle={0.09} penumbra={0.6} distance={8} decay={2} intensity={0} target={ziel} />
+      <spotLight ref={punkt} angle={0.1} penumbra={1} distance={8} decay={2} intensity={0} target={ziel} color="#fff1e6" />
       <primitive object={ziel} />
-    <group ref={halter}>
-      {/* Spitze an der Quelle, Öffnung zum Teil */}
-      <mesh ref={kegel} rotation-x={-Math.PI / 2} material={mat}>
-        <coneGeometry args={[0.5, 1, 48, 1, true]} />
-      </mesh>
-    </group>
+      <sprite ref={fleck} scale={[0.4, 0.4, 1]} renderOrder={5}>
+        <spriteMaterial map={glow} color="#fff3ea" transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+      </sprite>
     </>
   )
 }
@@ -262,8 +222,8 @@ function Schriftzug({ portrait }: { portrait: boolean }) {
     }
   })
   return (
-    <mesh ref={ref} position={[0, portrait ? 0.28 : 0.1, -0.9]}>
-      <planeGeometry args={portrait ? [1.5, 1.5] : [4.7, 1.18]} />
+    <mesh ref={ref} position={[0, portrait ? 0.18 : 0.1, -0.9]}>
+      <planeGeometry args={portrait ? [1.5, 1.76] : [4.7, 1.18]} />
       <meshBasicMaterial ref={mat} map={tex} color="#ffd9cf" transparent opacity={0} depthWrite={false} toneMapped={false} />
     </mesh>
   )
@@ -283,7 +243,7 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
   const body = useRef<THREE.Group>(null)
   const uniforms = useMemo<GarmentUniforms>(() => createGarmentUniforms(), [])
   const d = useMemo(() => dims(product), [product])
-  const kurve = useMemo(() => drehKurve(product), [product])
+  const kurve = useMemo(() => drehKurve(product, portrait), [product, portrait])
   const [hookFit, setHookFit] = useState<HookFit | null>(null)
   const hangY = hookFit ? hookFit.top - 2 * 0.0019 - ROD_R : d.top
   const lod = aktiv ? 'detail' : 'rack'
@@ -308,9 +268,9 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
     const naeher = smooth(0.28, 0.45, p) * (1 - smooth(0.76, 0.98, p))
     // Kapitel 2 (Veredelung): Nahaufnahme der Druckstelle
     const nahauf = smooth(0.29, 0.36, p) * (1 - smooth(0.43, 0.5, p))
-    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.4) + nahauf * (portrait ? 0.3 : 0.4))
-    const y = HANG_Y + c * (nah * (portrait ? 0.14 : 0.05) - nahauf * 0.14 - schriftBei(p) * 0.12) - weg * 0.1
-    const seite = portrait ? 0 : 0.36 * (1 - schriftBei(p))
+    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.7) + nahauf * (portrait ? 0.9 : 0.45))
+    const y = HANG_Y + c * (nah * (portrait ? 0.14 : 0.05) - nahauf * (portrait ? 0.2 : 0.2) - schriftBei(p) * 0.12) - weg * 0.1
+    const seite = portrait ? 0 : 0.36 * (1 - schriftBei(p)) * (1 - 0.4 * nahauf)
     g.position.set(x + c * nah * seite, y, z)
     g.visible = a < 2.6 + weg * 2
     // Feder
@@ -320,8 +280,7 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
     f.v += ((-vel * 0.045 - f.s) * 60 - f.v * 6) * dt
     f.s += f.v * dt
     const t = clock.elapsedTime
-    g.rotation.z = Math.sin(t * 0.7 + index * 1.7) * 0.01 + THREE.MathUtils.clamp(f.s, -0.08, 0.08) - c * nah * 0.08
-    g.rotation.x = c * nah * 0.05
+    g.rotation.z = Math.sin(t * 0.7 + index * 1.7) * 0.01 + THREE.MathUtils.clamp(f.s, -0.08, 0.08)
     // zur Mitte gewandt; das Hauptteil dreht über die Story
     b.rotation.y = -slot * 0.42 + c * drehungBei(kurve, p)
     uniforms.uTime.value = t
@@ -363,12 +322,17 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
   const spot = useRef<THREE.SpotLight>(null)
   const target = useMemo(() => new THREE.Object3D(), [])
   const heroRef = useRef(new THREE.Vector3(0, 0, 0))
+  const dunkel = useMemo(() => {
+    const n = parseInt((items[index]?.colorHex ?? '#ffffff').slice(1), 16)
+    return 0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255) < 60
+  }, [items, index])
 
   // Kamera der Bühne; beim Verlassen wieder die der Stange
   useEffect(() => {
     camera.position.set(0, 0.1, portrait ? 4.6 : 3.55)
     camera.updateProjectionMatrix()
     return () => {
+      camera.rotation.z = 0
       camera.position.set(0, CAMERA.y, CAMERA.z)
       camera.updateProjectionMatrix()
     }
@@ -392,6 +356,7 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
 
   const kante1 = useRef<THREE.DirectionalLight>(null)
   const kante2 = useRef<THREE.DirectionalLight>(null)
+  const fuell = useRef<THREE.DirectionalLight>(null)
   const farben = useMemo(() => ({ kalt1: new THREE.Color('#a9b8ff'), kalt2: new THREE.Color('#c3ccff'), warm: new THREE.Color('#ffb59f') }), [])
 
   useFrame(() => {
@@ -400,14 +365,21 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
     const p = buehne.p
     const nah = anflugBei(p)
     // Licht folgt dem Teil nach vorn; beim Schriftzug kurz heller
-    s.intensity = (portrait ? 30 : 40) * buehne.licht * (1 + 0.3 * schriftBei(p)) * (1 - 0.3 * nah)
+    // dunkle Teile brauchen mehr Licht, um sich klar von den Silhouetten abzuheben
+    s.intensity = (portrait ? 30 : 40) * (dunkel ? 1.4 : 1) * buehne.licht * (1 + 0.3 * schriftBei(p)) * (1 - (portrait ? 0.45 : 0.3) * nah)
+    s.angle = portrait ? 0.16 + 0.08 * nah : 0.22
     s.position.set(heroRef.current.x * 0.6 - 0.2, 2.1, 2.0 + nah * 0.8)
     target.position.copy(heroRef.current)
     target.updateMatrixWorld()
     // Kantenlicht wird auf Rot warm, damit der Stoff nicht bläulich wirkt
     const f = flutBei(p)
+    // Bild kippt in den Kapiteln leicht (wie die Dose im Video); Haken und Teil bleiben senkrecht zueinander
+    const naeher = smooth(0.28, 0.45, p) * (1 - smooth(0.58, 0.66, p))
+    camera.rotation.z = -0.06 * naeher
     kante1.current?.color.copy(farben.kalt1).lerp(farben.warm, f)
     kante2.current?.color.copy(farben.kalt2).lerp(farben.warm, f)
+    // weiches Fülllicht von vorn in der Flutfarbe: keine ausgebrannten Schultern über schwarzem Saum
+    if (fuell.current) fuell.current.intensity = 0.7 * f
   })
 
   return (
@@ -420,11 +392,12 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
       {/* Kantenlicht von hinten links/rechts: die äußeren Teile bleiben Silhouetten mit schmalem Saum */}
       <directionalLight ref={kante1} position={[-2.4, 1.4, -2.6]} intensity={5} color="#a9b8ff" />
       <directionalLight ref={kante2} position={[2.4, 1.2, -2.6]} intensity={4.2} color="#c3ccff" />
+      <directionalLight ref={fuell} position={[0.4, 0.3, 3]} intensity={0} color="#ffb7a6" />
       <primitive object={target} />
       <spotLight ref={spot} angle={portrait ? 0.16 : 0.22} penumbra={0.75} distance={9} decay={2} intensity={0} target={target} castShadow shadow-mapSize={[1024, 1024]} shadow-bias={-0.0004} />
       <Ring />
       <Sockel />
-      <Kegel heroRef={heroRef} />
+      <Drucklicht heroRef={heroRef} portrait={portrait} />
       <Schriftzug key={portrait ? 'hoch' : 'quer'} portrait={portrait} />
       {items.map((p, i) => (
         <StageItem key={p.id} product={p} index={i} n={n} aktiv={i === index} portrait={portrait} heroRef={heroRef} />

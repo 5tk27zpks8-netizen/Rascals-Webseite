@@ -1,7 +1,7 @@
 # Teamshop 3D – Hellenstein Rascals
 
-3D-Teamshop für die Teamkleidung der Hellenstein Rascals: Kleiderstange mit drehbaren 3D-Teilen, Detailansicht
-und Bestellliste (CSV und Druck). Stand und offene Punkte: [`docs/ABSCHLUSSBERICHT.md`](docs/ABSCHLUSSBERICHT.md).
+3D-Teamshop für die Teamkleidung der Hellenstein Rascals: Kleiderstange mit drehbaren 3D-Teilen, Detailansicht,
+dunkle Bühne mit Scroll-Story (`/story`) und Bestellliste (CSV und Druck). Stand und offene Punkte: [`docs/ABSCHLUSSBERICHT.md`](docs/ABSCHLUSSBERICHT.md).
 
 ## Starten
 
@@ -28,6 +28,8 @@ npm run preview      # Produktionsbuild auf http://localhost:4173
 - `src/data/products.json`: alle 55 Katalogprodukte (Schema in `src/data/schema.ts`). Preise und Größen kommen nur
   aus `katalog/preise-und-groessen.csv`. Sind sie dort leer, zeigt der Shop sie nicht an.
 - `src/modules/stange`: Module A und B (Kleiderstange, Detail mit Drehen und Farbwechsel).
+- `src/modules/buehne`: Modul E (dunkle Bühne: Reihe mit Licht auf dem mittleren Teil, Wechsel per Pfeil,
+  Scroll-Story mit Kapiteln aus den Katalogdaten und Schriftzug hinter dem Teil).
 - `src/modules/bestellliste`: Bestellliste mit CSV-Export und Druckansicht.
 - `src/three`: Stoffmaterial (Shader), Motive als Decals, hängendes Teil mit Schwingen, Studio-Licht.
 - `src/motion/tokens.ts`: Zeiten und Kurven aus `docs/MOTION-SPEC.md`.

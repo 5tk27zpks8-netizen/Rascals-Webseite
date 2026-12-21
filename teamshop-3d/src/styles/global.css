@@ -830,6 +830,7 @@ p {
 .buehne-raum {
   --raum-farbe: #262b5c;
   --flut: 0;
+  --kegel: 0;
   --licht: 0;
   position: absolute;
   inset: 0;
@@ -840,10 +841,30 @@ p {
 .buehne-flut {
   position: absolute;
   inset: 0;
-  opacity: var(--flut);
+  /* Rot deckt sich von innen auf, statt über Navy zu blenden (kein Mischton) */
+  --flut-mitte: 62% 48%;
+  opacity: clamp(0, calc(var(--flut) * 3), 1);
+  -webkit-mask-image: radial-gradient(circle at var(--flut-mitte), #000 calc(var(--flut) * 110% - 10%), transparent calc(var(--flut) * 110% + 30%));
+  mask-image: radial-gradient(circle at var(--flut-mitte), #000 calc(var(--flut) * 110% - 10%), transparent calc(var(--flut) * 110% + 30%));
   background:
     radial-gradient(60% 70% at 62% 48%, #d2452b 0%, transparent 70%),
     linear-gradient(160deg, #b8301c 0%, var(--rot) 45%, #4a0f07 100%);
+}
+.buehne-kegel {
+  --kegel-winkel: 227deg;
+  position: absolute;
+  inset: 0;
+  opacity: var(--kegel);
+  mix-blend-mode: screen;
+  background: conic-gradient(
+    from calc(var(--kegel-winkel) - 9deg) at 102% -12%,
+    rgba(255, 230, 214, 0) 0deg,
+    rgba(255, 230, 214, 0.42) 9deg,
+    rgba(255, 230, 214, 0) 18deg,
+    transparent 18deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 102% -12%, transparent 8%, #000 30%, #000 70%, transparent 95%);
+  mask-image: radial-gradient(circle at 102% -12%, transparent 8%, #000 30%, #000 70%, transparent 95%);
 }
 body.buehne-seite {
   background: #04050a;
@@ -1085,6 +1106,15 @@ body.buehne-seite .marke small {
 }
 .buehne-ende .buehne-knopf {
   margin-top: 0;
+  min-height: 40px;
+  padding: 0 16px;
+  background: transparent;
+  color: var(--weiss);
+  font-size: 13px;
+  box-shadow: inset 0 0 0 1px rgba(226, 229, 240, 0.55);
+}
+.buehne-ende .buehne-knopf:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 .buehne-ende > * {
   white-space: nowrap;
@@ -1119,6 +1149,12 @@ body.buehne-seite .marke small {
     right: auto;
     left: 50%;
     transform: translateX(-50%);
+  }
+  .buehne-kegel {
+    --kegel-winkel: 210deg;
+  }
+  .buehne-flut {
+    --flut-mitte: 50% 38%;
   }
   .buehne-ende {
     right: 50%;
