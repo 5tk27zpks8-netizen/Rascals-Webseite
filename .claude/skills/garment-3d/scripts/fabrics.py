@@ -123,7 +123,12 @@ def fabric(name):
 
 
 SHEEN = {"jersey": 0.35, "sweat": 0.55, "fleece": 0.8, "frottee": 0.7, "twill": 0.25, "washed-navy": 0.35, "washed-schwarz": 0.35,
-         "strick": 0.6, "nylon": 0.1, "steppstoff": 0.15, "leder": 0.05, "gummi": 0.0}
+         "strick": 0.37, "nylon": 0.1, "steppstoff": 0.15, "leder": 0.05, "gummi": 0.0}
+
+
+# Zusatzwerte je Stoff (garmentMaterial.ts, optional): Strick schimmert in der eigenen Farbe statt grau, damit
+# dunkle Farben (Navy) satt bleiben; Grundfarbe dafür heller (gegen Katalog Folie 41/42 gemessen); Garnmelange
+EXTRA = {"strick": {"ton": 1.55, "sheenTon": 0.07, "meliert": 0.08}}
 
 
 def main(out):
@@ -137,7 +142,7 @@ def main(out):
         ao = 0.72 + 0.28 * H
         r = np.clip(rough + (0.5 - H) * 0.06, 0, 1)
         orm(ao, r, var).save(os.path.join(out, f"{name}-orm.webp"), quality=90)
-        meta[name] = {"tile": tile, "roughness": rough, "sheen": SHEEN[name]}
+        meta[name] = {"tile": tile, "roughness": rough, "sheen": SHEEN[name], **EXTRA.get(name, {})}
         print(f"{name:15s} {n}px Kachel {tile * 100:.1f} cm Rauheit {rough}")
     # Bündchen-Rippe: senkrechte Rippen 2,5 mm (Kachel 2 cm, 8 Rippen)
     n = 512

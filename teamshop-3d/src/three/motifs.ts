@@ -112,33 +112,62 @@ function satin(h: Float32Array, faden: Float32Array, ha: Uint8ClampedArray, hb: 
   }
 }
 
-function rundRechteck(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath()
-  c.moveTo(x + r, y)
-  c.arcTo(x + w, y, x + w, y + h, r)
-  c.arcTo(x + w, y + h, x, y + h, r)
-  c.arcTo(x, y + h, x, y, r)
-  c.arcTo(x, y, x + w, y, r)
-  c.closePath()
+/** Patch-Maße im Bild: Breite des Overlock-Rands (3,5 mm bei 8 cm Patchbreite) und Stichabstand (1,2 mm). */
+function patchMasse(W: number) {
+  const mm = W / 80
+  return { rand: 3.5 * mm, stich: 1.2 * mm, faden: 0.45 * mm }
 }
 
-/** Patch-Grund: dunkles Rechteck (leicht gerundete Ecken), hellerer Kettelrand, gestrichelte Steppnaht innen. */
-function patchGrund(c: CanvasRenderingContext2D, W: number, H: number, pad: number) {
-  const rand = Math.max(2, pad * 0.22)
-  rundRechteck(c, 1, 1, W - 2, H - 2, pad * 0.25)
-  c.fillStyle = '#161619'
-  c.fill()
-  c.lineWidth = rand
-  c.strokeStyle = '#2b2c31'
-  rundRechteck(c, 1 + rand / 2, 1 + rand / 2, W - 2 - rand, H - 2 - rand, pad * 0.2)
-  c.stroke()
-  const ins = rand + pad * 0.28
-  c.setLineDash([pad * 0.22, pad * 0.12])
-  c.lineWidth = Math.max(1, pad * 0.07)
-  c.strokeStyle = '#4a4b52'
-  rundRechteck(c, ins, ins, W - 2 * ins, H - 2 * ins, pad * 0.12)
-  c.stroke()
-  c.setLineDash([])
+/** Overlock-Rand: Abstand zur Kante (0 = außen) und Schrägstich-Muster (0..1) je Pixel. */
+function overlock(x: number, y: number, W: number, H: number) {
+  const { rand, stich } = patchMasse(W)
+  const e = Math.min(x, y, W - 1 - x, H - 1 - y)
+  if (e >= rand) return { e, ring: 0, s: 0 }
+  // Längskoordinate entlang der jeweils nächsten Kante, Fäden schräg über den Rand gelegt
+  const laengs = e === y || e === H - 1 - y ? x : y
+  const ph = (laengs + e * 0.7) / stich
+  const s = 0.5 + 0.5 * Math.sin(ph * Math.PI * 2)
+  const ring = Math.sin((e / rand) * Math.PI)
+  return { e, ring, s }
+}
+
+/** Patch-Grund: mattes, fast schwarzes Gewebe, ringsum ein erhabener Overlock-Rand mit Schrägstich. */
+function patchGrund(c: CanvasRenderingContext2D, W: number, H: number) {
+  const d = c.createImageData(W, H)
+  const { faden } = patchMasse(W)
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4
+      const o = overlock(x, y, W, H)
+      let v: number
+      // Werte gegen den Katalog gemessen: der matte Grund rendert unter dem Studiolicht rund (20, 20, 22)
+      if (o.ring > 0) v = 30 + 30 * o.s * o.ring
+      else {
+        // Leinwandbindung: Kett- und Schussfäden abwechselnd oben
+        const kx = Math.floor(x / faden)
+        const ky = Math.floor(y / faden)
+        v = (kx + ky) % 2 ? 31 : 36
+      }
+      d.data[i] = v
+      d.data[i + 1] = v
+      d.data[i + 2] = v + 1
+      d.data[i + 3] = 255
+    }
+  }
+  c.putImageData(d, 0, 0)
+}
+
+/** Höhenfeld des Patches: Gewebe fein, Overlock-Rand wulstig erhaben mit Fäden, Motiv leicht erhaben. */
+function patchHoehe(h: Float32Array, motivAlpha: Uint8ClampedArray, W: number, H: number) {
+  const { faden } = patchMasse(W)
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x
+      const o = overlock(x, y, W, H)
+      const web = 0.04 * Math.sin((x / faden) * Math.PI) * Math.sin((y / faden) * Math.PI)
+      h[i] = 1 + web + o.ring * (0.45 + 0.12 * o.s) + 0.18 * (motivAlpha[i * 4 + 3]! / 255)
+    }
+  }
 }
 
 /**
@@ -156,7 +185,7 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   if (technique === 'patch') {
     // Aufnäher wie im Katalog (Beanies, Folie 41/42): rechteckiger, dunkler Webgrund mit umkettetem Rand
     // und umlaufender Steppnaht; das Motiv liegt darauf
-    patchGrund(c, W, H, pad)
+    patchGrund(c, W, H)
   }
   if (technique === 'stick') {
     // erhabene Stickerei wirft einen schmalen, weichen Schatten auf den Stoff
@@ -194,23 +223,13 @@ function build(img: HTMLImageElement, technique: Technique): MotifMaps {
   }
   else for (let i = 0; i < W * H; i++) h[i] = ha[i * 4 + 3]! / 255
   if (technique === 'patch') {
-    // Kettelrand wulstig erhaben, Motiv leicht erhaben auf dem Webgrund
     const mo = document.createElement('canvas')
     mo.width = W
     mo.height = H
     const mc = mo.getContext('2d', { willReadFrequently: true })!
     mc.filter = 'blur(1.5px)'
     mc.drawImage(img, pad, pad)
-    const ma = mc.getImageData(0, 0, W, H).data
-    const rand = Math.max(2, pad * 0.22)
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
-        const i = y * W + x
-        const e = Math.min(x, y, W - 1 - x, H - 1 - y)
-        const ring = e < rand * 1.6 ? Math.sin(Math.min(1, e / (rand * 1.6)) * Math.PI) : 0
-        h[i] = h[i]! + 0.35 * ring + 0.18 * (ma[i * 4 + 3]! / 255)
-      }
-    }
+    patchHoehe(h, mc.getImageData(0, 0, W, H).data, W, H)
   }
   const strength = technique === 'druck' ? 0.6 : technique === 'stick' ? 2.8 : 4.5
   const nimg = c.createImageData(W, H)
@@ -291,9 +310,10 @@ export function createDecalMaterial(maps: MotifMaps, technique: Technique, unifo
     // Motiv bei streifendem Blick durch die Kontur scheinen
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -2,
-    roughness: technique === 'druck' ? 0.62 : technique === 'stick' ? 0.38 : 0.82,
-    // Garnglanz nur leicht: zu viel Schimmer hellt Rot zu Rosa auf
-    sheen: technique === 'stick' ? 0.2 : 0.2,
+    roughness: technique === 'druck' ? 0.62 : technique === 'stick' ? 0.38 : 0.92,
+    // Garnglanz nur leicht: zu viel Schimmer hellt Rot zu Rosa auf; Patch-Gewebe matt
+    sheen: technique === 'patch' ? 0 : 0.2,
+    specularIntensity: technique === 'patch' ? 0.5 : 1,
     sheenRoughness: 0.4,
     sheenColor: new THREE.Color('#ffffff'),
   })

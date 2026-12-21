@@ -435,10 +435,11 @@ class Beanie:
 
     def __init__(self, **kw):
         self.p = dict(
-            rx=0.086, ry=0.1, h=0.147, pw=3.1,   # Kopfform (Superellipsoid), Höhe ab Bruchkante
-            umschlag=0.064, aussen=0.0045,       # Umschlaghöhe, Umschlag steht so weit über den Körper
-            rippen=56, tief=0.0024,              # Rippenzahl ringsum (Vielfaches von 8: Strickkarte), Rippenhöhe (±)
-            patch=None,                          # (x-halb, z-mitte, z-halb, Glättung) für den Aufnäher
+            rx=0.086, ry=0.1, h=0.152,           # Kopfellipse, Höhe ab Bruchkante
+            z_s=0.03, pw=2.2,                    # bis z_s senkrecht, darüber Kuppel (Superellipse, rund-elliptisch)
+            umschlag=0.062, aussen=0.0045,       # Umschlaghöhe, Umschlag steht so weit über den Körper
+            rippen=56, tief=0.0013,              # Rippenzahl ringsum (Vielfaches von 8: Strickkarte), Rippenhöhe (±)
+            patch=None,                          # (x-halb, z-mitte, z-halb, Dicke) für den Aufnäher
             maschen_v=1.25,                      # Maschenreihen etwas niedriger als die Strick-Karte (Rippstrick)
             bommel=False,
         )
@@ -447,7 +448,7 @@ class Beanie:
     def r_n(self, z):
         """relativer Radius des Körpers in der Höhe z (1 = Kopfellipse)"""
         p = self.p
-        t = np.clip(np.asarray(z, float) / p["h"], 0, 1)
+        t = np.clip((np.asarray(z, float) - p["z_s"]) / (p["h"] - p["z_s"]), 0, 1)
         return (1 - t ** p["pw"]) ** (1 / p["pw"])
 
     def netz(self, lod="detail"):
@@ -468,13 +469,13 @@ class Beanie:
         rho_f = (d_o + t) / 2          # Bruchkante: Halbkreis um beide Lagen
         rho_t = 0.0035                 # Wulst oben am Umschlag
 
-        # --- Körper: Superellipsoid von der Bruchkante bis kurz vor den Scheitel
-        pw, h = p["pw"], p["h"]
-        a0 = math.asin((rho_f / h) ** (pw / 2))
+        # --- Körper: senkrecht von der Bruchkante bis z_s, darüber die Kuppel bis kurz vor den Scheitel
+        pw, h, z_s = p["pw"], p["h"], p["z_s"]
         a1 = math.acos(0.02 ** (pw / 2))
-        aa = np.linspace(a0, a1, 2000)
-        rr = np.cos(aa) ** (2 / pw)
-        zz = h * np.sin(aa) ** (2 / pw)
+        aa = np.linspace(0, a1, 2000)[1:]
+        zs_ = np.linspace(rho_f, z_s, 200)
+        rr = np.concatenate([np.ones_like(zs_), np.cos(aa) ** (2 / pw)])
+        zz = np.concatenate([zs_, z_s + (h - z_s) * np.sin(aa) ** (2 / pw)])
         Rm = math.sqrt((p["rx"] ** 2 + p["ry"] ** 2) / 2)
         L = np.concatenate([[0], np.cumsum(np.hypot(np.diff(rr) * Rm, np.diff(zz)))])
         z_vers = c - 0.009             # darunter verdeckt der Umschlag den Körper: wenige Reihen
@@ -498,8 +499,15 @@ class Beanie:
         dc = (d_o - t) / 2
         for al in np.linspace(math.pi, 2 * math.pi, n_fold + 1):
             prof.append((dc + rho_f * math.cos(al), rho_f + rho_f * math.sin(al)))
-        for zg in np.linspace(rho_f, c - rho_t, n_gerade + 1)[1:]:
-            prof.append((d_o, zg))
+        zg = list(np.linspace(rho_f, c - rho_t, n_gerade + 1)[1:])
+        if fein and p.get("patch"):
+            # Reihen genau an der Ober- und Unterkante des Aufnähers: scharfe Stufe statt Rampe
+            _, zm, zh, _ = p["patch"]
+            for e in (zm - zh - 0.0012, zm - zh + 0.0012, zm + zh - 0.0012, zm + zh + 0.0012):
+                zg = [z for z in zg if abs(z - e) > 0.0022] + [e]
+        for z in sorted(zg):
+            prof.append((d_o, z))
+        n_gerade = len(zg)
         for al in np.linspace(0, math.pi / 2, n_wulst + 1)[1:]:
             prof.append((d_o - rho_t + rho_t * math.cos(al), c - rho_t + rho_t * math.sin(al)))
         prof = np.array(prof)
@@ -519,14 +527,18 @@ class Beanie:
         # an Bruchkante und Wulst laufen die Rippen flacher aus: Kanten fast gerade wie im Katalog
         kante = np.ones(len(prof))
         kante[: n_fold + 1] = 0.55 + 0.45 * np.clip((prof[: n_fold + 1, 0] - dc) / rho_f, 0, 1)
-        kante[-n_wulst:] = np.linspace(0.75, 0.4, n_wulst)
+        # zur Oberkante hin (letzter Zentimeter und Wulst) fast glatt: gerade Kante mit leichter Welle
+        zo = c - rho_t
+        gerade = slice(n_fold + 1, n_fold + 1 + n_gerade)
+        kante[gerade] = 1 - 0.55 * smoothstep(zo - 0.012, zo, prof[gerade, 1])
+        kante[-n_wulst:] = np.linspace(0.4, 0.15, n_wulst)
         gU *= kante[:, None]
         if p.get("patch"):
-            # Aufnäher drückt die Rippen flach: Rillen halb gefüllt, gleichmäßige Fläche unter dem Motiv
-            xh, zm, zh, k = p["patch"]
+            # Aufnäher: Rippen darunter flach, die Fläche liegt um die Patchdicke über den Graten (Stufe am Rand)
+            xh, zm, zh, dicke = p["patch"]
             X, Y, Z = PU[..., 0], PU[..., 1], PU[..., 2]
-            f = smoothstep(xh + 0.003, xh - 0.003, np.abs(X)) * smoothstep(zh + 0.003, zh - 0.003, np.abs(Z - zm)) * (Y < 0)
-            gU = gU * (1 - f * k) + f * k * 0.5
+            f = smoothstep(xh + 0.0015, xh - 0.0015, np.abs(X)) * smoothstep(zh + 0.0012, zh - 0.0012, np.abs(Z - zm)) * (Y < 0)
+            gU = gU * (1 - f) + f * (1 + dicke / A)
         PU = PU + nU * (A * gU)[..., None]
         vU = lu / 0.1 * p["maschen_v"]
 
@@ -543,7 +555,7 @@ class Beanie:
             for i in range(nr):
                 for j in range(nc):
                     V.append(tuple(float(q) for q in P[i, j]))
-                    rille.append(float((1 - gg[i, j]) / 2))
+                    rille.append(float(np.clip((1 - gg[i, j]) / 2, 0, 1)))
             for i in range(nr - 1):
                 for j in range(nc):
                     j1 = (j + 1) % nc
@@ -592,8 +604,8 @@ def beanie():
     # Katalog (Folie 41/42): kurze Fisherman-Beanie, breiter Umschlag (rund 0,44 der Höhe), grobe Rippe
     # (rund 54 Rippen ringsum, gut 1 cm), kein Bommel. Aufnäher 8 cm breit mittig vorne auf dem Umschlag.
     b = Beanie()
-    zm = 0.034
-    b.p["patch"] = (0.041, zm, 0.0235, 1.0)  # 8 cm x 4,4 cm (Motiv mit Rand), Rippen darunter flach
+    zm = 0.033
+    b.p["patch"] = (0.0395, zm, 0.021, 0.0018)  # 8 cm x 4,3 cm (Motiv mit Rand), 1,8 mm dick
     b.p["zones"] = {"umschlag-mitte": ("front", 0.0, zm)}
     b.p["details"] = []
     b.p["bounds"] = ((-0.11, 0.11), (-0.12, 0.12), (-0.01, 0.16))

@@ -863,7 +863,7 @@ def netz_objekt(b, lod):
     uv.data.foreach_set("uv", np.array(flat, dtype=np.float32).ravel())
     ao = ao_rays(ob, 14, 0.04)
     # Rillen im Rippstrick liegen im Schatten der Grate
-    ao = np.clip(ao * (1 - 0.62 * rille), 0.25, 1)
+    ao = np.clip(ao * (1 - 0.55 * rille), 0.3, 1)
     col = me.color_attributes.new("Color", "BYTE_COLOR", "POINT")
     n = len(V)
     col.data.foreach_set("color", np.stack([ao, np.zeros(n), np.zeros(n), np.ones(n)], 1).astype(np.float32).ravel())

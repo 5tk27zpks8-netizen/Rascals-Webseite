@@ -7,6 +7,13 @@ interface FabricMeta {
   tile: number
   roughness: number
   sheen: number
+  /** optional je Stoff (fehlt = bisheriges Verhalten aller übrigen Stoffe): */
+  /** Helligkeit der Grundfarbe unter dem Studiolicht (Standard 0,86, gewaschen 1) */
+  ton?: number
+  /** Samtschimmer zum Weiß hin aufgehellt (Standard 0,15); kleiner = Schimmer in der Stofffarbe */
+  sheenTon?: number
+  /** Garnmelange: Helligkeit je Faden um ± diesen Anteil (Standard 0) */
+  meliert?: number
 }
 
 const loader = new THREE.TextureLoader()
@@ -278,7 +285,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
   // Schweißband: dunkles Ripsband im Ton der Krone (nicht schwarz)
   if (o.part === 'band') color.set(o.color).multiplyScalar(0.62).lerp(new THREE.Color('#1d1e22'), 0.35)
   // Gemessen gegen den Katalog: unter dem Studiolicht wirken dichte Stoffe (Sweat, Twill) rund 15 % zu hell
-  const ton = o.fabric.startsWith('washed') ? 1 : 0.86
+  const ton = meta.ton ?? (o.fabric.startsWith('washed') ? 1 : 0.86)
   color.multiplyScalar(shade * ton)
 
   const m = new THREE.MeshPhysicalMaterial({
@@ -291,7 +298,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
     normalScale: new THREE.Vector2(...(o.part === 'band' ? [0.45, 0.45] : o.fabric === 'twill' || o.fabric === 'sweat' ? [0.45, 0.45] : [0.35, 0.35]) as [number, number]),
     sheen: o.part === 'innen' ? 0.15 : meta.sheen,
     sheenRoughness: 0.8,
-    sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), 0.15),
+    sheenColor: new THREE.Color(o.color).lerp(new THREE.Color('#ffffff'), meta.sheenTon ?? 0.15),
     side: o.part === 'stoff' ? THREE.FrontSide : THREE.DoubleSide,
   })
   m.name = o.part
@@ -326,6 +333,7 @@ export function createGarmentMaterial(o: GarmentMaterialOptions): THREE.MeshPhys
       uStich: { value: naht?.stich ?? 1150 },
       uFine: { value: new THREE.Vector2(...(washed ? [0.0025, 0.008] : [0.03, 0.12]) as [number, number]) },
       uMacro: { value: MACRO[o.fabric] ?? 0 },
+      uMeliert: { value: meta.meliert ?? 0 },
     })
     if (cap) shader.defines = { ...shader.defines, CAP_DETAIL: '' }
     if (capInnen) shader.defines = { ...shader.defines, CAP_INNEN: '' }
@@ -418,6 +426,7 @@ vec4 katalogMotiv(vec3 p, vec3 n) {
 uniform float uStich;
 uniform vec2 uFine;
 uniform float uMacro;
+uniform float uMeliert;
 #ifdef NAHT
 uniform vec2 uStepp;
 uniform vec4 uSaum;
@@ -496,6 +505,9 @@ vec3 mq1 = mat3(0.8, 0.36, -0.48, -0.6, 0.48, -0.64, 0.0, 0.8, 0.6) * vObj;
 vec3 mq2 = mat3(0.36, -0.8, 0.48, 0.93, 0.31, -0.2, 0.0, 0.52, 0.85) * vObj;
 float macroN = vnoise(mq1 * 170.0 + 3.1) * 0.6 + vnoise(mq2 * 60.0 + 7.7) * 0.4;
 diffuseColor.rgb *= 1.0 + (macroN - 0.5) * 0.5 * uMacro;
+// Garnmelange (nur Stoffe mit 'meliert', z. B. Strick): einzelne Fäden von rund 1 mm heller/dunkler
+float melN = vnoise(mq1 * 760.0 + 1.3) * 0.6 + vnoise(mq2 * 300.0 + 4.1) * 0.4;
+diffuseColor.rgb *= 1.0 + (melN - 0.5) * 2.4 * uMeliert;
 #ifdef WASHED
 // Garment-Dye-Wäsche: großflächig weiche Aufhellung, an Nähten, Saum und Kanten stärker ausgebleicht
 // ruhiges Anthrazit mit weichen, niedrigen Sprenkeln; Aufhellung vor allem an Nähten, Säumen und Kanten
