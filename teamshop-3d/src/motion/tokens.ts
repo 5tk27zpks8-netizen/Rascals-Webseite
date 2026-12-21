@@ -13,6 +13,10 @@ export const motion = {
   blurSwap: { duration: 0.4, ease: 'power2.out' },
   gate: { duration: 1.2, ease: 'power2.inOut' },
   enterStore: { duration: 1.6, ease: 'expo.inOut' },
+  // Modul E, gemessen in Video 00-14-18 (docs/MOTION-SPEC.md)
+  stageIn: { duration: 0.6, ease: 'power2.out' },
+  stageSwap: { duration: 0.7, ease: 'power3.inOut' },
+  stageName: { duration: 0.35, ease: 'power3.out', stagger: 0.06 },
 } as const
 
 /** Zusatzwerte, die aus den Referenzvideos gemessen wurden. */

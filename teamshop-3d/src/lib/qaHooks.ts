@@ -12,6 +12,8 @@ declare global {
     __stangeZeige?: (id: string) => boolean
     /** Abnahme: Bildschirmpunkt eines Teils an der Stange */
     __stangePunkt?: (id: string) => { x: number; y: number } | null
+    /** Abnahme: Bühne auf ein Teil drehen */
+    __buehneZeige?: (id: string) => void
   }
 }
 

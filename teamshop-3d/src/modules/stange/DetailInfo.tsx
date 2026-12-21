@@ -7,7 +7,7 @@ import { motion, prefersReducedMotion } from '../../motion/tokens'
 import { useStange } from './state'
 import { railApi } from './RailScene'
 import { GRUPPEN_NAME } from './kategorien'
-import { variantenName } from './VariantLabels'
+import { variantenName } from './farben'
 
 /** Info rechts neben dem Teil (Desktop) bzw. als Karte unten (Handy). Blendet ab 65 % des Flugs gestaffelt ein. */
 export function DetailInfo({ product }: { product: CatalogProduct }) {

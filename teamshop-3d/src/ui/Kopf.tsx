@@ -1,7 +1,10 @@
 import { useOrderList } from '../store/orderList'
 import { routeToPath, useRouter, type Route } from '../lib/router'
 
-const SEITEN: { label: string; route: Route; aktiv: Route['name'][] }[] = [{ label: 'Kleiderstange', route: { name: 'stange', group: null }, aktiv: ['stange', 'produkt'] }]
+const SEITEN: { label: string; route: Route; aktiv: Route['name'][] }[] = [
+  { label: 'Kleiderstange', route: { name: 'stange', group: null }, aktiv: ['stange', 'produkt'] },
+  { label: 'Bühne', route: { name: 'story' }, aktiv: ['story'] },
+]
 
 /** Kopfzeile: Marke links, Navigation mittig, Bestellliste rechts. */
 export function Kopf() {
