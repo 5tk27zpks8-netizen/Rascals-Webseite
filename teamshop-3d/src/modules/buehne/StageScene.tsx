@@ -27,7 +27,7 @@ export function drehKurve(p: CatalogProduct, portrait = false): [number, number]
   const hinten = p.prints.length > 0 && p.prints.every((d) => d.zone.startsWith('ruecken') || d.zone.startsWith('nacken'))
   const zwei = hinten ? -Math.PI + 0.35 : 0.35
   // Kapitel 3 (Bestellen): Dreiviertel von vorn
-  const drei = hinten ? -2 * Math.PI + (portrait ? 0.55 : 0.9) : portrait ? -0.55 : -0.9
+  const drei = hinten ? -2 * Math.PI + (portrait ? 0.75 : 0.9) : portrait ? -0.75 : -0.9
   const voll = -2 * Math.PI
   return [
     [0, 0],
@@ -79,7 +79,7 @@ function schriftTexture(zeilen: string[]): THREE.CanvasTexture {
   g.textBaseline = 'middle'
   const gr = zeilen.length > 1 ? 820 : 400
   g.font = `400 ${gr}px Graduate, Rockwell, Georgia, serif`
-  zeilen.forEach((z, i) => g.fillText(z, 1024, zeilen.length > 1 ? 560 + i * 1250 : 280, 2040))
+  zeilen.forEach((z, i) => g.fillText(z, 1024, zeilen.length > 1 ? 560 + i * 1390 : 280, 2040))
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 4
@@ -173,7 +173,7 @@ function Drucklicht({ heroRef, portrait }: { heroRef: React.MutableRefObject<THR
     const s = kegelBei(buehne.p)
     const h = heroRef.current
     if (punkt.current) {
-      punkt.current.intensity = (portrait ? 20 : 35) * s
+      punkt.current.intensity = (portrait ? 40 : 60) * s
       punkt.current.position.set(1.6, 1.5, 1.4)
       ziel.position.set(h.x, h.y + 0.07, h.z + 0.1)
       ziel.updateMatrixWorld()
@@ -181,7 +181,7 @@ function Drucklicht({ heroRef, portrait }: { heroRef: React.MutableRefObject<THR
     if (fleck.current) {
       fleck.current.visible = s > 0.01
       fleck.current.position.set(h.x, h.y + 0.07, h.z + 0.16)
-      ;(fleck.current.material as THREE.SpriteMaterial).opacity = 0.16 * s
+      ;(fleck.current.material as THREE.SpriteMaterial).opacity = 0.3 * s
     }
   })
   return (
@@ -268,8 +268,10 @@ function StageItem({ product, index, n, aktiv, portrait, heroRef }: ItemProps) {
     const naeher = smooth(0.28, 0.45, p) * (1 - smooth(0.76, 0.98, p))
     // Kapitel 2 (Veredelung): Nahaufnahme der Druckstelle
     const nahauf = smooth(0.29, 0.36, p) * (1 - smooth(0.43, 0.5, p))
-    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.7) + nahauf * (portrait ? 0.9 : 0.45))
-    const y = HANG_Y + c * (nah * (portrait ? 0.14 : 0.05) - nahauf * (portrait ? 0.2 : 0.2) - schriftBei(p) * 0.12) - weg * 0.1
+    // Kapitel 3 (Bestellen): hochkant eigenes, näheres Bild statt der Rahmung aus Kapitel 1
+    const kap3 = portrait ? smooth(0.46, 0.51, p) * (1 - smooth(0.56, 0.61, p)) : 0
+    const z = -0.45 * a * a + c * (nah * (portrait ? 0.5 : 1.0) + naeher * (portrait ? 0.2 : 0.7) + nahauf * (portrait ? 0.9 : 0.45) + kap3 * 0.5)
+    const y = HANG_Y + c * (nah * (portrait ? 0.14 : 0.05) - nahauf * (portrait ? 0.2 : 0.2) - schriftBei(p) * (portrait ? 0.12 : 0.17) - kap3 * 0.08) - weg * 0.1
     const seite = portrait ? 0 : 0.36 * (1 - schriftBei(p)) * (1 - 0.4 * nahauf)
     g.position.set(x + c * nah * seite, y, z)
     g.visible = a < 2.6 + weg * 2
@@ -366,7 +368,7 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
     const nah = anflugBei(p)
     // Licht folgt dem Teil nach vorn; beim Schriftzug kurz heller
     // dunkle Teile brauchen mehr Licht, um sich klar von den Silhouetten abzuheben
-    s.intensity = (portrait ? 30 : 40) * (dunkel ? 1.4 : 1) * buehne.licht * (1 + 0.3 * schriftBei(p)) * (1 - (portrait ? 0.45 : 0.3) * nah)
+    s.intensity = (portrait ? 30 : 40) * (dunkel ? 1.4 : 1) * buehne.licht * (1 + 0.3 * schriftBei(p)) * (1 - (portrait ? 0.2 : 0.3) * nah)
     s.angle = portrait ? 0.16 + 0.08 * nah : 0.22
     s.position.set(heroRef.current.x * 0.6 - 0.2, 2.1, 2.0 + nah * 0.8)
     target.position.copy(heroRef.current)
@@ -379,7 +381,7 @@ export function StageScene({ items }: { items: CatalogProduct[] }) {
     kante1.current?.color.copy(farben.kalt1).lerp(farben.warm, f)
     kante2.current?.color.copy(farben.kalt2).lerp(farben.warm, f)
     // weiches Fülllicht von vorn in der Flutfarbe: keine ausgebrannten Schultern über schwarzem Saum
-    if (fuell.current) fuell.current.intensity = 0.7 * f
+    if (fuell.current) fuell.current.intensity = (portrait ? 1 : 0.7) * f
   })
 
   return (

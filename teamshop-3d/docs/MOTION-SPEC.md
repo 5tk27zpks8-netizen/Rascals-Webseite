@@ -65,7 +65,7 @@ Easing-Schätzung aus dem Energieverlauf: Spitze früh (rel. < 0,3) → `out`, m
 | 1 | Laden/Scroll | 0,40–1,00 (`buehne`) | Harter Schnitt aus dem Vorabschnitt, dann Reihe in Ruhe; Licht wandert auf das mittlere Objekt. | Spitze bei 0 | `stageIn` 0,6 s `power2.out` |
 | 2 | Pfeil/Klick | 1,17–2,70 (4 Wechsel, je ≈ 0,3 s) | Reihe rückt eine Position, das Licht wandert mit, die Raumfarbe blendet zur Farbe des neuen Objekts, der Name schiebt sich zeilenweise aus einer Maske, der Punkt auf der Linie wandert. | `out` (Spitze 0,2–0,3) | `stageSwap` 0,7 s `power3.inOut`, Name je Zeile 0,35 s Versatz 0,06 s |
 | 3 | Scroll (gepinnt) | 3,20–4,90 (`scroll`) | Nachbarn gehen nach außen ab, das Objekt kommt näher und kippt, der Raum flutet in der Akzentfarbe. Oben läuft eine Fortschrittslinie. Links erscheint ein Textblock. Alles an die Scrollposition gekoppelt (scrub). | linear an Scroll | ScrollTrigger `scrub: 1` |
-| 4 | Scroll weiter | 5,00–7,40 | Kapitel: Objekt dreht weiter, ein Lichtkegel zeigt auf eine Stelle, der Text links wechselt in Streifen (Zeilen schieben sich aus Masken). | scrub | Kapitelgrenzen 25/50/75 % |
+| 4 | Scroll weiter | 5,00–7,40 | Kapitel: Objekt dreht weiter, ein Lichtkegel zeigt auf eine Stelle, der Text links wechselt in Streifen (Zeilen schieben sich aus Masken). | scrub | Kapitelgrenzen aus den Videoanteilen: Anflug bis 15 %, Kapitel 15/30/45 %, Schriftzug ab 58 %, Rückweg ab 74 % |
 | 5 | Scroll weiter | 7,50–8,70 (`schrift`) | Höhepunkt: riesiger Schriftzug **hinter** dem Objekt, das ihn beim Drehen teilweise verdeckt. | scrub | Text liegt in der 3D-Szene hinter dem Teil |
 | 6 | Scroll weiter | 8,60–10,63 | Raum wird wieder dunkel, Objekt dreht zurück, Übergang in den nächsten Abschnitt. | | scrub |
 
