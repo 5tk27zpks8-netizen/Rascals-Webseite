@@ -28,7 +28,8 @@ base=TARGET[None,None,:]*(1+sd*1.1*g[...,None])
 # 2) Ambient Occlusion (Falten-Tiefe), sanft
 ao=np.array(Image.open(D+'ao.png').convert('L').resize((N,N),Image.BICUBIC)).astype(np.float32)/255.
 ao=cv2.GaussianBlur(ao,(0,0),3.0)
-base=base*(0.97+0.03*ao)[...,None]  # AO nicht in die Farbe backen (Inselkanten wurden als Flecken sichtbar)
+base=base*(0.97+0.03*ao)[...,None]
+mel=0.6*octave(1.6)+0.4*octave(5.0); mel/=mel.std(); base=base*(1+0.10*mel)[...,None]  # Melange: ca. ±3 RGB auf Navy  # AO nicht in die Farbe backen (Inselkanten wurden als Flecken sichtbar)
 # 3) Kragen-Innenseite abdunkeln
 top=pos[...,2]; zmax=pos[cov][:,2].max()
 cxy=np.array([0.0, np.median(pos[cov&(top>zmax-0.03)][:,1])])
@@ -58,14 +59,14 @@ base=base*(1+0.32*rib-0.04*ribm)[...,None]  # Navy: Rippen brauchen mehr Hell-Du
 # Ansatznähte an Saum- und Ärmelbündchen (Doppelnaht)
 sH=(np.exp(-((Z+0.414)/0.0010)**2)+np.exp(-((Z+0.408)/0.0010)**2))*cov*(1-ss(0.262,0.272,np.abs(X)))
 sF=(np.exp(-((Z+0.427)/0.0010)**2)+np.exp(-((Z+0.421)/0.0010)**2))*cov*ss(0.272,0.282,np.abs(X))
-base=base*(1-0.22*np.clip(sH+sF,0,1))[...,None]
+base=base*(1-0.30*np.clip(sH+sF,0,1))[...,None]
 # Tief gesetzte Schulternaht (Katalog: Naht von der Schulterkante bogenförmig zur Achsel), Doppelsteppung
 xs=np.interp(Z,[-0.09,0.09,0.29,0.60],[0.226,0.238,0.292,0.292])
 ax_=np.abs(X); zon=cov*ss(-0.10,-0.07,Z)*(1-ribm)
 sS=zon*(np.exp(-((ax_-xs)/0.0011)**2)+0.8*np.exp(-((ax_-(xs-0.0055))/0.0009)**2))
 sSide=cov*ss(-0.408,-0.40,Z)*(1-ss(-0.10,-0.07,Z))*ss(0.17,0.19,ax_)*(1-ss(0.29,0.30,ax_))*ss(0.5,0.7,np.abs(nrm[...,0]))*np.exp(-((Y-0.0)/0.0011)**2)
 sS=np.clip(sS+sSide,0,1)
-base=base*(1-0.20*sS)[...,None]
+base=base*(1-0.30*sS)[...,None]
 print('Schulternaht-Texel',int((sS>0.5).sum()))
 print('Rippen-Texel',int((ribm>0.5).sum()))
 # Halsausschnitt als echtes Rippbündchen: Abstand jedes Texels zur Halsöffnungskante
@@ -148,8 +149,8 @@ out=out*0.735  # Albedo für nichtmetallischen Stoff (Metallic 0) auf Katalog-He
 Image.fromarray((np.clip(out,0,1)*255).round().astype(np.uint8)).save(D+'tex_new.png')
 # Höhenkarte für Bump: Rippen an Bündchen + feine Fleece-Körnung, Druck glatt
 gf=octave(0.45); gf=0.6*gf+0.4*octave(1.0); gf/=gf.std()  # feine, ungerichtete Fleece-Körnung
-h=0.5+0.50*rib*2*(1-pr)+0.06*gf*(1-ribm)*(1-pr)-0.25*sS*(1-pr)
-h=h+0.50*2*band*(rB-0.5)-0.25*np.clip(seam,0,1)-0.25*np.clip(sH+sF,0,1)  # dunkler Stoff: Rippen und Nähte müssen übers Relief kommen
+h=0.5+0.50*rib*2*(1-pr)+0.13*gf*(1-ribm)*(1-pr)-0.60*sS*(1-pr)
+h=h+0.50*2*band*(rB-0.5)-0.50*np.clip(seam,0,1)-0.60*np.clip(sH+sF,0,1)  # dunkler Stoff: Rippen und Nähte müssen übers Relief kommen
 h[r0:r1,c0:c1]=0.5+0.15*(wrib-0.5)*(rr<76)+0.04*g[r0:r1,c0:c1]
 # Inselränder auffüllen (Padding), damit Filterung und Bump an UV-Kanten keine hellen Säume erzeugen
 Mk=cov.copy(); Mk[r0:r1,c0:c1]=True
