@@ -19,7 +19,7 @@ nt.links.new(hi.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['N
 bsdf.inputs['Roughness'].default_value=1.0
 bsdf.inputs['Metallic'].default_value=0.0
 bsdf.inputs['Specular IOR Level'].default_value=0.08
-if 'Sheen Weight' in bsdf.inputs: bsdf.inputs['Sheen Weight'].default_value=0.02  # mehr wirkte auf Navy wie Satin
+if 'Sheen Weight' in bsdf.inputs: bsdf.inputs['Sheen Tint'].default_value=(0.55,0.65,0.90,1); bsdf.inputs['Specular Tint'].default_value=(0.72,0.82,1.0,1); bsdf.inputs['Sheen Weight'].default_value=0.02  # mehr wirkte auf Navy wie Satin
 # Druck vorn als eigenes, hauchdünn aufliegendes Decal mit hochaufgelöster Textur
 import json, bmesh
 J=json.load(open(D+'decal.json'))
@@ -87,6 +87,7 @@ cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objec
 cam.data.type='ORTHO'; cam.data.ortho_scale=1.25
 piv=bpy.data.objects.new('piv',None); sc.collection.objects.link(piv); cam.parent=piv
 cam.location=(0,-3,0.36); cam.rotation_euler=(math.radians(82),0,0)
+if os.environ.get('GARMENT_BLEND'): bpy.ops.wm.save_as_mainfile(filepath=D+'scene.blend'); sys.exit(0)
 for i in [int(a) for a in os.environ.get('GARMENT_ANGS','0,1,2,3,4,5,6,7').split(',')]:
     piv.rotation_euler=(0,0,math.radians(45*i))
     sc.render.filepath=D+f'ang{i}.png'; bpy.ops.render.render(write_still=True)

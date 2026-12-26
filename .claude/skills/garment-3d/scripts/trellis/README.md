@@ -68,3 +68,11 @@ Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Mod
 - `comp_washed.py`: Foto nur auf zur Kamera zeigenden Flächen (weiche Gewichte), Flanken mit triplanarer Washed-Struktur aus dem Rückenfoto; feine Körnung verstärkt (`OV_GAMMA`), grobe Foto-Schattierung gedämpft (`OV_LOWK`); Saumnaht 26 mm über der Kante aus der Geometrie.
 - `build.py`: `GARMENT_LIGHT_FOLLOW=1` (Studiolicht dreht mit der Kamera), `GARMENT_EXPOSURE` < 0.15 hält den Hintergrund für Kamerastrahlen weiß, `GARMENT_SPEC` (Stoff-Specular).
 - `run_oversize.sh`: komplette Kette für das Oversize-Shirt.
+
+## Hoodie: Kapuze als eigene Fläche
+
+`hoodshell.py` ersetzt das frühere Verformen und Glätten der TRELLIS-Kapuze (`hoodsculpt.py`, `hoodsmooth.py`, entfernt).
+Die Kapuze wird aus Profilkurven je Winkel neu aufgebaut, das alte Netz liegt nur noch darunter.
+Umriss, U-Unterkante, Randband und Nähte sind am Katalogfoto (Folie 7, Rückansicht) gemessen.
+`run_hoodie.sh` kennt `FROM=shell` (ab Kapuze), `FROM=tex` (ab Textur) und `ANGS="0 4"` (nur diese Winkel rendern).
+Im Arbeitsordner heißen `*_hoodie.py` ohne Zusatz (`geo.py`, `bake_ao.py`, `proj3.py`, `build.py`, `rend.py` = `render_hoodie.py`).
