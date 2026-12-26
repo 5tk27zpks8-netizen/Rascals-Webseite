@@ -33,7 +33,9 @@ for side,j in J.items():
     except Exception: pass
     bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bm.normal_update()
     SG=j['SG']
-    def P(co): return (j['cx']+(co.x*(-SG)-j['mx'])*j['bx'], j['cz']-(co.z-j['mz'])*j['bz'])
+    SXd=float(os.environ.get('HD_DECAL_SX_'+side.upper(),'0.94' if side=='front' else '1.0')); pcx=0.5*(j['x0']+j['x1'])
+    def P(co):
+        px_=j['cx']+(co.x*(-SG)-j['mx'])*j['bx']; return (pcx+(px_-pcx)/SXd, j['cz']-(co.z-j['mz'])*j['bz'])
     from mathutils.bvhtree import BVHTree
     from mathutils import Vector
     bvh=BVHTree.FromBMesh(bm); inward=Vector((0,-SG,0)); front_layer=0
@@ -43,9 +45,9 @@ for side,j in J.items():
         inside=any(j['x0']-3<=px<=j['x1']+3 and j['y0']-3<=py<=j['y1']+3 for px,py in ps)
         if not inside or f.normal.y*SG<float(os.environ.get('HD_DECAL_NY','-0.05')): kill.append(f); continue
         hv=bvh.ray_cast(f.calc_center_median()-inward*0.004,-inward,1.0)
-        if hv[0] is not None and hv[3]>0.006: kill.append(f); continue   # in der Frontansicht verdeckt (z. B. Ärmel hinter der Körperkante)
+        if hv[0] is not None and hv[3]>float(os.environ.get('HD_OCC','0.008')): kill.append(f); continue   # in der Frontansicht verdeckt (z. B. Ärmel hinter der Körperkante)
         hit=bvh.ray_cast(f.calc_center_median()+inward*0.002,inward,0.05)
-        if hit[0] is not None and hit[3]>0.012 and hit[1].y*SG>0.2: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
+        if hit[0] is not None and hit[3]>float(os.environ.get('HD_FL','0.012')) and hit[1].y*SG>0.2: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
     bmesh.ops.delete(bm,geom=kill,context='FACES')
     # nur das zusammenhängende Hauptstück behalten (kein Druck auf dem Ärmel hinter der Körperkante)
     seen=set(); comps=[]
