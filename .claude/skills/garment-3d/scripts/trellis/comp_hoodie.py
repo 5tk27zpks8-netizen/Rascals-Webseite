@@ -38,7 +38,7 @@ cxs=np.sign(X)*0.315  # Ärmelachse
 rF=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X-cxs)*0.045)/0.0035)
 rH=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X)*0.24)/0.0045)
 rib=hem*(rH-0.5)+cuf*(rF-0.5); ribm=np.maximum(hem,cuf)
-base=base*(1+0.32*rib-0.04*ribm)[...,None]
+base=base*(1+float(os.environ.get('HD_RIB_K','0.45'))*rib-0.07*ribm)[...,None]
 sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov*(1-ss(0.255,0.265,np.abs(X)))
 sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
 KX=float(os.environ.get('HD_SEAMX','0.05')); sK=np.exp(-((np.abs(X)-KX)/0.0012)**2)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)   # senkrechte Mittelnaht der Kapuze (Katalog Rückansicht)
@@ -77,7 +77,7 @@ st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppe
 gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)*(1-ss(780,800,py))
 rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
 eds=np.exp(-((sd+1.0)/1.2)**2)*pv*(de<2.5)   # Schattenlinie außen an der Taschenkante
-PKG=float(os.environ.get('HD_POCKET_GAIN','1.7')); base=base*np.clip(1-PKG*(0.30*st+0.65*gap+0.45*eds)+PKG*0.18*rim,0.15,2)[...,None]
+PKG=float(os.environ.get('HD_POCKET_GAIN','2.3')); base=base*np.clip(1-PKG*(0.30*st+0.65*gap+0.45*eds)+PKG*0.18*rim,0.15,2)[...,None]
 print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
 base=base*(1+0.9*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))

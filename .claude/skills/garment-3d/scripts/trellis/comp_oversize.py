@@ -65,7 +65,7 @@ for sg in (-1,1): inbody|=(sgm==sg)&(pos[...,0]>BODY[sg][0])&(pos[...,0]<BODY[sg
 print('Rumpfbreite Saum',{k:(round(a,3),round(b,3)) for k,(a,b) in BODY.items()})
 dh=(pos[...,2]-zbot)*1000                                   # mm über der Saumkante
 HM=float(os.environ.get('OV_HEM_MM','36'))
-ph=np.mod(np.abs(pos[...,0])*1000,4.2); dash=np.clip(np.minimum(ph,3.2-ph)/0.6,0,1)*(ph<3.2)
+ph=np.mod(np.abs(pos[...,0])*1000,2.6); dash=np.clip(np.minimum(ph,1.9-ph)/0.5,0,1)*(ph<1.9)
 hem=np.exp(-((dh-HM)/0.9)**2)*dash*(cov)*inbody     # Steppreihe ca. 2 mm breit (Texel ~1 mm)
 fold=np.clip((HM-dh)/HM,0,1)**0.5*(dh<HM)*inbody*(dh>-5) # umgeschlagener Saumstreifen unter der Naht
 base_hem=(hem,fold)
@@ -97,7 +97,7 @@ if SH>0:
     sband=np.clip((SH+1.5-dS)/3.0,0,1)*(dS>-15)*sl
     base=base*(1-sband[...,None])+bandtex*sband[...,None]
     shem=np.exp(-((dS-SH)/0.9)**2)*sl
-    ph2=np.mod((pos[...,1]+pos[...,2])*1000,4.2); dash2=np.clip(np.minimum(ph2,3.2-ph2)/0.6,0,1)*(ph2<3.2)
+    ph2=np.mod((pos[...,1]+pos[...,2])*1000,2.6); dash2=np.clip(np.minimum(ph2,1.9-ph2)/0.5,0,1)*(ph2<1.9)
     base_hem=(np.maximum(base_hem[0],shem*dash2),np.maximum(base_hem[1],np.clip((SH-dS)/SH,0,1)**0.5*(dS<SH)*sl))
     SHEM=np.exp(-((dS-SH)/2.2)**2)*sl
     print('Ärmelsaum Winkel',round(float(np.degrees(th)),1),'Texel',int((sband>0.5).sum()))
@@ -115,7 +115,7 @@ if NB_MM>0:
     rb_=np.clip((NB_MM-dn)/2.0,0,1)*nk
     base=base*(1+float(os.environ.get('OV_NECKRIB_AMP','0.5'))*(rib_-0.5)*rb_-0.10*rb_)[...,None]
     nst=np.exp(-((dn-NB_MM-1.5)/0.9)**2)*nk
-    ph3=np.mod(np.abs(Xp)*1000,4.2); dash3=np.clip(np.minimum(ph3,3.2-ph3)/0.6,0,1)*(ph3<3.2)
+    ph3=np.mod(np.abs(Xp)*1000,2.6); dash3=np.clip(np.minimum(ph3,1.9-ph3)/0.5,0,1)*(ph3<1.9)
     base_hem=(np.maximum(base_hem[0],nst*dash3),base_hem[1])
     SHEM=np.maximum(SHEM,np.exp(-((dn-NB_MM-1.5)/2.2)**2)*nk)
     print('Rückenkragen-Rippe Texel',int((rb_>0.5).sum()))
@@ -137,7 +137,7 @@ if os.path.exists(D+'patch_fields.json') and fm.any():
     ao[yd,xd]=(ao[ys_[sel][ii],xs_[sel][ii]]*w_).sum(1)
     print('Flicken-Texel aus Nachbarschaft',len(yd))
 base=base*(0.90+0.10*cv2.GaussianBlur(ao,(0,0),3.0))[...,None]
-base=base*(1+float(os.environ.get('OV_HEM_GAIN','-0.35'))*base_hem[0][...,None]-0.06*base_hem[1][...,None])
+base=base*(1+float(os.environ.get('OV_HEM_GAIN','0.55'))*base_hem[0][...,None]+float(os.environ.get('OV_EDGE_LIGHT','0.08'))*base_hem[1][...,None])
 rng=np.random.default_rng(3)
 def oct_(sig):
     n=rng.standard_normal((N,N)).astype(np.float32); n=cv2.GaussianBlur(n,(0,0),sig); return n/n.std()
@@ -150,7 +150,7 @@ def pad(A,M,n=16):
         s2=cv2.blur(A*(m[...,None] if A.ndim==3 else m),(3,3)); w2_=cv2.blur(m,(3,3))
         f=(m==0)&(w2_>0); A[f]=(s2/np.maximum(w2_,1e-6)[...,None] if A.ndim==3 else s2/np.maximum(w2_,1e-6))[f]; m=np.maximum(m,(w2_>0).astype(np.float32))
     return A
-h=0.5+(h-0.5)*(1-float(os.environ.get('OV_FLANK_FLAT','0.75'))*ss(0.45,0.85,np.abs(nrm[...,0])))   # Flanken/Ärmelseiten: weniger Knitterrelief
+h=0.5+(h-0.5)*(1-float(os.environ.get('OV_FLANK_FLAT','0.75'))*ss(0.45,0.85,np.abs(nrm[...,0])))*(1-float(os.environ.get('OV_BACK_FLAT','0.5'))*ss(0.2,0.6,nrm[...,1]))   # Flanken/Ärmelseiten: weniger Knitterrelief
 base=pad(np.clip(base,0,1),cov); h=pad(h,cov)
 # Schwarze Fehltexel (Projektionslücken/Fotoschatten) aus der Umgebung auffüllen
 lum=base.mean(2); med=float(np.median(lum[cov]))

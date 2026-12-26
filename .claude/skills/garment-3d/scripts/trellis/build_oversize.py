@@ -1,6 +1,6 @@
 import os
 import bpy, math, sys
-import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
+D='/tmp/claude-0/s/711765397658/scratchpad/ov/'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=D+'sweater.glb')
 ob=[o for o in bpy.data.objects if o.type=='MESH'][0]
@@ -31,7 +31,7 @@ for side,j in J.items():
     db.inputs['Roughness'].default_value=0.8; db.inputs['Specular IOR Level'].default_value=0.12
     try: dm.surface_render_method='BLENDED'
     except Exception: pass
-    bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bm.normal_update()
+    bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6); bm.normal_update()
     SG=j['SG']
     def P(co): return (j['cx']+(co.x*(-SG)-j['mx'])*j['bx'], j['cz']-(co.z-j['mz'])*j['bz'])
     from mathutils.bvhtree import BVHTree
@@ -45,6 +45,21 @@ for side,j in J.items():
         hit=bvh.ray_cast(f.calc_center_median()+inward*0.002,inward,0.05)
         if hit[0] is not None and hit[3]>0.012 and hit[1].y*SG>0.2: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
     bmesh.ops.delete(bm,geom=kill,context='FACES')
+    # nur zusammenhängende Hauptstücke behalten (keine Druckreste auf Falten neben der Schrift)
+    seen=set(); comps=[]
+    for f0 in bm.faces:
+        if f0.index in seen: continue
+        st=[f0]; comp=[]; seen.add(f0.index)
+        while st:
+            f=st.pop(); comp.append(f)
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g.index not in seen: seen.add(g.index); st.append(g)
+        comps.append(comp)
+    if comps:
+        ar=[sum(f.calc_area() for f in c) for c in comps]; amax=max(ar)
+        drop=[f for c,a in zip(comps,ar) if a<amax*float(os.environ.get('OV_DECAL_KEEP','0.05')) for f in c]
+        bmesh.ops.delete(bm,geom=drop,context='FACES'); print('Decal',side,'Teilstücke',len(comps),'entfernt',len(drop))
     for v in bm.verts: v.co=v.co+v.normal*0.0008
     uvl=bm.loops.layers.uv.active or bm.loops.layers.uv.new()
     for f in bm.faces:
