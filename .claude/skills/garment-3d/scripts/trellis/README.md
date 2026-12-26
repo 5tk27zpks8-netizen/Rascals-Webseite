@@ -54,3 +54,12 @@ Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Mod
 - `build.py`: Decal-Flächen, die vor dem Körper liegen, werden per Strahltest entfernt; `cords.glb` wird mit eingebaut, falls vorhanden.
 - `smooth_hoodie.py`: TRELLIS-Kordeln (zu dünn) per Strahltest entfernen, Ärmel glätten (Taubin), Kapuze hinten breiter und unten rund (U statt V), Normalen über verschweißte Positionen neu, neue Kordeln als Röhren mit Metall-Endstücken und Ösen (Höhen aus dem Katalog) als `cords.glb`.
 - `print_front.py`: Blockschrift per Douglas-Peucker auf gerade Kanten gezogen; Kontur im Vereinsrot der vollflächigen Helmfarbe desselben Fotos (dünne Linien verlieren im JPEG Sättigung).
+
+## Erweiterungen (Oversize washed, Folie 16)
+- `generate.py`: `TRELLIS_SEED` und `TRELLIS_MULTI=pre_back.png` (Mehrbild-Rekonstruktion aus Vorder- und Rückansicht; ergibt einen echten Rücken statt eines geratenen).
+- `holescore.sh`: zählt dunkle Pixel (Löcher, Höhlen) in grauen Vorder- und Rückansichten, um unter mehreren Seeds das saubere Netz zu wählen.
+- `smooth_oversize.py`: Seitenverhältnis auf den Katalog (`OV_SX`, `OV_SZ`), Normalen über verschweißte Positionen.
+- `flat_washed.py`: Studiolicht aus dem Katalogfoto herausrechnen, Drucke durch echte Washed-Struktur aus einer sauberen Zone ersetzen -> `<seite>_flat.png` für `proj3.py` (`PROJ_SUFFIX=_flat`).
+- `comp_washed.py`: Washed-Stoff 1:1 projiziert, Helligkeit über `OV_K` kalibriert (Render gegen Katalog).
+- `print_washed.py <motiv.png>`: Rückendruck aus dem Foto (Konturen begradigt, Körnung aus dem Foto), Helmlogo aus dem Katalogmotiv; der kleine Brustschriftzug wird aus den Buchstabenformen des Rückendrucks in die gemessenen Buchstabenboxen gesetzt.
+- `build.py`: `GARMENT_DECAL_NY` (Mindestneigung der Decal-Flächen), `GARMENT_ANGS` (nur bestimmte Winkel rendern); der Vorlage-Test entfernt nur Decal-Flächen, hinter denen eine gleichgerichtete Außenfläche liegt.

@@ -40,9 +40,9 @@ for side,j in J.items():
     for f in bm.faces:
         ps=[P(v.co) for v in f.verts]
         inside=any(j['x0']-3<=px<=j['x1']+3 and j['y0']-3<=py<=j['y1']+3 for px,py in ps)
-        if not inside or f.normal.y*SG<0.2: kill.append(f); continue
+        if not inside or f.normal.y*SG<float(os.environ.get('GARMENT_DECAL_NY','0.2')): kill.append(f); continue
         hit=bvh.ray_cast(f.calc_center_median()+inward*0.002,inward,0.05)
-        if hit[0] is not None: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
+        if hit[0] is not None and hit[3]>0.012 and hit[1].y*SG>0.2: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
     bmesh.ops.delete(bm,geom=kill,context='FACES')
     for v in bm.verts: v.co=v.co+v.normal*0.0008
     uvl=bm.loops.layers.uv.active or bm.loops.layers.uv.new()
@@ -67,6 +67,6 @@ cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objec
 cam.data.type='ORTHO'; cam.data.ortho_scale=1.25
 piv=bpy.data.objects.new('piv',None); sc.collection.objects.link(piv); cam.parent=piv
 cam.location=(0,-3,0.42); cam.rotation_euler=(math.radians(82),0,0)
-for i in range(8):
+for i in ([int(x) for x in os.environ['GARMENT_ANGS'].split(',')] if os.environ.get('GARMENT_ANGS') else range(8)):
     piv.rotation_euler=(0,0,math.radians(45*i))
     sc.render.filepath=D+f'ang{i}.png'; bpy.ops.render.render(write_still=True)
