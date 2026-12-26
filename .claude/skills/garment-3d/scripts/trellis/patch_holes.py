@@ -22,7 +22,7 @@ RU=1024; _im=_I.new('L',(RU,RU),0); _dr=_D.Draw(_im)
 for f in bm.faces:
     _dr.polygon([(l[uvl].uv.x*RU,(1-l[uvl].uv.y)*RU) for l in f.loops],fill=1)
 occ=np.array(_im)
-free=(occ==0).astype(np.uint8); free[:4]=0; free[-4:]=0; free[:,:4]=0; free[:,-4:]=0
+free=(occ==0).astype(np.uint8); FIELDS=[]; free[:4]=0; free[-4:]=0; free[:,:4]=0; free[:,-4:]=0
 for spec in os.environ.get('OV_PATCHES','0.28,-0.07,0.26,0.2,-0.98,0.0,0.105;-0.18,0.05,0.47,-0.3,0.0,0.95,0.06').split(';'):
     cx,cy,cz,nx,ny,nz,R=[float(x) for x in spec.split(',')]
     c=Vector((cx,cy,cz)); n=Vector((nx,ny,nz)).normalized(); t1=n.cross(Vector((0,0,1))); t1=(t1 if t1.length>0.1 else n.cross(Vector((1,0,0)))).normalized(); t2=n.cross(t1)
@@ -65,6 +65,7 @@ for spec in os.environ.get('OV_PATCHES','0.28,-0.07,0.26,0.2,-0.98,0.0,0.105;-0.
                     u=(xx+(k[0]/(G-1)*2-1)*half)/RU; v=1-(yy+(k[1]/(G-1)*2-1)*half)/RU
                     l[nuv].uv=Vector((u,v))
     print('Atlasfeld',xx,yy,'halbe Kante',half,'px (von',px_need//2,')')
+    FIELDS.append([int(xx),int(yy),int(half)])
     print('Flicken',spec,'Loch-Raster',int(bad.sum()),'Flicken-Raster',int(cover.sum()))
 # Flicken in das Stoffnetz übernehmen (gleiches Material, gleiche UV-Ebene)
 new.normal_update()
@@ -81,3 +82,4 @@ bpy.ops.object.select_all(action='DESELECT'); po.select_set(True); ob.select_set
 uvn=ob.data.uv_layers
 bpy.ops.export_scene.gltf(filepath=D+'sweater.glb',export_format='GLB')
 print('sweater.glb mit Flicken', len(ob.data.polygons))
+import json as _j; _j.dump({'RU':RU,'fields':FIELDS},open(D+'patch_fields.json','w'))

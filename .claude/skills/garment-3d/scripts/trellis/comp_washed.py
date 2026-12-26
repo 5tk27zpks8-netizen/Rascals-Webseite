@@ -75,6 +75,11 @@ _r=np.random.default_rng(7); sn=_r.standard_normal((N,N)).astype(np.float32); sn
 bandtex=fb*float(os.environ.get('OV_BAND_GAIN','1.42'))*(1+0.16*sn)[...,None]
 base=base*(1-band[...,None])+bandtex*band[...,None]
 ao=np.array(Image.open(D+'ao.png').convert('L').resize((N,N),Image.BICUBIC)).astype(np.float32)/255.
+# Flicken-Felder: gleiche Washed-Struktur wie die Umgebung, keine AO-Abdunklung (Flicken liegt 0,6 mm über dem Loch)
+if os.path.exists(D+'patch_fields.json'):
+    pf=json.load(open(D+'patch_fields.json')); fm=np.zeros((N,N),np.float32); sc_=N/pf['RU']
+    for xx_,yy_,hf in pf['fields']: fm[int((yy_-hf-3)*sc_):int((yy_+hf+3)*sc_),int((xx_-hf-3)*sc_):int((xx_+hf+3)*sc_)]=1
+    ao=np.where(fm>0,1.0,ao); base=base*(1-fm[...,None])+fb*fm[...,None]
 base=base*(0.90+0.10*cv2.GaussianBlur(ao,(0,0),3.0))[...,None]
 base=base*(1+float(os.environ.get('OV_HEM_GAIN','2.2'))*base_hem[0][...,None]-0.06*base_hem[1][...,None])
 rng=np.random.default_rng(3)
