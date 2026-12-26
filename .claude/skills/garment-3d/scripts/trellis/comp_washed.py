@@ -14,14 +14,14 @@ wf=wf*ss(0.12,0.42,-nb_); wb=wb*ss(0.12,0.42,nb_)
 wf=cv2.GaussianBlur(wf.astype(np.float32),(0,0),4); wb=cv2.GaussianBlur(wb.astype(np.float32),(0,0),4); ws=wf+wb
 pr=(pf*wf[...,None]+pb*wb[...,None])/np.maximum(ws,1e-6)[...,None]; wc=np.clip(ws,0,1)
 _l=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4); _s=lambda c: np.where(c<=0.0031308,c*12.92,1.055*c**(1/2.4)-0.055)
-K=float(os.environ.get('OV_K','0.21'))   # Kalibrierung Render gegen Katalog (Helligkeit)
+K=float(os.environ.get('OV_K','0.225'))   # Kalibrierung Render gegen Katalog (Helligkeit)
 KF=float(os.environ.get('OV_KF','1.0'))   # Vorderfoto heller ausgeleuchtet als Rückenfoto
 kk=K*(KF*wf+wb)/np.maximum(ws,1e-6)
 STOPS=float(os.environ.get('OV_STOPS','2.5')); GAM=float(os.environ.get('OV_GAMMA','1.75'))   # Belichtung im Render um STOPS gesenkt, Albedo entsprechend heller
 lin=_l(pr/1.2/0.735); mlin=np.median(lin[(ws>0.5)&cov],0)
 # Bänder trennen: feine Washed-Körnung (< ca. 1 cm) verstärken, grobe Foto-Schattierung (Falten im Katalogfoto) dämpfen
 lin=np.maximum(lin,1e-5); L0=cv2.GaussianBlur(lin.astype(np.float32),(0,0),float(os.environ.get('OV_BAND','5')))+1e-5
-lin=mlin*np.minimum(lin/L0,float(os.environ.get('OV_RCLIP','1.8')))**GAM*(L0/mlin)**float(os.environ.get('OV_LOWK','0.3'))   # helle Nahtpunkte nicht überhöhen
+lin=mlin*np.minimum(lin/L0,float(os.environ.get('OV_RCLIP','1.8')))**GAM*(L0/mlin)**float(os.environ.get('OV_LOWK','0.55'))   # helle Nahtpunkte nicht überhöhen
 alb=_s(np.clip(lin*(kk*2**STOPS)[...,None],0,1))
 ok=cov&(wc>0.8)
 # Ersatz für Zonen ohne Katalogsicht: TRELLIS-Textur auf Mittelwert/Streuung des projizierten Stoffs gebracht
