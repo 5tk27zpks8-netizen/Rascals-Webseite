@@ -46,10 +46,12 @@ for spec in os.environ.get('OV_PATCHES','0.28,-0.07,0.26,0.2,-0.98,0.0,0.105;-0.
     cover=ndimage.binary_dilation(bad,iterations=3)&(rr<1.0)
     if not bad.any(): print('kein Loch bei',spec); continue
     idx={}
+    dB=ndimage.distance_transform_edt(~bad)   # Abstand zum Loch in Rasterzellen: Rand taucht unter die Stoffhaut
+    offs=0.0006-float(os.environ.get('OV_PATCH_SINK','0.0018'))*np.clip(dB/3.0,0,1)
     for i in range(G):
         for j in range(G):
             if cover[i,j]:
-                p=c+t1*AA[i,j]+t2*BB[i,j]+n*(hP[i,j]+0.0006); idx[(i,j)]=new.verts.new(p)
+                p=c+t1*AA[i,j]+t2*BB[i,j]+n*(hP[i,j]+offs[i,j]); idx[(i,j)]=new.verts.new(p)
     # Quadrat im freien Atlasbereich: Seitenlänge nach Texeldichte (ca. 1,1 mm/px bei 2048)
     side_m=2*R; px_need=int(np.ceil(side_m/0.0011/2))+4          # in RU=1024-Pixeln
     dt=distance_transform_edt(free)

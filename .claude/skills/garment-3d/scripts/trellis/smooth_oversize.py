@@ -5,7 +5,7 @@ D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=D+'sweater_orig.glb')
 ob=[o for o in bpy.data.objects if o.type=='MESH'][0]
-SX,SZ=float(os.environ.get('OV_SX','0.931')),float(os.environ.get('OV_SZ','1.074'))
+SX,SZ=float(os.environ.get('OV_SX','0.968')),float(os.environ.get('OV_SZ','1.074'))
 ob.data.transform(ob.matrix_world.inverted()@Matrix.Diagonal((SX,1.0,SZ,1.0))@ob.matrix_world)
 bm=bmesh.new(); bm.from_mesh(ob.data); bm.normal_update()
 # Delle hinten unten links (TRELLIS-Fehler, im Katalog glatt): Punkte in der Ellipse als Membran glätten, Rand fest
@@ -82,6 +82,100 @@ if TI:
         wx=np.clip((0.14*Hh/1.08-np.abs(Pw[:,0]))/(0.03*Hh/1.08),0,1)
         up=np.clip(Pw[:,2]-zc,0,None); Pw[:,2]-=wx*up*(1-CK)
         print('Kragen gestaucht',CK,'Punkte',int(((up>0)&(wx>0)).sum()))
+    # Runde 6: Ärmel fallen lassen (Drehung um den Schulterpunkt), Saumecken flach, Rundhals nach außen geneigt
+    TH=float(os.environ.get('OV_DROOP','0'))
+    if TH:
+        import math
+        X0,X1=float(os.environ.get('OV_DROOP_X0','0.235')),float(os.environ.get('OV_DROOP_X1','0.30'))
+        PZ=float(os.environ.get('OV_DROOP_PZ','0.40'))
+        ax=np.abs(Pw[:,0]); w=np.clip((ax-X0)/(X1-X0),0,1); w=w*w*(3-2*w)
+        for sg in (1,-1):
+            m=(np.sign(Pw[:,0])==sg)&(w>0)
+            a=np.radians(TH)*w[m]; px=sg*X0
+            dx=Pw[m,0]-px; dz=Pw[m,2]-PZ
+            c,s_=np.cos(a),np.sin(a)
+            # nach unten drehen: rechts (sg=1) im Uhrzeigersinn in der x-z-Ebene
+            Pw[m,0]=px+dx*c+sg*dz*s_
+            Pw[m,2]=PZ-sg*dx*s_+dz*c
+        print('Ärmel gesenkt',TH,'Grad, Punkte',int((w>0).sum()))
+    HC=float(os.environ.get('OV_HEMFLAT','0'))
+    if HC:
+        from scipy.ndimage import gaussian_filter1d
+        zmn=Pw[:,2].min(); bins=np.linspace(-0.30,0.30,61); zb=np.full(len(bins),np.nan)
+        body=(np.abs(Pw[:,0])<0.285)&(Pw[:,2]<Pw[:,2].min()+0.12)
+        for i,b in enumerate(bins):
+            mm=body&(np.abs(Pw[:,0]-b)<0.006)
+            if mm.sum(): zb[i]=Pw[mm,2].min()
+        ok=~np.isnan(zb); zb=np.interp(bins,bins[ok],zb[ok]); zc0=np.median(zb[np.abs(bins)<0.15])
+        d=np.clip(zb-zc0,0,0.06)*HC
+        dv=np.interp(Pw[:,0],bins,d); zbv=np.interp(Pw[:,0],bins,zb)
+        f=np.clip(1-(Pw[:,2]-zbv)/0.12,0,1)*body
+        Pw[:,2]-=dv*f
+        print('Saumecken abgesenkt, max',round(float(d.max()),4))
+    HE=float(os.environ.get('OV_HEMEDGE','0.04'))
+    if HE:
+        # Saumzone (geschlossenes Netz): z nur innerhalb der Zone glätten -> Wellen der Unterkante laufen aus, Kante bleibt unten
+        zmn=Pw[:,2].min(); band=np.where((Pw[:,2]<zmn+HE)&(np.abs(Pw[:,0])<0.30))[0]
+        inb=np.zeros(len(Pw),bool); inb[band]=True
+        nbb=[np.array([n for n in nb[k] if inb[n]]) for k in band]
+        w=np.clip(1-(Pw[band,2]-zmn)/HE,0,1); w=w*w*(3-2*w)
+        z=Pw[band,2].copy(); z0=z.copy(); pos={k:i for i,k in enumerate(band)}
+        nbi=[np.array([pos[n] for n in a]) for a in nbb]
+        for it in range(int(os.environ.get('OV_HEMEDGE_IT','80'))):
+            z=np.array([0.5*z[i]+0.5*z[a].mean() if len(a) else z[i] for i,a in enumerate(nbi)])
+        Pw[band,2]=z0+(z-z0)*w
+        print('Saumzone geglättet, Punkte',len(band),'max',round(float(np.abs(z-z0).max()),4))
+    CT=float(os.environ.get('OV_COLLAR_TILT','0.45'))
+    if CT:
+        zmx=Pw[:,2].max(); Hh=zmx-Pw[:,2].min(); zc=zmx-0.06*Hh
+        wx=np.clip((0.15*Hh/1.08-np.abs(Pw[:,0]))/(0.03*Hh/1.08),0,1)
+        up=np.clip(Pw[:,2]-zc,0,None)*wx
+        cxy=np.array([0.0,np.median(Pw[up>0,1]) if (up>0).any() else 0.0])
+        r=Pw[:,:2]-cxy; rn=np.linalg.norm(r,axis=1,keepdims=True)+1e-9
+        Pw[:,:2]+=r/rn*(CT*up)[:,None]
+        print('Rundhals geneigt',CT,'Punkte',int((up>0).sum()))
+    # Runde 7: Profil flacher (Tiefe/Breite ~0,6) und Vorderteil unter der Brust senkrecht statt keilförmig
+    SK=float(os.environ.get('OV_SLEEVE_K','0.82'))
+    if SK!=1:
+        XB=float(os.environ.get('OV_SLEEVE_XB','0.27'))
+        ax=np.abs(Pw[:,0]); e=np.clip(ax-XB,0,None)
+        # weicher Übergang: Abstand außerhalb XB wird mit SK gestaucht (Ableitung stetig über 0,03 m)
+        t=np.clip(e/0.03,0,1); k=1+(SK-1)*t*t*(3-2*t)
+        Pw[:,0]=np.sign(Pw[:,0])*(np.minimum(ax,XB)+e*k)
+        print('Ärmel eingezogen',SK)
+    DY=float(os.environ.get('OV_DEPTH','0.76'))
+    if DY!=1:
+        body=np.abs(Pw[:,0])<0.22
+        yc=0.5*(np.percentile(Pw[body,1],1)+np.percentile(Pw[body,1],99))
+        Pw[:,1]=yc+(Pw[:,1]-yc)*DY
+        BU=float(os.environ.get('OV_BACKUP','0.87'))
+        if BU!=1:   # oberer Rücken (Schulterblatt bis Hals) zusätzlich flacher
+            wz=np.clip((Pw[:,2]-0.05)/0.15,0,1); wb=(Pw[:,1]>yc).astype(float)
+            Pw[:,1]=yc+(Pw[:,1]-yc)*(1+(BU-1)*wz*wb)
+        print('Tiefe skaliert',DY,'Mitte',round(float(yc),3))
+    WG=float(os.environ.get('OV_WEDGE','1'))
+    if WG:
+        zs=np.linspace(Pw[:,2].min(),0.30,40); yf=[]
+        for z_ in zs:
+            m=(np.abs(Pw[:,0])<0.18)&(np.abs(Pw[:,2]-z_)<0.015)
+            yf.append(np.percentile(Pw[m,1],2) if m.sum()>5 else np.nan)
+        yf=np.array(yf); ok=~np.isnan(yf); yf=np.interp(zs,zs[ok],yf[ok])
+        zref=float(os.environ.get('OV_WEDGE_Z','0.12')); yt=np.interp(zref,zs,yf)
+        d=np.clip(yt-yf,0,None)*WG                    # >0: Front steht weiter vor als an der Brust
+        d[zs>zref]=0
+        yc=np.median(Pw[np.abs(Pw[:,0])<0.2,1])
+        dv=np.interp(Pw[:,2],zs,d,right=0)
+        yfv=np.interp(Pw[:,2],zs,yf)
+        fw=np.clip((yc-Pw[:,1])/np.maximum(yc-yfv,1e-3),0,1)   # 1 an der Front, 0 an der Mitte/Rücken
+        Pw[:,1]+=dv*fw
+        print('Keil begradigt, max',round(float(d.max()),4))
+    NB=float(os.environ.get('OV_NECKBACK','0.012'))
+    if NB:
+        zmx=Pw[:,2].max(); yc=np.median(Pw[np.abs(Pw[:,0])<0.2,1])
+        wx=np.clip((0.16-np.abs(Pw[:,0]))/0.04,0,1); wb=np.clip((Pw[:,1]-yc)/0.05,0,1)
+        wz=np.clip((Pw[:,2]-(zmx-0.08))/0.06,0,1)
+        Pw[:,2]-=NB*wx*wb*wz
+        print('Nackenbund abgesenkt',NB)
     for k in allk:
         co=Wi@__import__('mathutils').Vector(Pw[k])
         for v in G[k]: v.co=co
