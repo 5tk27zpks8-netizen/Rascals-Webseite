@@ -1,7 +1,7 @@
 import numpy as np, cv2, sys
 SIDE=sys.argv[1]; SG=-1 if SIDE=='front' else 1
 from PIL import Image
-D='/tmp/claude-0/s/711765397658/scratchpad/ov/'
+import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
 V=np.load(D+'V.npy'); VP=np.load(D+'V.npy'); T=np.load(D+'T.npy'); TL=np.load(D+'TL.npy'); uv=np.load(D+'uv.npy'); tex=np.load(D+'tex.npy')
 H,W=tex.shape[:2]
 import os; cat=np.array(Image.open(D+SIDE+os.environ.get('PROJ_SUFFIX','_rgba')+'.png')).astype(np.float32)/255.
