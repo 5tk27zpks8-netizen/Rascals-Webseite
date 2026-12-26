@@ -29,6 +29,7 @@ G=list(grp.values()); gid={v.index:i for i,g in enumerate(G) for v in g}
 Pw=np.array([W(g[0].co)[:] for g in G]); ax=np.abs(Pw[:,0])
 wgt=0.25+0.75*ss(0.22,0.30,ax)                      # Ärmel voll, Rumpf leicht
 wgt*=1-ss(0.30,0.36,Pw[:,2])*(1-ss(0.18,0.24,ax))   # Kapuze/Hals unverändert
+hb=ss(0.02,0.06,Pw[:,1])*ss(0.22,0.28,Pw[:,2])*(1-ss(0.17,0.23,ax)); wgt=np.maximum(wgt,0.9*hb)  # Kapuze hinten: TRELLIS-Querkante glätten
 gnb=[set() for _ in G]; ec={}
 for e in bm.edges:
     a,b=gid[e.verts[0].index],gid[e.verts[1].index]
@@ -43,7 +44,74 @@ for it in range(int(os.environ.get('HD_IT','45'))):
 for i in act:
     for v in G[i]: v.co=P[i]
 print('geglättet',len(act),'Punkte')
+# 2b) Kapuze hinten: unterer Rand rund (U) statt spitz (V) wie im Katalog – Rückenteil unter der Kapuze seitlich nach außen ziehen
+MI=MW.inverted(); Pw=np.array([(MW@Vector(P[i]))[:] for i in range(len(G))])
+nv=np.zeros((len(G),3))
+for i,g in enumerate(G): nv[i]=(MW.to_3x3()@g[0].normal)[:]
+xb=np.arange(-0.19,0.1901,0.01); zb=np.arange(0.20,0.46,0.005)
+out=np.full((len(xb),len(zb)),np.nan)
+bk=Pw[:,1]>0.05
+for a_,x in enumerate(xb):
+    mx=bk&(np.abs(Pw[:,0]-x)<0.012)
+    for b_,z in enumerate(zb):
+        k=mx&(np.abs(Pw[:,2]-z)<0.006)
+        if k.any(): out[a_,b_]=Pw[k,1].max()
+def fillnan(r):
+    i=np.arange(len(r)); g=~np.isnan(r); return np.interp(i,i[g],r[g]) if g.any() else r
+out=np.array([fillnan(r) for r in out])
+from scipy.ndimage import maximum_filter1d
+out=maximum_filter1d(out,5,axis=1)   # Lücken (nur innere Lage im Bin) überbrücken
+yback=out[:,np.argmin(np.abs(zb-0.25))]
+zold=np.zeros(len(xb)); yH=np.zeros(len(xb))
+for a_ in range(len(xb)):
+    d=out[a_]-yback[a_]; sel=(zb>0.27)&(zb<0.43); bm_=np.where(sel)[0][np.argmax(d[sel])]
+    if d[bm_]<0.015: zold[a_]=np.nan; yH[a_]=np.nan; continue
+    b_=bm_
+    while b_>0 and d[b_-1]>=0.015: b_-=1
+    zold[a_]=zb[b_]; yH[a_]=out[a_,min(len(zb)-1,b_+4)]
+ok_=~np.isnan(zold)
+ztip=np.nanmin(zold[np.abs(xb)<0.02])
+znew=np.where(ok_,np.minimum(zold,ztip+0.055*(np.abs(xb)/0.17)**3),np.nan)
+print('Kapuzenrand alt',np.round(zold[::3],3),'neu',np.round(znew[::3],3))
+cnt=0; WH=float(os.environ.get('HD_HW','0.185'))
+ic=np.argmin(np.abs(xb)); Dc=np.maximum(out[ic]-yback[ic],0)   # Kapuzendicke in der Mitte über die Höhe
+for i in range(len(G)):
+    x,y,z=Pw[i]
+    if y<0.05 or nv[i,1]<0.25 or abs(x)>WH or z>0.40: continue
+    ze=ztip+0.05*(abs(x)/WH)**3                      # U-förmiger Unterrand
+    if z<ze-0.004: continue
+    prof=(1-(x/WH)**2)**float(os.environ.get('HD_PE','0.8'))   # runder Querschnitt
+    s_=np.clip((z-ze+0.004)/0.024,0,1); s_=np.sqrt(1-(1-s_)**2)
+    yb=np.interp(x,xb,yback); yt=yb+np.interp(max(z,ztip+0.03),zb,Dc)*prof*s_
+    wtop=1-ss(0.32,0.40,z)
+    dy=(yt-y)*wtop
+    if dy>0.0005:
+        w_=MI@Vector((x,y+dy,z))
+        for v in G[i]: v.co=w_
+        P[i]=w_[:]; cnt+=1
+print('Kapuze ausgeformt',cnt,'Punkte')
+# kurz nachglätten
+reg=np.array([i for i in act if Pw[i,1]>0.05 and abs(Pw[i,0])<0.23 and 0.26<Pw[i,2]<0.46])
+NB2=[np.array(list(gnb[i])) for i in reg]
+for it in range(30):
+    for lam in (0.5,-0.53):
+        mean=np.array([P[nb].mean(0) for nb in NB2]); P[reg]=P[reg]+(mean-P[reg])*lam
+for i in reg:
+    for v in G[i]: v.co=P[i]
+# Normalen neu: flächengewichtet, über verschweißte Positionen gemittelt (keine Kanten an UV-Nähten)
+bm.normal_update(); bm.verts.ensure_lookup_table()
+key=lambda v:(round(v.co.x,5),round(v.co.y,5),round(v.co.z,5)); gacc={}
+for f in bm.faces:
+    n=f.normal*f.calc_area()
+    for v in f.verts: k=key(v); gacc[k]=gacc.get(k,Vector((0,0,0)))+n
+vn=[]
+for v in bm.verts:
+    n=gacc.get(key(v),v.normal).normalized() if key(v) in gacc else v.normal
+    vn.append(n[:])
 bm.to_mesh(ob.data); ob.data.update()
+for p in ob.data.polygons: p.use_smooth=True
+ob.data.normals_split_custom_set_from_vertices(vn)
+print('Normalen neu gesetzt',len(vn))
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True)
 bpy.ops.export_scene.gltf(filepath=D+'sweater.glb',export_format='GLB',use_selection=True)
 # 3) neue Kordeln
@@ -55,7 +123,7 @@ def mat(name,col,metal,rough):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value=(*col,1); b.inputs['Metallic'].default_value=metal; b.inputs['Roughness'].default_value=rough
     return m
-mC=mat('Kordel',tuple(fl*1.15),0.0,0.9); mM=mat('Metall',(0.62,0.63,0.66),1.0,0.32)
+mC=mat('Kordel',tuple(fl*np.array([0.78,0.80,0.92])),0.0,1.0); mM=mat('Metall',(0.62,0.63,0.66),1.0,0.32)
 R=0.0047; Z_TOP=0.335; Z_AG=0.023; Z_END=-0.003   # Ösen- und Endstückhöhe aus dem Katalogfoto (decal.json-Abbildung)
 objs=[]
 for s in (-1,1):

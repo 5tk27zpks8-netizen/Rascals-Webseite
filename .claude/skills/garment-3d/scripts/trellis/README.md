@@ -52,5 +52,5 @@ Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Mod
 - `decal_json.py <workdir>`: Abbildung Welt → Katalogpixel aus dem Silhouetten-Fit (`fit_<seite>.json`) für die Decals.
 - `comp_hoodie.py`: Navy-Fleece, Melange, Rippen an Saum/Bündchen (Torso und Ärmel über |x| getrennt), Ansatznähte, Taschenstruktur per Hochpass aus dem Katalogfoto.
 - `build.py`: Decal-Flächen, die vor dem Körper liegen, werden per Strahltest entfernt; `cords.glb` wird mit eingebaut, falls vorhanden.
-- `smooth_hoodie.py`: TRELLIS-Kordeln (zu dünn) per Strahltest entfernen, Ärmel glätten (Taubin), neue Kordeln als Röhren mit Metall-Endstücken und Ösen (Höhen aus dem Katalog) als `cords.glb`.
+- `smooth_hoodie.py`: TRELLIS-Kordeln (zu dünn) per Strahltest entfernen, Ärmel glätten (Taubin), Kapuze hinten breiter und unten rund (U statt V), Normalen über verschweißte Positionen neu, neue Kordeln als Röhren mit Metall-Endstücken und Ösen (Höhen aus dem Katalog) als `cords.glb`.
 - `print_front.py`: Blockschrift per Douglas-Peucker auf gerade Kanten gezogen; Kontur im Vereinsrot der vollflächigen Helmfarbe desselben Fotos (dünne Linien verlieren im JPEG Sättigung).

@@ -41,7 +41,10 @@ rib=hem*(rH-0.5)+cuf*(rF-0.5); ribm=np.maximum(hem,cuf)
 base=base*(1+0.32*rib-0.04*ribm)[...,None]
 sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov*(1-ss(0.255,0.265,np.abs(X)))
 sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
-sB=np.clip(sH+sF,0,1); base=base*(1-0.30*sB)[...,None]
+sK=np.exp(-(X/0.0012)**2)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)   # senkrechte Mittelnaht der Kapuze (Katalog Rückansicht)
+sKs=(np.exp(-((np.abs(X)-0.006)/0.0008)**2))*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)  # Doppelsteppung beidseits
+sB=np.clip(sH+sF+sK,0,1); base=base*(1-0.30*sB-0.12*sKs)[...,None]
+print('Kapuzennaht-Texel',int((sK>0.5).sum()))
 print('Rippen-Texel',int((ribm>0.5).sum()),'Naht-Texel',int((sB>0.5).sum()))
 # Kängurutasche: feine Struktur (Nähte, Eingriffe) aus dem Katalogfoto übertragen, Licht per Hochpass entfernt
 import json
@@ -54,12 +57,32 @@ gx=np.clip(((X+0.5)/1.0*500).astype(int),0,499); gz=np.clip(((Z+0.55)/1.1*550).a
 fr_=np.full((550,500),9.0,np.float32); np.minimum.at(fr_,(gz[cov],gx[cov]),Y[cov]); fr_=cv2.erode(fr_,np.ones((3,3),np.uint8))
 vis=cov&(-nrm[...,1]>0.25)&(Y<=fr_[gz,gx]+0.012)
 reg=ss(296,316,px)*(1-ss(774,794,px))*ss(585,600,py)*(1-ss(852,866,py))*vis
-pk=np.clip(samp,-0.5,0.5)*reg
+pk=np.clip(samp,-0.5,0.5)*reg*0.6
+# Tasche als aufgesetzte Lage: Umriss in Katalogpixeln (Oberkante, schräge Eingriffe, Seiten bis zum Bund)
+def bez(p0,c,p1,n=40):
+    t=np.linspace(0,1,n)[:,None]; return (1-t)**2*np.array(p0)+2*(1-t)*t*np.array(c)+t**2*np.array(p1)
+oL=bez((395,608),(335,640),(304,745)); oR=bez((690,608),(752,640),(783,745))
+poly=np.vstack([oL,[(304,862),(783,862)],oR[::-1]]).astype(np.int32)
+SS=4; pmk=np.zeros((1024*SS,1024*SS),np.uint8); cv2.fillPoly(pmk,[poly*SS],255)
+din=cv2.distanceTransform(pmk,cv2.DIST_L2,5)/SS; dout=cv2.distanceTransform(255-pmk,cv2.DIST_L2,5)/SS
+sdf=cv2.resize((din-dout).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
+opn=np.zeros((1024*SS,1024*SS),np.uint8)
+for c_ in (oL,oR,np.array([(395,608),(690,608)])): cv2.polylines(opn,[(c_*SS).astype(np.int32)],False,255,1)
+dl=cv2.resize((cv2.distanceTransform(255-opn,cv2.DIST_L2,5)/SS).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
+sd=cv2.remap(sdf,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR,borderValue=-99)
+de=cv2.remap(dl,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR,borderValue=99)
+pv=vis*ss(580,600,py)
+lay=np.clip(sd/2.5+0.5,0,1)*pv                                   # Stofflage (gut 2–3 mm)
+st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppelsteppung an Oberkante und Eingriffen
+gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)
+rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
+base=base*(1-0.14*st-0.50*gap+0.10*rim)[...,None]
+print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
 base=base*(1+0.9*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))
 out=base*0.735
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()
-h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB+0.8*pk
+h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB-0.25*sKs+0.8*pk+0.80*lay-0.30*st
 def pad(A,M,n=16):
     A=A.astype(np.float32).copy(); m=M.astype(np.float32)
     for _ in range(n):
