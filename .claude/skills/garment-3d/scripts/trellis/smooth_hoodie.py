@@ -81,8 +81,8 @@ for i in range(len(G)):
     ze=ztip+0.05*(abs(x)/WH)**3                      # U-förmiger Unterrand
     if z<ze-0.004: continue
     prof=(1-(x/WH)**2)**float(os.environ.get('HD_PE','0.8'))   # runder Querschnitt
-    s_=np.clip((z-ze+0.004)/0.024,0,1); s_=np.sqrt(1-(1-s_)**2)
-    yb=np.interp(x,xb,yback); yt=yb+np.interp(max(z,ztip+0.03),zb,Dc)*prof*s_
+    s_=np.clip((z-ze+0.004)/0.016,0,1); s_=np.sqrt(1-(1-s_)**2)
+    yb=np.interp(x,xb,yback); yt=yb+max(np.interp(max(z,ztip+0.03),zb,Dc),0.045)*prof*s_   # Kapuzenrand als dicker Wulst
     wtop=1-ss(0.32,0.40,z)
     dy=(yt-y)*wtop
     if dy>0.0005:
@@ -122,6 +122,7 @@ fab=np.median(tx[cov],0); lin=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1
 def mat(name,col,metal,rough):
     m=bpy.data.materials.new(name); m.use_nodes=True; b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
     b.inputs['Base Color'].default_value=(*col,1); b.inputs['Metallic'].default_value=metal; b.inputs['Roughness'].default_value=rough
+    if metal<0.5: b.inputs['Specular IOR Level'].default_value=0.0  # Stoff: kein Spiegeln des hellen Hintergrunds
     return m
 mC=mat('Kordel',tuple(fl*np.array([0.78,0.80,0.92])),0.0,1.0); mM=mat('Metall',(0.62,0.63,0.66),1.0,0.32)
 R=0.0047; Z_TOP=0.335; Z_AG=0.023; Z_END=-0.003   # Ösen- und Endstückhöhe aus dem Katalogfoto (decal.json-Abbildung)

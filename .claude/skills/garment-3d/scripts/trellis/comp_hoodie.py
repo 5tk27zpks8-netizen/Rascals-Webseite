@@ -76,13 +76,14 @@ lay=np.clip(sd/2.5+0.5,0,1)*pv                                   # Stofflage (gu
 st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppelsteppung an Oberkante und Eingriffen
 gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)
 rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
-base=base*(1-0.14*st-0.50*gap+0.10*rim)[...,None]
+eds=np.exp(-((sd+1.0)/1.2)**2)*pv*(de<2.5)   # Schattenlinie außen an der Taschenkante
+base=base*(1-0.30*st-0.65*gap-0.45*eds+0.18*rim)[...,None]
 print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
 base=base*(1+0.9*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))
 out=base*0.735
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()
-h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB-0.25*sKs+0.8*pk+0.80*lay-0.30*st
+h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB-0.25*sKs+0.8*pk+1.20*lay-0.55*st
 def pad(A,M,n=16):
     A=A.astype(np.float32).copy(); m=M.astype(np.float32)
     for _ in range(n):
