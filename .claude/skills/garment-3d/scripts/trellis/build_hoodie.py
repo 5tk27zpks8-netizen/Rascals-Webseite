@@ -33,7 +33,7 @@ for side,j in J.items():
     except Exception: pass
     bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5); bm.normal_update()
     SG=j['SG']
-    SXd=float(os.environ.get('HD_DECAL_SX_'+side.upper(),'0.94' if side=='front' else '1.0')); pcx=0.5*(j['x0']+j['x1'])
+    SXd=float(os.environ.get('HD_DECAL_SX_'+side.upper(),'0.99' if side=='front' else '1.0')); pcx=0.5*(j['x0']+j['x1'])
     def P(co):
         px_=j['cx']+(co.x*(-SG)-j['mx'])*j['bx']; return (pcx+(px_-pcx)/SXd, j['cz']-(co.z-j['mz'])*j['bz'])
     from mathutils.bvhtree import BVHTree

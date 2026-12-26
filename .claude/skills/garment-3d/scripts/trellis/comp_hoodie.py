@@ -19,10 +19,16 @@ print('Katalog-Stoff',(CATFAB*255).round(1),'Streuung',round(sd,4))
 rng=np.random.default_rng(7); s_=1008/(705/0.785)
 def octave(sig):
     n=rng.standard_normal((N,N)).astype(np.float32); n=cv2.GaussianBlur(n,(0,0),sig*s_); return n/n.std()
-SH=np.load(D+'shell.npz'); u0,v0,u1,v1=SH['rect']; _gx,_gy=np.meshgrid((np.arange(N)+.5)/N,1-(np.arange(N)+.5)/N)
-shl=cov&(_gx>u0-0.003)&(_gx<u1+0.003)&(_gy>v0-0.003)&(_gy<v1+0.003)     # neue Kapuzenfläche (hoodshell.py)
-_np,_ns=SH['s'].shape; _fi=np.clip((_gx-u0)/(u1-u0)*(_np-1),0,_np-1).astype(np.float32); _fj=np.clip((v1-_gy)/(v1-v0)*(_ns-1),0,_ns-1).astype(np.float32)
-sS=cv2.remap(SH['s'],_fj,_fi,cv2.INTER_LINEAR); pS=np.abs(np.interp(_fi,np.arange(_np),SH['phi']))   # Abstand vom Öffnungsrand (m), Winkel
+SH=np.load(D+'shell.npz'); TR=np.load(D+'trim.npz'); _gx,_gy=np.meshgrid((np.arange(N)+.5)/N,1-(np.arange(N)+.5)/N)
+def isl(R_):   # UV-Insel: Maske und Koordinaten 0..1 (u nach rechts, v nach oben)
+    u0,v0,u1,v1=R_; return cov&(_gx>u0-0.003)&(_gx<u1+0.003)&(_gy>v0-0.003)&(_gy<v1+0.003),np.clip((_gx-u0)/(u1-u0),0,1),np.clip((_gy-v0)/(v1-v0),0,1)
+shl,_u,_v=isl(SH['ro']); _np,_ns=SH['so'].shape; _fi=(_u*(_np-1)).astype(np.float32); _fj=((1-_v)*(_ns-1)).astype(np.float32)
+sS=cv2.remap(SH['so'],_fj,_fi,cv2.INTER_LINEAR); bkS=np.interp(_fi,np.arange(_np),SH['bk']); smS=np.interp(_fi,np.arange(_np),SH['smax'])
+inr,_u2,_v2=isl(SH['ri']); _fi2=(_u2*(_np-1)).astype(np.float32); _fj2=((1-_v2)*(SH['si'].shape[1]-1)).astype(np.float32); sI=cv2.remap(SH['si'],_fj2,_fi2,cv2.INTER_LINEAR)
+hemI,_uh,_vh=isl(TR['rumpf_rect']); cufI=np.zeros_like(cov); ribA=np.where(hemI,_vh*TR['rumpf_len'][1]/0.0050,0.); trS=np.where(hemI,_uh*TR['rumpf_len'][0],0.)
+for _q in ('R','L'):
+    _m,_uc,_vc=isl(TR[_q+'_rect']); cufI|=_m; ribA=np.where(_m,_vc*TR[_q+'_len'][1]/0.0040,ribA); trS=np.where(_m,_uc*TR[_q+'_len'][0],trS)
+new=shl|inr|hemI|cufI
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 g=0.6*octave(0.8)+0.4*octave(2.0); g/=g.std()
 base=TARGET[None,None,:]*(1+sd*1.1*g[...,None])
@@ -33,29 +39,32 @@ ao=cv2.GaussianBlur(ao,(0,0),3.0); base=base*(0.92+0.08*ao)[...,None]
 lum=tex.mean(-1); med=np.median(lum[cov]); r=np.clip(lum/max(med,1e-4),0.45,1.0)
 r=np.where(lum>med*1.6,1.0,r)  # helle Druckreste -> neutral
 m=cov.astype(np.float32); rb=cv2.GaussianBlur(r*m,(0,0),6)/np.maximum(cv2.GaussianBlur(m,(0,0),6),1e-4)
-_in=cov&(pos[...,2]>0.24)&(np.abs(pos[...,0])<0.17)&(pos[...,1]<0.16); rb=np.where(shl|_in,1.0,rb); base=base*(0.55+0.45*rb)[...,None]
+rb=np.where(new|(pos[...,2]>0.20),1.0,rb); base=base*(0.55+0.45*rb)[...,None]
 X,Y,Z=pos[...,0],pos[...,1],pos[...,2]
 # Kontaktschatten direkt unter der Kapuzenkante (Katalog Rückansicht: schmale dunkle Linie, weich auslaufend)
 from scipy.interpolate import PchipInterpolator as _P
 _ax=np.abs(X); _d=_P(SH['ux'],SH['uz'])(np.clip(_ax,0,0.205))-Z
-cs=cov&~shl&(Y>0.05)&(nrm[...,1]>-0.2)&(_ax<0.205); cs=cs*(0.55*np.exp(-(np.maximum(_d,0)/0.006)**2)+0.22*np.exp(-(np.maximum(_d,0)/0.022)**2))*(_d>-0.05)*(1-ss(0.17,0.205,_ax))
+cs=cov&~new&(Y>0.05)&(nrm[...,1]>-0.2)&(_ax<0.205); cs=cs*(0.55*np.exp(-(np.maximum(_d,0)/0.006)**2)+0.22*np.exp(-(np.maximum(_d,0)/0.022)**2))*(_d>-0.05)*(1-ss(0.17,0.205,_ax))
+_o=np.argsort(np.abs(SH['fx'])); _fx,_fz=np.abs(SH['fx'])[_o],SH['fz'][_o]; _bx=np.linspace(0,0.196,40); _bz=np.array([np.median(_fz[np.abs(_fx-q)<0.012]) for q in _bx])
+_df=np.interp(_ax,_bx,_bz)-Z; fr=cov&~new&(Y<=0.05)&(_ax<0.20)&(Z>0.22)
+cs=np.maximum(cs,fr*(0.42*np.exp(-(np.maximum(_df,0)/0.005)**2)+0.16*np.exp(-(np.maximum(_df,0)/0.016)**2)))
 base=base*(1-cs)[...,None]
+nk=fr*(1-ss(0.10,0.14,_ax)); sN=nk*(np.exp(-((_df-0.0060)/0.0009)**2)+np.exp(-((_df-0.0120)/0.0009)**2)); gN=nk*np.exp(-((_df-0.0090)/0.0013)**2)   # Doppelsteppung am Halsansatz
 zH=-0.482; zC=-0.500
-hem=cov*(1-ss(zH+0.078,zH+0.084,Z))*(1-ss(0.255,0.265,np.abs(X)))
-cuf=cov*(1-ss(zC+0.082,zC+0.088,Z))*ss(0.255,0.265,np.abs(X))
-cxs=np.sign(X)*0.315  # Ärmelachse
-rF=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X-cxs)*0.045)/0.0035)
-rH=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X)*0.24)/0.0045)
-rib=hem*(rH-0.5)+cuf*(rF-0.5); ribm=np.maximum(hem,cuf)
-base=base*(1+float(os.environ.get('HD_RIB_K','0.45'))*rib-0.07*ribm)[...,None]
-sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov*(1-ss(0.255,0.265,np.abs(X)))
-sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
+hem=hemI.astype(np.float32); cuf=cufI.astype(np.float32); rib=(hem+cuf)*(0.5*np.sin(2*np.pi*ribA)); ribm=np.maximum(hem,cuf)
+base=base*(1+float(os.environ.get('HD_RIB_K','0.15'))*rib-0.07*ribm)[...,None]
+_t=cov&~new&(np.abs(X)<0.275); _e=cov&~new&(np.abs(X)>0.23)
+sH=(np.exp(-((Z+0.386)/0.0009)**2)+np.exp(-((Z+0.380)/0.0009)**2))*_t*(1-ss(0.262,0.272,np.abs(X)))
+sF=(np.exp(-((Z+0.399)/0.0009)**2)+np.exp(-((Z+0.393)/0.0009)**2))*_e*ss(0.262,0.268,np.abs(X))
+# Armansatznaht (Katalog vorn/hinten): Rille plus Steppung daneben
+xA=np.interp(Z,[0.05,0.10,0.17,0.24,0.31,0.34],[0.231,0.236,0.250,0.271,0.302,0.318]); dA=np.abs(X)-xA; mA=cov&~new; mA=mA*ss(0.055,0.09,Z)*(1-ss(0.325,0.340,Z))*ss(0.12,0.3,np.abs(nrm[...,1]))
+gA=np.exp(-(dA/0.0012)**2)*mA; sA=(np.exp(-((dA+0.0055)/0.0008)**2)+0.6*np.exp(-((dA+0.0105)/0.0008)**2))*mA; lA=np.exp(-((dA+0.0025)/0.0011)**2)*mA
 KX=0.0625   # Kapuzennähte und 2,5-cm-Randband nach Katalog-Rückansicht (Doppelnähte)
-on=shl*(pS<62)*ss(0.0,0.004,sS); rimf=shl*(1-ss(104,118,pS))
+on=shl*(bkS>0.5)*ss(0.0,0.004,sS)*(sS<smS); rimf=shl*np.clip(smS/0.045,0,1)*ss(0.030,0.040,smS)
 sK=np.exp(-((np.abs(X)-KX)/0.0011)**2)*on
 rimS=(np.exp(-((sS-0.0230)/0.0009)**2)+np.exp(-((sS-0.0295)/0.0009)**2))*rimf
 sKs=np.clip(np.exp(-((np.abs(X)-KX-0.0045)/0.0008)**2)*on+np.exp(-((np.abs(X)-KX+0.0045)/0.0008)**2)*on+rimS,0,1)
-sB=np.clip(sH+sF+sK,0,1); base=base*(1-0.30*np.clip(sH+sF,0,1)-float(os.environ.get('HD_SEAMK','0.55'))*np.clip(sK,0,1)-0.34*sKs+0.16*(np.exp(-((np.abs(X)-KX-0.0022)/0.0008)**2)*on+np.exp(-((sS-0.0262)/0.0011)**2)*rimf))[...,None]
+base=base*(1-0.42*gA-0.22*sA+0.14*lA-0.26*sN-0.30*gN)[...,None]; sB=np.clip(sH+sF+sK+gA+0.6*gN,0,1); sKs=np.clip(sKs+0.8*sA+0.8*sN,0,1); base=base*(1-0.30*np.clip(sH+sF,0,1)-float(os.environ.get('HD_SEAMK','0.55'))*np.clip(sK,0,1)-0.34*sKs*shl+0.16*(np.exp(-((np.abs(X)-KX-0.0022)/0.0008)**2)*on+np.exp(-((sS-0.0262)/0.0011)**2)*rimf))[...,None]
 print('Kapuzennaht-Texel',int((sK>0.5).sum()))
 print('Rippen-Texel',int((ribm>0.5).sum()),'Naht-Texel',int((sB>0.5).sum()))
 # Kängurutasche: feine Struktur (Nähte, Eingriffe) aus dem Katalogfoto übertragen, Licht per Hochpass entfernt
@@ -73,38 +82,51 @@ pk=np.clip(samp,-0.5,0.5)*reg*0.6
 # Tasche als aufgesetzte Lage: Umriss in Katalogpixeln (Oberkante, schräge Eingriffe, Seiten bis zum Bund)
 def bez(p0,c,p1,n=40):
     t=np.linspace(0,1,n)[:,None]; return (1-t)**2*np.array(p0)+2*(1-t)*t*np.array(c)+t**2*np.array(p1)
-oL=bez((397,610),(356,690),(338,790)); oR=bez((690,610),(718,690),(731,790))   # im Katalogfoto nachgemessen
-poly=np.vstack([oL,[(338,860),(731,860)],oR[::-1]]).astype(np.int32)
+oL=bez((396,611),(366,680),(337,755)); oR=bez((688,611),(714,680),(741,762))   # im Katalogfoto nachgemessen
+poly=np.vstack([oL,[(337,860),(741,860)],oR[::-1]]).astype(np.int32)
 SS=4; pmk=np.zeros((1024*SS,1024*SS),np.uint8); cv2.fillPoly(pmk,[poly*SS],255)
 din=cv2.distanceTransform(pmk,cv2.DIST_L2,5)/SS; dout=cv2.distanceTransform(255-pmk,cv2.DIST_L2,5)/SS
 sdf=cv2.resize((din-dout).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
 opn=np.zeros((1024*SS,1024*SS),np.uint8)
 for c_ in (oL,oR,np.array([(395,608),(690,608)])): cv2.polylines(opn,[(c_*SS).astype(np.int32)],False,255,1)
 dl=cv2.resize((cv2.distanceTransform(255-opn,cv2.DIST_L2,5)/SS).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
+def lined(Ls):   # Abstand zu Linien in Katalogpixeln
+    q=np.zeros((1024*SS,1024*SS),np.uint8)
+    for c_ in Ls: cv2.polylines(q,[(np.array(c_)*SS).astype(np.int32)],False,255,1)
+    q=cv2.resize((cv2.distanceTransform(255-q,cv2.DIST_L2,5)/SS).astype(np.float32),(2048,2048),interpolation=cv2.INTER_AREA)
+    return cv2.remap(q,(px*2).astype(np.float32),(py*2).astype(np.float32),cv2.INTER_LINEAR,borderValue=99)
+iL=bez((421,613),(405,690),(356,778)); iR=bez((660,613),(678,690),(727,790))
+dT=lined([[(398,614.5),(686,614.5)]]); dI=lined([iL,iR]); dJ=lined([iL+[5,1],iR+[-5,1]])
 sd=cv2.remap(sdf,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR,borderValue=-99)
 de=cv2.remap(dl,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR,borderValue=99)
 pv=vis*ss(580,600,py)
 lay=np.clip(sd/2.5+0.5,0,1)*pv                                   # Stofflage (gut 2–3 mm)
-st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppelsteppung an Oberkante und Eingriffen
-gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)*(1-ss(780,800,py))
+st=np.maximum(np.maximum(np.exp(-(dI/0.75)**2),0.8*np.exp(-(dJ/0.75)**2)),0.9*np.exp(-(dT/0.7)**2))*(sd>0)*pv   # Doppelsteppung des Eingriffs, Naht der Oberkante
+stl=np.maximum(np.exp(-((dI-1.7)/0.8)**2),np.exp(-((dJ-1.7)/0.8)**2))*(sd>0)*pv*(de>6)
+gap=np.exp(-(np.maximum(-sd,0)/3.0)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)*(1-ss(780,800,py))
 rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
 eds=np.exp(-((sd+1.0)/1.2)**2)*pv*(de<2.5)   # Schattenlinie außen an der Taschenkante
-PKG=float(os.environ.get('HD_POCKET_GAIN','2.3')); base=base*np.clip(1-PKG*(0.30*st+0.65*gap+0.45*eds)+PKG*0.18*rim,0.15,2)[...,None]
+PKG=float(os.environ.get('HD_POCKET_GAIN','1.8')); base=base*np.clip(1-PKG*(0.30*st+0.65*gap+0.45*eds)+PKG*(0.26*rim+0.10*stl),0.15,2)[...,None]
 print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
-base=base*(1+0.9*pk)[...,None]
+base=base*(1+0.35*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))
+# Faltenschatten der Vorderseite (gleiche Karte wie die Geometrie)
+fo=cv2.remap(np.load(D+'folds.npy'),((532+938*X)*2).astype(np.float32),((489-915*(Z+0.007))*2).astype(np.float32),cv2.INTER_LINEAR)*1000*cov*(~new)*ss(0.05,0.5,-nrm[...,1])*(1-ss(-0.01,0.03,Z)); fo=cv2.GaussianBlur(fo.astype(np.float32),(0,0),1.5)
+base=base*np.clip(1+float(os.environ.get('HD_FOLD','1.7'))*(np.minimum(fo,0)*0.045+np.maximum(fo,0)*0.018),0.55,1.2)[...,None]
+lh=np.exp(-((Z+0.3835)/0.0010)**2)*_t+np.exp(-((Z+0.396)/0.0010)**2)*_e*ss(0.262,0.268,np.abs(X)); base=base*(1+0.40*lh)[...,None]   # helle Kante der Bundnaht
 # Kapuze innen: zurückliegende, nach vorn zeigende Flächen über der Schulter im Schatten (Katalog: Inneres ~0,5x Körper)
-rec=Y-fr_[gz,gx]
-hin=cov&(-nrm[...,1]>0.05)
-dk=np.maximum(ss(0.012,0.045,rec)*ss(0.20,0.26,Z)*(np.abs(X)<0.16)*hin, cov*ss(-0.08,-0.045,Y)*ss(0.33,0.36,Z)*(1-ss(0.10,0.13,np.abs(X)))*(nrm[...,1]<0.3))
-dk=np.where(shl,1-ss(-0.030,-0.004,sS),dk); dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),3)
-base=base*(1-float(os.environ.get('HD_HOOD_DARK','0.45'))*dk)[...,None]
-print('Kapuze-innen-Texel',int((dk>0.5).sum()))
+# neue Innenfläche: Umgebungsverdeckung kräftig, unter der Nackennaht dunkle Tiefe, Mittelnaht im Futter
+_ao=np.clip((ao-0.15)/0.75,0,1); neck=inr*(1-ss(0.374,0.384,Z)); 
+dk=inr*(1-(0.30+0.70*_ao))*0.9; dk=np.maximum(dk,neck*0.80); dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),2)*inr
+_cx=np.abs(X-0.003); cn=inr*(Y>0.03)*ss(0.386,0.392,Z); base=base*(1-0.45*np.exp(-(_cx/0.0010)**2)*cn-0.20*np.exp(-((_cx-0.0045)/0.0008)**2)*cn)[...,None]
+nt=inr*(Y>-0.02)*(np.exp(-((Z-0.3855)/0.0014)**2)); base=base*(1+0.55*nt-0.5*inr*(Y>-0.02)*np.exp(-((Z-0.3900)/0.0014)**2))[...,None]
+base=base*(1-float(os.environ.get('HD_HOOD_DARK','1.0'))*dk)[...,None]
+
 if os.environ.get('DBG_HOOD'): base[...,0]=np.maximum(base[...,0],dk*0.9)
 out=base*0.735
 if os.environ.get('DBG_POCKET'): out[...,0]=np.maximum(out[...,0],lay*0.8); out[...,1]=np.maximum(out[...,1],st*0.8); out[...,2]=np.maximum(out[...,2],eds*0.8)
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()
-h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB-0.40*sKs+0.8*pk+1.20*lay-0.55*st
+h=0.5+0.50*rib*2+0.13*gf*(1-ribm)+0.10*nt-0.60*sB-0.40*sKs+0.3*pk+1.20*lay-0.55*st
 def pad(A,M,n=16):
     A=A.astype(np.float32).copy(); m=M.astype(np.float32)
     for _ in range(n):
