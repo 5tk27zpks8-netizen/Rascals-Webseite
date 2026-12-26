@@ -59,11 +59,25 @@ brim=grid_mesh('brim',BP,Ub,Vb)
 bm=bmesh.new(); bm.from_mesh(brim.data); bm.normal_update()
 if sum(f.normal.z for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
 bm.to_mesh(brim.data); bm.free()
-m_brim=fabric('brim',D+'brim_alb.png',D+'brim_nrm.png'); brim.data.materials.append(m_brim)
+m_brim=fabric('brim',D+'brim_alb.png',D+'brim_nrm.png',strength=float(os.environ.get('CAP_BRIM_NS','2.2')))
+_bt=[n for n in m_brim.node_tree.nodes if n.type=='TEX_IMAGE'][0]; _mx=m_brim.node_tree.nodes.new('ShaderNodeMixRGB'); _mx.blend_type='MULTIPLY'; _mx.inputs[0].default_value=1.0; _mx.inputs[2].default_value=(0.86,0.86,0.86,1)
+m_brim.node_tree.links.new(_bt.outputs['Color'],_mx.inputs[1]); m_brim.node_tree.links.new(_mx.outputs[0],[n for n in m_brim.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0].inputs['Base Color']); brim.data.materials.append(m_brim)
 sol=brim.modifiers.new('s','SOLIDIFY'); sol.thickness=0.0036; sol.offset=-1; sol.use_even_offset=True
 bpy.context.view_layer.objects.active=brim; bpy.ops.object.modifier_apply(modifier='s')
 bev=brim.modifiers.new('b','BEVEL'); bev.width=0.0012; bev.segments=3; bev.limit_method='ANGLE'
 bpy.ops.object.modifier_apply(modifier='b')
+
+# Schweißband innen: 32 mm hohes Band, 2,5 mm nach innen versetzt, feine Rippe
+ring=P[:24].copy(); zz=ring[...,2]; keep=np.nonzero(P[:,0,2]<=0.032)[0]; R=P[:keep.max()+1].copy()
+cen=np.array([0,0]); rad2=np.linalg.norm(R[...,:2],axis=-1,keepdims=True)
+R[...,:2]=R[...,:2]*(1-0.0045/np.maximum(rad2,1e-6)); R[...,2]=np.minimum(R[...,2],0.032)
+Ur=np.tile(((PH+np.pi)/(2*np.pi))[None,:],(R.shape[0],1))*12; Vr=np.tile(np.linspace(0,1,R.shape[0])[:,None],(1,NP1))
+sw=grid_mesh('sweatband',R,Ur,Vr)
+msw=bpy.data.materials.new('sweat'); msw.use_nodes=True; sb_=msw.node_tree.nodes['Principled BSDF']; sb_.inputs['Base Color'].default_value=(0.010,0.012,0.022,1); sb_.inputs['Roughness'].default_value=0.75
+wv=msw.node_tree.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value=60; bmp=msw.node_tree.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value=0.25
+msw.node_tree.links.new(wv.outputs['Fac'],bmp.inputs['Height']); msw.node_tree.links.new(bmp.outputs['Normal'],sb_.inputs['Normal'])
+sw.data.materials.append(msw); s2=sw.modifiers.new('s','SOLIDIFY'); s2.thickness=0.0012
+bpy.context.view_layer.objects.active=sw; bpy.ops.object.modifier_apply(modifier='s')
 
 # Knopf (stoffbezogen)
 H=float(P[-1,0,2]); bpy.ops.mesh.primitive_uv_sphere_add(radius=0.0088,segments=48,ring_count=24,location=(0,float(P[-1,0,1]),H+0.0005))

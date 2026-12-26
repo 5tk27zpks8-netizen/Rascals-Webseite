@@ -43,6 +43,15 @@ top=v>0.93                                                     # unter dem Knopf
 stitch[top]=0; seam_h=np.minimum(seam_h,1)
 # Schweißband-Steppreihe rund um den Rand (ca. 8 mm über der Kante)
 d_base=(ARC*1000-8.0); sb=stitches(d_base,u*C*1000,0.55,2.6,1.0); stitch=np.maximum(stitch,sb)
+# Gestickte Lüftungsösen: eine je Panel, auf ca. 76 % der Kronenhöhe
+EV=float(os.environ.get('CAP_EYELET_Z','0.085')); ARCe=float(np.interp(EV,np.array(G['s'])*G['H'],np.array(G['arc'])))
+eye=np.zeros_like(u); hole=np.zeros_like(u)
+for k in range(6):
+    uc=np.mod(0.5+1/12+k/6,1.0); dx=(np.mod(u-uc+0.5,1)-0.5)*C*1000; dy=(ARC-ARCe)*1000; rr=np.sqrt(dx*dx+dy*dy)
+    ang=np.arctan2(dy,dx); ringst=0.6+0.4*np.cos(ang*28)                       # Satinstiche rund um die Öse
+    eye=np.maximum(eye,np.clip(1-np.abs(rr-2.35)/0.85,0,1)**0.7*ringst); hole=np.maximum(hole,np.clip((1.45-rr)/0.3,0,1))
+h=h+0.55*eye-0.6*hole
+alb=alb*(1+0.28*eye[...,None])*(1-0.75*hole[...,None])
 h=h-0.55*seam_h+0.35*stitch
 alb=alb*(1-0.30*seam_h[...,None])*(1+0.22*stitch[...,None])
 def normal_map(hh,strength):
@@ -79,20 +88,34 @@ rgb,al=M[...,:3],M[...,3]
 px=rgb[al>0.5].reshape(-1,3); Z=np.float32(px); crit=(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,30,0.5)
 K=int(os.environ.get('CAP_COLORS','4')); _,lab,cen=cv2.kmeans(Z,K,None,crit,3,cv2.KMEANS_PP_CENTERS)
 full=np.full(al.shape,-1); full[al>0.5]=lab.ravel()
-yy,xx=np.mgrid[0:PH,0:PW].astype(np.float32); hh=np.zeros_like(al); lines=np.zeros_like(al)
+yy,xx=np.mgrid[0:PH,0:PW].astype(np.float32); hh=np.zeros_like(al); lines=np.zeros_like(al); shade=np.zeros_like(al); rng=np.random.default_rng(11)
 mm_p=float(os.environ.get('CAP_PATCH_MM','95'))/PW        # mm pro Patch-Pixel
 angs=[35,-40,80,10,60,-15]
 for k in range(K):
     m=(full==k).astype(np.uint8)
     if m.sum()==0: continue
     dist=cv2.distanceTransform(m,cv2.DIST_L2,3)*mm_p           # mm zum Flächenrand
-    dome=np.clip(dist/0.8,0,1)**0.5                             # Satinstich wölbt sich leicht
+    dome=np.clip(dist/1.6,0,1)**0.6                             # Satinstich wölbt sich (Unterlage), sichtbar im Streiflicht
     th=np.radians(angs[k%len(angs)]); r=(xx*np.cos(th)+yy*np.sin(th))*mm_p
     ln=0.5+0.5*np.cos(2*np.pi*r/0.38)                           # Fadenabstand ca. 0,38 mm
-    hh+=m*(0.55*dome+0.12*ln); lines+=m*ln
+    # Fadenstruktur, die auch bei 0,6 mm/px sichtbar bleibt: unregelmäßige Streifen quer zur Stichreihe (entlang des Fadens)
+    nz=rng.standard_normal((PH//4+1,PW//4+1)).astype(np.float32)
+    cs,sn_=np.cos(th),np.sin(th); Mrot=cv2.getRotationMatrix2D((PW/8,PH/8),-np.degrees(th),1.0)
+    nz=cv2.GaussianBlur(nz,(0,0),sigmaX=9,sigmaY=0.8); nz=cv2.warpAffine(nz,Mrot,(nz.shape[1],nz.shape[0]),borderMode=cv2.BORDER_REFLECT)
+    nz=cv2.resize(nz,(PW,PH),interpolation=cv2.INTER_LINEAR); nz/=nz.std()+1e-6
+    sheen=1.0+0.11*np.cos(2*th-np.radians(70))                  # Fadenglanz hängt von der Stichrichtung ab (anisotrop)
+    hh+=m*(0.75*dome+0.10*ln+0.06*nz); lines+=m*ln; shade+=m*(sheen*(1+0.07*nz)-1)
 edges=cv2.Canny((np.clip(rgb,0,1)*255).astype(np.uint8),40,90)>0
 hh=np.where(cv2.dilate(edges.astype(np.uint8),np.ones((3,3),np.uint8))>0,hh*0.55,hh)   # Stichkanten zwischen Farben
-rgbE=rgb*(0.86+0.20*lines[...,None])                            # Fadenglanz quer zur Stichrichtung
+# Merrow-Kante: dichter Fadenwulst rund um den Aufnäher, Stiche quer zur Kante (Teilung ca. 1,1 mm)
+A8=(al>0.5).astype(np.uint8); dO=cv2.distanceTransform(A8,cv2.DIST_L2,5)*mm_p; RIM=float(os.environ.get('CAP_MERROW_MM','2.2'))
+rim=(dO<RIM)&(A8>0); cy,cx=np.array(np.nonzero(A8)).mean(1); Rm=0.5*(PW+PH)/4*mm_p
+sarc=np.arctan2((yy-cy),(xx-cx))*Rm; rope=0.5+0.5*np.cos(2*np.pi*sarc/1.1)
+prof=np.sqrt(np.clip(1-((dO-RIM/2)/(RIM/2))**2,0,1))
+hh=np.where(rim,0.25+0.85*prof*(0.75+0.25*rope),hh)
+rgb=np.where(rim[...,None],np.array([0.93,0.93,0.94])*(0.82+0.18*rope[...,None])*(0.75+0.25*prof[...,None]),rgb)
+rgbE=rgb*(0.88+0.14*lines[...,None])*(1+np.where(rim,0,shade)[...,None])
+al=np.clip(cv2.GaussianBlur(al,(0,0),2.0)*1.15,0,1)                # Fadenkante statt Vektorkante
 Image.fromarray((np.dstack([np.clip(rgbE,0,1),al])*255).round().astype(np.uint8),'RGBA').save(D+'patch_alb.png')
-Image.fromarray(normal_map(np.clip(0.3+0.7*hh,0,1)*al,5.0)).save(D+'patch_nrm.png')
+Image.fromarray(normal_map(cv2.GaussianBlur(np.clip(0.3+0.7*hh,0,1)*al,(0,0),1.2),float(os.environ.get('CAP_PATCH_NS','14')))).save(D+'patch_nrm.png')
 print('Texturen: Krone',W,'x',H,'(%.2f mm/px)'%mm_u,'Schirm',W2,'x',H2,'Patch',PW,'x',PH,'Farben',K)

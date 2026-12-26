@@ -33,6 +33,8 @@ src=np.array(Image.open(D+'back_flat.png')).astype(np.float32)[...,:3]/255.
 y0,y1,x0,x1=[int(v) for v in os.environ.get('OV_TILE','600,860,330,650').split(',')]
 tile=src[y0:y1,x0:x1]; tile=np.concatenate([tile,tile[::-1]],0); tile=np.concatenate([tile,tile[:,::-1]],1)
 tile=tile/np.median(tile.reshape(-1,3),0)                      # nur Struktur, Farbe kommt vom Bauch
+_hp=float(os.environ.get('OV_TILE_HP','5'))                    # Hochpass: Faltenschatten des Fotos raus, nur Washed-Körnung bleibt (sonst Paisley-Muster beim Kacheln)
+if _hp>0: tile=tile/np.maximum(cv2.GaussianBlur(tile,(0,0),_hp,borderType=cv2.BORDER_REFLECT),1e-3)
 tile=np.maximum(tile,1e-3)**float(os.environ.get('OV_TGAM','1.4'))*1.0; tile/=np.median(tile.reshape(-1,3),0)
 th,tw=tile.shape[:2]
 def samp(a,b):

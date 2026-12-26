@@ -66,6 +66,15 @@ if TI:
         for lam in (0.5,-0.53):
             avg=np.array([Pw[n].mean(0) if len(n) else Pw[k] for k,n in zip(allk,nba)])
             Pw+=lam*(avg-Pw)
+    # Ärmel und Flanken zusätzlich glätten: TRELLIS-Knitter erzeugen dort satinartige Streiflichter
+    SI=int(os.environ.get('OV_SLEEVE_IT','40'))
+    if SI:
+        ax=np.abs(Pw[:,0]); ws=np.clip((ax-0.20)/0.08,0,1); ws=ws*ws*(3-2*ws)
+        for it in range(SI):
+            for lam in (0.5,-0.53):
+                avg=np.array([Pw[n].mean(0) if len(n) else Pw[k] for k,n in zip(allk,nba)])
+                Pw+=lam*ws[:,None]*(avg-Pw)
+        print('Ärmel/Flanken geglättet',SI,'Punkte',int((ws>0.5).sum()))
     for k in allk:
         co=Wi@__import__('mathutils').Vector(Pw[k])
         for v in G[k]: v.co=co
