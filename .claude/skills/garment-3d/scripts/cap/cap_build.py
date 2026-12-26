@@ -60,7 +60,7 @@ bm=bmesh.new(); bm.from_mesh(brim.data); bm.normal_update()
 if sum(f.normal.z for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
 bm.to_mesh(brim.data); bm.free()
 m_brim=fabric('brim',D+'brim_alb.png',D+'brim_nrm.png',strength=float(os.environ.get('CAP_BRIM_NS','2.2')))
-_bt=[n for n in m_brim.node_tree.nodes if n.type=='TEX_IMAGE'][0]; _mx=m_brim.node_tree.nodes.new('ShaderNodeMixRGB'); _mx.blend_type='MULTIPLY'; _mx.inputs[0].default_value=1.0; _mx.inputs[2].default_value=(0.86,0.86,0.86,1)
+_bt=[n for n in m_brim.node_tree.nodes if n.type=='TEX_IMAGE'][0]; _mx=m_brim.node_tree.nodes.new('ShaderNodeMixRGB'); _mx.blend_type='MULTIPLY'; _mx.inputs[0].default_value=1.0; _mx.inputs[2].default_value=(0.78,0.80,0.82,1)
 m_brim.node_tree.links.new(_bt.outputs['Color'],_mx.inputs[1]); m_brim.node_tree.links.new(_mx.outputs[0],[n for n in m_brim.node_tree.nodes if n.type=='BSDF_PRINCIPLED'][0].inputs['Base Color']); brim.data.materials.append(m_brim)
 sol=brim.modifiers.new('s','SOLIDIFY'); sol.thickness=0.0036; sol.offset=-1; sol.use_even_offset=True
 bpy.context.view_layer.objects.active=brim; bpy.ops.object.modifier_apply(modifier='s')

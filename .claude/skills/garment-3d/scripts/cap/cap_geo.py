@@ -2,7 +2,7 @@
 # 6-Panel-Krone (strukturierte Front), Knopf, gebogener Schirm. Schreibt cap_geo.npz und cap_geo.json.
 import numpy as np, json, os
 D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
-A=0.094; BF=0.104; BB=0.099; H=0.112          # halbe Breite, halbe Tiefe vorn/hinten, Kronenhöhe
+A=0.094; BF=0.104; BB=0.099; H=float(os.environ.get('CAP_H','0.104'))          # halbe Breite, halbe Tiefe vorn/hinten, Kronenhöhe
 NP,NS=288,96
 phi=np.linspace(-np.pi,np.pi,NP+1)              # phi=0 Front Mitte
 s=1-(1-np.linspace(0,1,NS+1))**1.35             # dichter zum Scheitel
@@ -11,10 +11,13 @@ def crown(ph,ss):
     rho=(1-ss**n)**(1/n)
     b=np.where(c>0,BF,BB)
     x=A*rho*np.sin(ph); y=-b*rho*c+0.004*ss**2   # Scheitel minimal nach hinten
-    z=H*ss*(1-float(os.environ.get('CAP_BACK_LOW','0.065'))*np.clip(-c,0,1)**1.2*np.sin(np.pi*np.clip(ss,0,1))**0.6)   # hinten flacher abfallend
+    z=H*ss*(1-float(os.environ.get('CAP_BACK_LOW','0.14'))*np.clip(-c,0,1)**1.2*np.sin(np.pi*np.clip(ss,0,1))**0.6)   # hinten flacher abfallend
     return np.stack([x,y,z],-1)
 PH,SS=np.meshgrid(phi,s)
 P=crown(PH,SS)
+# Panels leicht gewölbt zwischen den Nähten (Stoffspannung), Nähte liegen tiefer
+_bul=float(os.environ.get('CAP_PUFF','0.0016'))*np.abs(np.sin(3*PH))**0.8*np.sin(np.pi*np.clip(SS,0,1)*0.95)**0.6
+_r=np.linalg.norm(P[...,:2],axis=-1,keepdims=True); P[...,:2]+=P[...,:2]/np.maximum(_r,1e-6)*_bul[...,None]
 # Umfang und Bogenlänge je Höhe für die Textur
 circ=[float(np.sum(np.linalg.norm(np.diff(P[i],axis=0),axis=1))) for i in range(NS+1)]
 seg=np.linalg.norm(np.diff(P[:,NP//2],axis=0),axis=1); arc=np.concatenate([[0],np.cumsum(seg)])

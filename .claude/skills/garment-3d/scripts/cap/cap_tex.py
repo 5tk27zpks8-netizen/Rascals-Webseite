@@ -8,7 +8,7 @@ G=json.load(open(D+'cap_geo.json'))            # Maße aus cap_geo.py (Umfang je
 MOTIV=sys.argv[1]
 rng=np.random.default_rng(7)
 _l=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4); _s=lambda c: np.where(c<=0.0031308,c*12.92,1.055*c**(1/2.4)-0.055)
-NAVY=np.array([float(x) for x in os.environ.get('CAP_NAVY','24,29,46').split(',')])/255.
+NAVY=np.array([float(x) for x in os.environ.get('CAP_NAVY','20,27,46').split(',')])/255.
 
 def twill(W,H,mm_per_px):
     y,x=np.mgrid[0:H,0:W].astype(np.float32)
@@ -88,6 +88,9 @@ rgb,al=M[...,:3],M[...,3]
 px=rgb[al>0.5].reshape(-1,3); Z=np.float32(px); crit=(cv2.TERM_CRITERIA_EPS+cv2.TERM_CRITERIA_MAX_ITER,30,0.5)
 K=int(os.environ.get('CAP_COLORS','4')); _,lab,cen=cv2.kmeans(Z,K,None,crit,3,cv2.KMEANS_PP_CENTERS)
 full=np.full(al.shape,-1); full[al>0.5]=lab.ravel()
+# Stickgarn-Rot: im Katalogfoto dunkles, warmes Rot (gemessen ca. 142/37/28), das Motiv-Rot ist heller/pinker
+_R=rgb[...,0]; _red=(_R>0.55)&(rgb[...,1]<0.35)&(rgb[...,2]<0.4)
+rgb=np.where(_red[...,None],rgb*np.array([float(x) for x in os.environ.get('CAP_RED_MUL','0.74,0.62,0.48').split(',')]),rgb)
 yy,xx=np.mgrid[0:PH,0:PW].astype(np.float32); hh=np.zeros_like(al); lines=np.zeros_like(al); shade=np.zeros_like(al); rng=np.random.default_rng(11)
 mm_p=float(os.environ.get('CAP_PATCH_MM','95'))/PW        # mm pro Patch-Pixel
 angs=[35,-40,80,10,60,-15]
@@ -108,12 +111,12 @@ for k in range(K):
 edges=cv2.Canny((np.clip(rgb,0,1)*255).astype(np.uint8),40,90)>0
 hh=np.where(cv2.dilate(edges.astype(np.uint8),np.ones((3,3),np.uint8))>0,hh*0.55,hh)   # Stichkanten zwischen Farben
 # Merrow-Kante: dichter Fadenwulst rund um den Aufnäher, Stiche quer zur Kante (Teilung ca. 1,1 mm)
-A8=(al>0.5).astype(np.uint8); dO=cv2.distanceTransform(A8,cv2.DIST_L2,5)*mm_p; RIM=float(os.environ.get('CAP_MERROW_MM','2.2'))
+A8=(al>0.5).astype(np.uint8); dO=cv2.distanceTransform(A8,cv2.DIST_L2,5)*mm_p; RIM=float(os.environ.get('CAP_MERROW_MM','1.2'))
 rim=(dO<RIM)&(A8>0); cy,cx=np.array(np.nonzero(A8)).mean(1); Rm=0.5*(PW+PH)/4*mm_p
 sarc=np.arctan2((yy-cy),(xx-cx))*Rm; rope=0.5+0.5*np.cos(2*np.pi*sarc/1.1)
 prof=np.sqrt(np.clip(1-((dO-RIM/2)/(RIM/2))**2,0,1))
-hh=np.where(rim,0.25+0.85*prof*(0.75+0.25*rope),hh)
-rgb=np.where(rim[...,None],np.array([0.93,0.93,0.94])*(0.82+0.18*rope[...,None])*(0.75+0.25*prof[...,None]),rgb)
+hh=np.where(rim,0.25+0.6*prof*(0.92+0.08*rope),hh)
+rgb=np.where(rim[...,None],np.array([0.86,0.86,0.87])*(0.95+0.05*rope[...,None])*(0.85+0.15*prof[...,None]),rgb)
 rgbE=rgb*(0.88+0.14*lines[...,None])*(1+np.where(rim,0,shade)[...,None])
 al=np.clip(cv2.GaussianBlur(al,(0,0),2.0)*1.15,0,1)                # Fadenkante statt Vektorkante
 Image.fromarray((np.dstack([np.clip(rgbE,0,1),al])*255).round().astype(np.uint8),'RGBA').save(D+'patch_alb.png')
