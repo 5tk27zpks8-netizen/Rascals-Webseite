@@ -1,0 +1,165 @@
+{
+ "base": "langarm",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "langarm.glb",
+   "tris": 43862
+  },
+  "rack": {
+   "file": "langarm-rack.glb",
+   "tris": 7470
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.015,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.11999
+   ],
+   "normal": [
+    0.00093,
+    -0.00206,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.11442
+   ],
+   "normal": [
+    0.13613,
+    -0.00287,
+    0.99069
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.11442
+   ],
+   "normal": [
+    -0.07649,
+    0.00072,
+    0.99707
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.12
+   ],
+   "normal": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.11986
+   ],
+   "normal": [
+    0.00027,
+    -0.00256,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.11968
+   ],
+   "normal": [
+    -0.00041,
+    -0.00465,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.1201
+   ],
+   "normal": [
+    -0.07153,
+    -0.00724,
+    -0.99741
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.11969
+   ],
+   "normal": [
+    0.00133,
+    -0.00336,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.11175
+   ],
+   "normal": [
+    0.00058,
+    0.43983,
+    -0.89808
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.37257,
+   -0.70001,
+   -0.13231
+  ],
+  "max": [
+   0.37539,
+   0.20385,
+   0.13179
+  ]
+ }
+}

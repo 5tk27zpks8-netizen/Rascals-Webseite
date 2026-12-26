@@ -1,0 +1,7 @@
+{
+  "sections": {
+    "showroom": { "type": "collection-showroom", "settings": {} },
+    "main": { "type": "main-collection-product-grid", "settings": { "products_per_page": 24, "show_vendor": false } }
+  },
+  "order": ["showroom", "main"]
+}

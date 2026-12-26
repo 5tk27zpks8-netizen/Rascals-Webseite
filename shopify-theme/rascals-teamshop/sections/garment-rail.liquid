@@ -1,0 +1,181 @@
+{%- comment -%}
+  KLEIDERSTANGE.
+
+  Die Artikel haengen seitlich an einer Stange. Faehrt man mit der Maus
+  darueber, dreht sich das Teil nach vorn. Ein Klick holt es gross in die
+  Mitte: daneben haengen die Farben als Etiketten, darunter Groesse,
+  Preis und "In den Warenkorb".
+
+  Bilder: Es wird das Hauptbild jedes Artikels genutzt, so wie es im Shop
+  hinterlegt ist. Am besten wirken freigestellte Frontansichten auf weissem
+  oder transparentem Grund; weiss verschmilzt hier mit der Wand
+  (mix-blend-mode: multiply). Fotos mit dunklem Rand oder Screenshots
+  sollten erst ersetzt werden, bevor man sie hier aufhaengt.
+
+  Auswahl: feste Artikelliste, sonst Kollektion, sonst alle Artikel. Ohne
+  feste Liste haengen nur Artikel der eingetragenen Produktarten an der
+  Stange (Caps und Schuhe haengt man nicht auf einen Buegel).
+{%- endcomment -%}
+
+{%- liquid
+  assign max_items = section.settings.max_items
+  assign source = section.settings.products
+  assign use_types = false
+  if source == blank or source.size == 0
+    assign use_types = true
+    if section.settings.collection != blank
+      assign source = section.settings.collection.products
+    else
+      assign source = collections.all.products
+    endif
+  endif
+  assign wanted_types = section.settings.product_types | downcase | split: ','
+-%}
+
+{{ 'garment-rail.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'garment-rail.js' | asset_url }}" defer></script>
+<script src="{{ 'rascals-cloth.js' | asset_url }}" defer></script>
+
+<section class="garment-rail" data-garment-rail data-cloth-root aria-labelledby="GarmentRailTitle-{{ section.id }}">
+  <div class="page-width">
+    <div class="garment-rail__head">
+      {%- if section.settings.eyebrow != blank -%}<p class="eyebrow eyebrow--red">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      <h2 id="GarmentRailTitle-{{ section.id }}">{{ section.settings.heading | escape }}</h2>
+    </div>
+
+    <div class="garment-rail__stage" data-garment-stage data-cloth-stage>
+      <div class="garment-rail__bar" aria-hidden="true"><span></span></div>
+      <ul class="garment-rail__list" role="list" data-garment-list data-cloth-list>
+        {%- assign shown = 0 -%}
+        {%- for product in source -%}
+          {%- if shown >= max_items -%}{%- break -%}{%- endif -%}
+          {%- if product.featured_image == blank -%}{%- continue -%}{%- endif -%}
+          {%- if use_types and section.settings.product_types != blank -%}
+            {%- assign this_type = product.type | downcase | strip -%}
+            {%- assign type_ok = false -%}
+            {%- for wanted in wanted_types -%}
+              {%- assign wanted_clean = wanted | strip -%}
+              {%- if wanted_clean == this_type -%}{%- assign type_ok = true -%}{%- endif -%}
+            {%- endfor -%}
+            {%- unless type_ok -%}{%- continue -%}{%- endunless -%}
+          {%- endif -%}
+          <li class="garment" style="--i: {{ shown }};">
+            <button class="garment__hang" type="button" data-cloth="garment" data-garment-open="{{ shown }}" aria-label="{{ product.title | escape }} ansehen">
+              <span class="garment__hanger" data-cloth-hanger aria-hidden="true">{%- render 'garment-hanger' -%}</span>
+              <span class="garment__body">
+                <img src="{{ product.featured_image | image_url: width: 600 }}" srcset="{{ product.featured_image | image_url: width: 400 }} 400w, {{ product.featured_image | image_url: width: 600 }} 600w, {{ product.featured_image | image_url: width: 900 }} 900w" sizes="(min-width: 760px) 14vw, 40vw" width="{{ product.featured_image.width }}" height="{{ product.featured_image.height }}" alt="" loading="lazy" draggable="false" data-trim-src="{{ product.featured_image | image_url: width: 160 }}" data-cloth-src="{{ product.featured_image | image_url: width: 1000 }}">
+              </span>
+            </button>
+          </li>
+          {%- assign shown = shown | plus: 1 -%}
+        {%- endfor -%}
+      </ul>
+
+      {%- if shown == 0 -%}
+        <p class="garment-rail__empty">Noch keine passenden Artikel. Im Theme-Editor Artikel auswählen oder Produktarten eintragen.</p>
+      {%- endif -%}
+
+      <div class="garment-detail" data-garment-detail hidden>
+        <button class="garment-detail__back" type="button" data-garment-close aria-label="Zurück zur Kleiderstange">{%- render 'line-icon', name: 'arrow' -%}</button>
+        <div class="garment-detail__figure" data-garment-figure>
+          <span class="garment__hanger" aria-hidden="true">{%- render 'garment-hanger' -%}</span>
+          <img class="garment-detail__img" data-garment-img width="1000" height="1000" alt="" draggable="false">
+        </div>
+        <div class="garment-detail__tags" data-garment-tags role="radiogroup" aria-label="Farbe"></div>
+        <form class="garment-detail__info" action="{{ routes.cart_add_url }}" method="post" data-garment-form>
+          <h3 data-garment-title tabindex="-1"></h3>
+          <p class="garment-detail__price" data-garment-price></p>
+          <div class="garment-detail__sizes" data-garment-sizes role="radiogroup" aria-label="Größe"></div>
+          <input type="hidden" name="id" value="" data-garment-variant>
+          <input type="hidden" name="quantity" value="1">
+          <div class="garment-detail__actions">
+            <button class="button button--red button--skew" type="submit" data-garment-add><span>In den Warenkorb</span></button>
+            <a class="garment-detail__link" href="#" data-garment-link>Details ansehen</a>
+          </div>
+          <p class="garment-detail__status" data-garment-status role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" data-garment-data>
+    [
+    {%- assign shown = 0 -%}
+    {%- for product in source -%}
+      {%- if shown >= max_items -%}{%- break -%}{%- endif -%}
+      {%- if product.featured_image == blank -%}{%- continue -%}{%- endif -%}
+      {%- if use_types and section.settings.product_types != blank -%}
+        {%- assign this_type = product.type | downcase | strip -%}
+        {%- assign type_ok = false -%}
+        {%- for wanted in wanted_types -%}
+          {%- assign wanted_clean = wanted | strip -%}
+          {%- if wanted_clean == this_type -%}{%- assign type_ok = true -%}{%- endif -%}
+        {%- endfor -%}
+        {%- unless type_ok -%}{%- continue -%}{%- endunless -%}
+      {%- endif -%}
+      {%- if shown > 0 -%},{%- endif -%}
+      {"title":{{ product.title | json }},"url":{{ product.url | json }},"image":{{ product.featured_image | image_url: width: 1400 | json }},"trim":{{ product.featured_image | image_url: width: 160 | json }},"w":{{ product.featured_image.width | default: 1000 }},"h":{{ product.featured_image.height | default: 1000 }},"options":{{ product.options | json }},"variants":[
+        {%- for variant in product.variants -%}
+          {"id":{{ variant.id }},"available":{{ variant.available | json }},"price":{{ variant.price | money | json }},"options":{{ variant.options | json }}}{%- unless forloop.last -%},{%- endunless -%}
+        {%- endfor -%}
+      ]}
+      {%- assign shown = shown | plus: 1 -%}
+    {%- endfor -%}
+    ]
+  </script>
+</section>
+
+{% schema %}
+{
+  "name": "Kleiderstange",
+  "class": "shopify-section--garment-rail",
+  "settings": [
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Überzeile",
+      "default": "Rascals Locker Room"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Überschrift",
+      "default": "PICK YOUR GEAR."
+    },
+    {
+      "type": "product_list",
+      "id": "products",
+      "label": "Artikel (feste Auswahl)",
+      "info": "Am besten freigestellte Frontansichten auf weißem Grund.",
+      "limit": 12
+    },
+    {
+      "type": "collection",
+      "id": "collection",
+      "label": "Kollektion",
+      "info": "Wird genutzt, wenn oben keine Artikel ausgewählt sind."
+    },
+    {
+      "type": "text",
+      "id": "product_types",
+      "label": "Produktarten für die Stange",
+      "info": "Nur ohne feste Auswahl. Mehrere mit Komma trennen.",
+      "default": "Pullover"
+    },
+    {
+      "type": "range",
+      "id": "max_items",
+      "label": "Höchstens Teile an der Stange",
+      "min": 3,
+      "max": 12,
+      "step": 1,
+      "default": 8
+    }
+  ],
+  "presets": [
+    {
+      "name": "Kleiderstange"
+    }
+  ]
+}
+{% endschema %}

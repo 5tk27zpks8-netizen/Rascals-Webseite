@@ -1,0 +1,165 @@
+{
+ "base": "zip-hoodie",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "zip-hoodie.glb",
+   "tris": 49838
+  },
+  "rack": {
+   "file": "zip-hoodie-rack.glb",
+   "tris": 8234
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.015,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.0022,
+   0.0075,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.218,
+    0.124
+   ],
+   "normal": [
+    0.0008,
+    -0.00139,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.11,
+    -0.17,
+    0.11856
+   ],
+   "normal": [
+    0.16695,
+    -0.00287,
+    0.98596
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.11,
+    -0.17,
+    0.11835
+   ],
+   "normal": [
+    -0.14302,
+    -0.00156,
+    0.98972
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.13,
+    -0.124
+   ],
+   "normal": [
+    -0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12376
+   ],
+   "normal": [
+    -0.00085,
+    -0.00484,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12376
+   ],
+   "normal": [
+    -0.00085,
+    -0.00484,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.12378
+   ],
+   "normal": [
+    -0.05445,
+    -0.00971,
+    -0.99847
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.32,
+    0.12376
+   ],
+   "normal": [
+    0.00281,
+    -0.00376,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.17,
+    -0.124
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.36127,
+   -0.70419,
+   -0.13588
+  ],
+  "max": [
+   0.35881,
+   0.21584,
+   0.14042
+  ]
+ }
+}

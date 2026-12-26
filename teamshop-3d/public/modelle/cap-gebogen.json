@@ -1,0 +1,95 @@
+{
+ "base": "cap-gebogen",
+ "kind": "cap",
+ "lods": {
+  "detail": {
+   "file": "cap-gebogen.glb",
+   "tris": 51388
+  },
+  "rack": {
+   "file": "cap-gebogen-rack.glb",
+   "tris": 7632
+  }
+ },
+ "cap": {
+  "rx": 0.092,
+  "ry": 0.102,
+  "h": 0.084,
+  "bend": 3.0,
+  "front": 0.0,
+  "pw": 2.15,
+  "cut_back": 0.105
+ },
+ "naht": {
+  "stepp": [
+   0.0015,
+   -1
+  ],
+  "saum": [
+   0.0065,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0.0085,
+   4
+  ],
+  "stich": 2600
+ },
+ "zones": {
+  "front-mitte": {
+   "position": [
+    0.0,
+    0.039,
+    0.09235
+   ],
+   "normal": [
+    5e-05,
+    0.54052,
+    0.84133
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    0.05,
+    -0.08479
+   ],
+   "normal": [
+    -0.0004,
+    0.7844,
+    -0.62025
+   ],
+   "side": "back"
+  },
+  "seite-links": {
+   "position": [
+    -0.07647,
+    0.05,
+    -0.0
+   ],
+   "normal": [
+    -0.74439,
+    0.66775,
+    -0.00016
+   ],
+   "side": "left"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.09373,
+   -0.04023,
+   -0.09919
+  ],
+  "max": [
+   0.09373,
+   0.0903,
+   0.17599
+  ]
+ }
+}

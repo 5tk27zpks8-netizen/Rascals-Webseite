@@ -1,0 +1,165 @@
+{
+ "base": "muskelshirt",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "muskelshirt.glb",
+   "tris": 25174
+  },
+  "rack": {
+   "file": "muskelshirt-rack.glb",
+   "tris": 5150
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.003,
+   -1
+  ],
+  "saum": [
+   0.009,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.11199
+   ],
+   "normal": [
+    0.00094,
+    -0.00208,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.10368
+   ],
+   "normal": [
+    0.22125,
+    -0.00189,
+    0.97521
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.10374
+   ],
+   "normal": [
+    -0.15826,
+    -0.00075,
+    0.9874
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.112
+   ],
+   "normal": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.11184
+   ],
+   "normal": [
+    0.00046,
+    -0.00263,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.11169
+   ],
+   "normal": [
+    3e-05,
+    -0.00295,
+    -1.0
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.11222
+   ],
+   "normal": [
+    -0.10025,
+    -0.01226,
+    -0.99489
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.11168
+   ],
+   "normal": [
+    0.0012,
+    -0.00298,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.1044
+   ],
+   "normal": [
+    0.00153,
+    0.41053,
+    -0.91185
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.20743,
+   -0.70001,
+   -0.11486
+  ],
+  "max": [
+   0.20743,
+   0.20385,
+   0.11557
+  ]
+ }
+}

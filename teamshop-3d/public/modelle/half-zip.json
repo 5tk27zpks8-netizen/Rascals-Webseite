@@ -1,0 +1,165 @@
+{
+ "base": "half-zip",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "half-zip.glb",
+   "tris": 45146
+  },
+  "rack": {
+   "file": "half-zip-rack.glb",
+   "tris": 7734
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.015,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.12199
+   ],
+   "normal": [
+    0.00095,
+    -0.00205,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.11662
+   ],
+   "normal": [
+    0.12885,
+    -0.00213,
+    0.99166
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.11669
+   ],
+   "normal": [
+    -0.06899,
+    0.00032,
+    0.99762
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.122
+   ],
+   "normal": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.12186
+   ],
+   "normal": [
+    0.00028,
+    -0.00255,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12168
+   ],
+   "normal": [
+    -0.00019,
+    -0.00409,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.1224
+   ],
+   "normal": [
+    -0.07118,
+    -0.01229,
+    -0.99739
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.12169
+   ],
+   "normal": [
+    0.00153,
+    -0.00326,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.1138
+   ],
+   "normal": [
+    0.00034,
+    0.44066,
+    -0.89768
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.38322,
+   -0.70002,
+   -0.13445
+  ],
+  "max": [
+   0.38442,
+   0.20385,
+   0.13407
+  ]
+ }
+}

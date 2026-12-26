@@ -1,0 +1,165 @@
+{
+ "base": "regenjacke-kragen",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "regenjacke-kragen.glb",
+   "tris": 49562
+  },
+  "rack": {
+   "file": "regenjacke-kragen-rack.glb",
+   "tris": 8718
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.004,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.003,
+   0.009,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.13
+   ],
+   "normal": [
+    1e-05,
+    -2e-05,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.12545
+   ],
+   "normal": [
+    0.1371,
+    -0.00516,
+    0.99054
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.12514
+   ],
+   "normal": [
+    -0.08918,
+    -0.00187,
+    0.99601
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.13
+   ],
+   "normal": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.12992
+   ],
+   "normal": [
+    8e-05,
+    -0.00348,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12973
+   ],
+   "normal": [
+    7e-05,
+    -0.00413,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.1325
+   ],
+   "normal": [
+    -0.03609,
+    -0.00564,
+    -0.99933
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.12976
+   ],
+   "normal": [
+    0.00477,
+    -0.00461,
+    0.99998
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.12125
+   ],
+   "normal": [
+    0.00019,
+    0.46474,
+    -0.88545
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.41259,
+   -0.72001,
+   -0.13556
+  ],
+  "max": [
+   0.41541,
+   0.20385,
+   0.13511
+  ]
+ }
+}
