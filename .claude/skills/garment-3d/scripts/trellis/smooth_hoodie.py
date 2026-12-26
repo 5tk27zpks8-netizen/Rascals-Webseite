@@ -73,17 +73,17 @@ ok_=~np.isnan(zold)
 ztip=np.nanmin(zold[np.abs(xb)<0.02])
 znew=np.where(ok_,np.minimum(zold,ztip+0.055*(np.abs(xb)/0.17)**3),np.nan)
 print('Kapuzenrand alt',np.round(zold[::3],3),'neu',np.round(znew[::3],3))
-cnt=0; WH=float(os.environ.get('HD_HW','0.185'))
+cnt=0; WH=float(os.environ.get('HD_HW','0.20'))
 ic=np.argmin(np.abs(xb)); Dc=np.maximum(out[ic]-yback[ic],0)   # Kapuzendicke in der Mitte über die Höhe
 for i in range(len(G)):
     x,y,z=Pw[i]
-    if y<0.05 or nv[i,1]<0.25 or abs(x)>WH or z>0.40: continue
+    if y<0.05 or nv[i,1]<0.25 or abs(x)>WH or z>0.46: continue
     ze=ztip+0.05*(abs(x)/WH)**3                      # U-förmiger Unterrand
     if z<ze-0.004: continue
-    prof=(1-(x/WH)**2)**float(os.environ.get('HD_PE','0.8'))   # runder Querschnitt
+    prof=(1-(x/WH)**2)**float(os.environ.get('HD_PE','0.3'))   # runder Querschnitt
     s_=np.clip((z-ze+0.004)/0.016,0,1); s_=np.sqrt(1-(1-s_)**2)
-    yb=np.interp(x,xb,yback); yt=yb+max(np.interp(max(z,ztip+0.03),zb,Dc),0.045)*prof*s_   # Kapuzenrand als dicker Wulst
-    wtop=1-ss(0.32,0.40,z)
+    yb=np.interp(x,xb,yback); yt=yb+max(np.interp(min(max(z,ztip+0.03),0.38),zb,Dc),0.045)*prof*s_   # Kapuzenrand als dicker Wulst
+    wtop=1-ss(0.38,0.46,z)
     dy=(yt-y)*wtop
     if dy>0.0005:
         w_=MI@Vector((x,y+dy,z))
@@ -91,9 +91,9 @@ for i in range(len(G)):
         P[i]=w_[:]; cnt+=1
 print('Kapuze ausgeformt',cnt,'Punkte')
 # kurz nachglätten
-reg=np.array([i for i in act if Pw[i,1]>0.05 and abs(Pw[i,0])<0.23 and 0.26<Pw[i,2]<0.46])
+reg=np.array([i for i in act if Pw[i,1]>0.05 and abs(Pw[i,0])<0.24 and 0.26<Pw[i,2]<0.50])
 NB2=[np.array(list(gnb[i])) for i in reg]
-for it in range(30):
+for it in range(60):
     for lam in (0.5,-0.53):
         mean=np.array([P[nb].mean(0) for nb in NB2]); P[reg]=P[reg]+(mean-P[reg])*lam
 for i in reg:

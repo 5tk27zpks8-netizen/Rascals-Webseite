@@ -1,6 +1,6 @@
 # Stofftextur Hoodie (Folie 7): Navy-Fleece aus Katalogfarbe, Melange, Rippen an Saum/Bündchen, Ansatznähte,
 # Hohlraum-Schatten aus der TRELLIS-Textur (Kapuze innen, Tasche). Drucke kommen als Decals (build.py).
-import numpy as np, cv2, sys
+import numpy as np, cv2, sys, os
 from PIL import Image
 import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'; N=2048
 pos=np.load(D+'pos.npy'); nrm=np.load(D+'nrm.npy'); cov=np.load(D+'cov.npy'); tex=np.load(D+'tex.npy')[...,:3]
@@ -61,8 +61,8 @@ pk=np.clip(samp,-0.5,0.5)*reg*0.6
 # Tasche als aufgesetzte Lage: Umriss in Katalogpixeln (Oberkante, schräge Eingriffe, Seiten bis zum Bund)
 def bez(p0,c,p1,n=40):
     t=np.linspace(0,1,n)[:,None]; return (1-t)**2*np.array(p0)+2*(1-t)*t*np.array(c)+t**2*np.array(p1)
-oL=bez((395,608),(335,640),(304,745)); oR=bez((690,608),(752,640),(783,745))
-poly=np.vstack([oL,[(304,862),(783,862)],oR[::-1]]).astype(np.int32)
+oL=bez((397,610),(356,690),(338,790)); oR=bez((690,610),(718,690),(731,790))   # im Katalogfoto nachgemessen
+poly=np.vstack([oL,[(338,860),(731,860)],oR[::-1]]).astype(np.int32)
 SS=4; pmk=np.zeros((1024*SS,1024*SS),np.uint8); cv2.fillPoly(pmk,[poly*SS],255)
 din=cv2.distanceTransform(pmk,cv2.DIST_L2,5)/SS; dout=cv2.distanceTransform(255-pmk,cv2.DIST_L2,5)/SS
 sdf=cv2.resize((din-dout).astype(np.float32),(1024,1024),interpolation=cv2.INTER_AREA)
@@ -74,7 +74,7 @@ de=cv2.remap(dl,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR,bor
 pv=vis*ss(580,600,py)
 lay=np.clip(sd/2.5+0.5,0,1)*pv                                   # Stofflage (gut 2–3 mm)
 st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppelsteppung an Oberkante und Eingriffen
-gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)
+gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)*(1-ss(780,800,py))
 rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
 eds=np.exp(-((sd+1.0)/1.2)**2)*pv*(de<2.5)   # Schattenlinie außen an der Taschenkante
 base=base*(1-0.30*st-0.65*gap-0.45*eds+0.18*rim)[...,None]
@@ -82,6 +82,7 @@ print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
 base=base*(1+0.9*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))
 out=base*0.735
+if os.environ.get('DBG_POCKET'): out[...,0]=np.maximum(out[...,0],lay*0.8); out[...,1]=np.maximum(out[...,1],st*0.8); out[...,2]=np.maximum(out[...,2],eds*0.8)
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()
 h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB-0.25*sKs+0.8*pk+1.20*lay-0.55*st
 def pad(A,M,n=16):
