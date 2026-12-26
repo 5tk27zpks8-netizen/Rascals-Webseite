@@ -2,7 +2,7 @@
 # Hohlraum-Schatten aus der TRELLIS-Textur (Kapuze innen, Tasche). Drucke kommen als Decals (build.py).
 import numpy as np, cv2, sys, os
 from PIL import Image
-import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'; N=2048
+D='/tmp/claude-0/s/711765397658/scratchpad/hd/'; N=2048
 pos=np.load(D+'pos.npy'); nrm=np.load(D+'nrm.npy'); cov=np.load(D+'cov.npy'); tex=np.load(D+'tex.npy')[...,:3]
 tex=cv2.resize(tex,(N,N),interpolation=cv2.INTER_AREA) if tex.shape[0]!=N else tex
 _ca=np.array(Image.open(D+'front_rgba.png')).astype(np.float32)/255.
@@ -41,8 +41,8 @@ rib=hem*(rH-0.5)+cuf*(rF-0.5); ribm=np.maximum(hem,cuf)
 base=base*(1+0.32*rib-0.04*ribm)[...,None]
 sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov*(1-ss(0.255,0.265,np.abs(X)))
 sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
-sK=np.exp(-(X/0.0012)**2)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)   # senkrechte Mittelnaht der Kapuze (Katalog Rückansicht)
-sKs=(np.exp(-((np.abs(X)-0.006)/0.0008)**2))*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)  # Doppelsteppung beidseits
+KX=float(os.environ.get('HD_SEAMX','0.05')); sK=np.exp(-((np.abs(X)-KX)/0.0012)**2)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)   # senkrechte Mittelnaht der Kapuze (Katalog Rückansicht)
+sKs=(np.exp(-((np.abs(X)-KX-0.006)/0.0008)**2))*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)  # Doppelsteppung beidseits
 sB=np.clip(sH+sF+sK,0,1); base=base*(1-0.30*sB-0.12*sKs)[...,None]
 print('Kapuzennaht-Texel',int((sK>0.5).sum()))
 print('Rippen-Texel',int((ribm>0.5).sum()),'Naht-Texel',int((sB>0.5).sum()))
@@ -77,10 +77,17 @@ st=(np.exp(-((de-3.2)/0.55)**2)+np.exp(-((de-6.0)/0.55)**2))*(sd>0)*pv   # Doppe
 gap=np.exp(-(np.maximum(-sd,0)/4.5)**2)*(sd<0)*(de<8)*pv*ss(612,640,py)*(1-ss(780,800,py))
 rim=np.exp(-((sd-1.2)/1.0)**2)*pv*(de<3)   # Kante der Lage fängt Licht   # Schatten im Eingriff
 eds=np.exp(-((sd+1.0)/1.2)**2)*pv*(de<2.5)   # Schattenlinie außen an der Taschenkante
-base=base*(1-0.30*st-0.65*gap-0.45*eds+0.18*rim)[...,None]
+PKG=float(os.environ.get('HD_POCKET_GAIN','1.7')); base=base*np.clip(1-PKG*(0.30*st+0.65*gap+0.45*eds)+PKG*0.18*rim,0.15,2)[...,None]
 print('Taschenlage-Texel',int((lay>0.5).sum()),'Stepp',int((st>0.5).sum()))
 base=base*(1+0.9*pk)[...,None]
 print('Taschen-Texel',int((reg>0.5).sum()))
+# Kapuze innen: zurückliegende, nach vorn zeigende Flächen über der Schulter im Schatten (Katalog: Inneres ~0,5x Körper)
+rec=Y-fr_[gz,gx]
+hin=cov&(-nrm[...,1]>0.05)
+dk=ss(0.012,0.045,rec)*ss(0.20,0.26,Z)*(np.abs(X)<0.16)*hin
+dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),3)
+base=base*(1-float(os.environ.get('HD_HOOD_DARK','0.55'))*dk)[...,None]
+print('Kapuze-innen-Texel',int((dk>0.5).sum()))
 out=base*0.735
 if os.environ.get('DBG_POCKET'): out[...,0]=np.maximum(out[...,0],lay*0.8); out[...,1]=np.maximum(out[...,1],st*0.8); out[...,2]=np.maximum(out[...,2],eds*0.8)
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()

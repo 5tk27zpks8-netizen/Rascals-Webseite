@@ -78,7 +78,7 @@ if TI:
     # Kragen flacher: Bereich oberhalb der Schulterlinie in der Höhe stauchen (Katalog: flacher Rundhals)
     CK=float(os.environ.get('OV_COLLAR_K','0.65'))
     if CK<1:
-        zmx,zmn=Pw[:,2].max(),Pw[:,2].min(); Hh=zmx-zmn; zc=zmx-0.040*Hh
+        zmx,zmn=Pw[:,2].max(),Pw[:,2].min(); Hh=zmx-zmn; zc=zmx-float(os.environ.get('OV_COLLAR_ZONE','0.04'))*Hh
         wx=np.clip((0.14*Hh/1.08-np.abs(Pw[:,0]))/(0.03*Hh/1.08),0,1)
         up=np.clip(Pw[:,2]-zc,0,None); Pw[:,2]-=wx*up*(1-CK)
         print('Kragen gestaucht',CK,'Punkte',int(((up>0)&(wx>0)).sum()))

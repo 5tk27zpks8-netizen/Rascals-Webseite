@@ -11,7 +11,7 @@ R=Matrix.Rotation(math.radians(45*ang),4,'Z')
 cr=Matrix.Rotation(math.radians(82),4,'X')
 loc=R@Vector((0,-3,0.36)); rot=(R@cr).to_3x3()
 right=rot@Vector((1,0,0)); up=rot@Vector((0,1,0)); fwd=rot@Vector((0,0,-1))
-sx=(px-W/2)/W*S_; sy=(H/2-py)/W*S_
+sx=(px-W/2)/max(W,H)*S_; sy=(H/2-py)/max(W,H)*S_
 o=loc+right*sx+up*sy
 h=bvh.ray_cast(o,fwd,10)
 print('HIT',[round(c,3) for c in h[0]] if h[0] else None, 'n',[round(c,2) for c in h[1]] if h[1] else None)
