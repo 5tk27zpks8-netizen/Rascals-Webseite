@@ -1,14 +1,14 @@
 import numpy as np, cv2, sys
 SIDE=sys.argv[1]; SG=-1 if SIDE=='front' else 1
 from PIL import Image
-import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
-V=np.load(D+'V.npy'); VP=np.load(D+'V_orig.npy'); T=np.load(D+'T.npy'); TL=np.load(D+'TL.npy'); uv=np.load(D+'uv.npy'); tex=np.load(D+'tex.npy')
+D='/tmp/claude-0/s/711765397658/scratchpad/ov/'
+V=np.load(D+'V.npy'); VP=np.load(D+'V.npy'); T=np.load(D+'T.npy'); TL=np.load(D+'TL.npy'); uv=np.load(D+'uv.npy'); tex=np.load(D+'tex.npy')
 H,W=tex.shape[:2]
-cat=np.array(Image.open(D+SIDE+'_rgba.png')).astype(np.float32)/255.
+import os; cat=np.array(Image.open(D+SIDE+os.environ.get('PROJ_SUFFIX','_rgba')+'.png')).astype(np.float32)/255.
 cm=cat[...,3]>0.5; CH,CW=cm.shape
 _h=cv2.cvtColor((cat[...,:3]*255).astype(np.uint8),cv2.COLOR_RGB2HSV)
-PM=np.load(D+'printmask_front.npy') if SIDE=='front' else np.zeros(cm.shape,np.float32)
-FAB=np.median(cat[...,:3][cm&(_h[...,1]<35)&(_h[...,2]>110)],0)
+PM=np.load(D+'printmask_'+SIDE+'.npy')
+FAB=np.median(cat[...,:3][cm&(_h[...,1]>40)&(_h[...,2]<90)],0)
 fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
 ys,xs=np.where(cm); cb=(xs.min(),xs.max(),ys.min(),ys.max())
 
@@ -29,7 +29,7 @@ def sil(P,f=1):
 def iou(a,b): return (a&b).sum()/max((a|b).sum(),1)
 def score(p): return iou(sil(project(-1,*p),f),cms)
 import os
-if SIDE=='front' and os.path.exists(D+'fit_front.npy'):
+if False:
     best=tuple(np.load(D+'fit_front.npy')); print('fit (gespeichert)',best)
 else:
     p=[1.0,1.0,0.0,0.0]; best=score(p)
@@ -43,6 +43,7 @@ else:
                     if sc>best: best,p,improved=sc,q,True
     print('fit iou %.3f'%best, [round(v,3) for v in p])
     best=(best,*p)
+import json; json.dump([float(v) for v in best[1:]],open(D+'fit_'+SIDE+'.json','w'))
 P=project(-1,*best[1:],src=V)
 depth=SG*V[:,1]  # Blick von -Y: kleineres y = näher -> größere depth
 # Z-Buffer
@@ -102,13 +103,13 @@ for i,t in enumerate(T):
     vis=ins&(d>=zb[iy,ix]-0.006)&cmero[iy,ix]
     if not vis.any(): continue
     col=cv2.remap(np.dstack([cat[...,:3],PM]),px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR)
-    w=np.clip((facing-0.3)/0.15,0,1)
+    w=np.clip((facing-float(os.environ.get('PROJ_F0','0.3')))/0.15,0,1)
     wp=np.clip((facing-0.12)/0.12,0,1)
     yy,xx=np.nonzero(vis)
     colP=cv2.remap(CATW,px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR)
     outP[y0+yy,x0+xx]+=colP[yy,xx]*wp; wsP[y0+yy,x0+xx]+=wp
     if w<=0: continue
-    if facing<0.42:
+    if facing<0.42 and os.environ.get('PROJ_NOPRINTFIX')!='1':   # bei druckfreier Vorlage (_flat) nicht nötig
         hh=cv2.cvtColor((np.clip(col[...,:3],0,1)*255).astype(np.uint8),cv2.COLOR_RGB2HSV)
         pr=(hh[...,1]>60)|(hh[...,2]<110)|((hh[...,2]>235)&(hh[...,1]<25))
         col[pr,:3]=FAB

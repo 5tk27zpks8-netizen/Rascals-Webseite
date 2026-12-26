@@ -63,3 +63,8 @@ Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Mod
 - `comp_washed.py`: Washed-Stoff 1:1 projiziert, Helligkeit über `OV_K` kalibriert (Render gegen Katalog).
 - `print_washed.py <motiv.png>`: Rückendruck aus dem Foto (Konturen begradigt, Körnung aus dem Foto), Helmlogo aus dem Katalogmotiv; der kleine Brustschriftzug wird aus den Buchstabenformen des Rückendrucks in die gemessenen Buchstabenboxen gesetzt.
 - `build.py`: `GARMENT_DECAL_NY` (Mindestneigung der Decal-Flächen), `GARMENT_ANGS` (nur bestimmte Winkel rendern); der Vorlage-Test entfernt nur Decal-Flächen, hinter denen eine gleichgerichtete Außenfläche liegt.
+- Runde 2 (Oversize): `patch_holes.py` überdeckt Löcher im TRELLIS-Netz (Ärmelansatz) mit Flicken, deren Höhe per Dünnplatten-Spline aus der Außenfläche kommt; jeder Flicken bekommt ein eigenes freies Feld im UV-Atlas (geteilte UVs hatten fremde Texel überschrieben). `pick.py` (Pixel -> 3D-Punkt) und `greyang.py` (graue Prüfansichten) helfen beim Finden.
+- `proj3.py`: `PROJ_NOPRINTFIX=1` (bei druckfreier `_flat`-Vorlage keine Ersatzfarbe für dunkle Pixel; die erzeugte auf schwarzem Stoff flache Flecken), `PROJ_F0` (Mindestneigung).
+- `comp_washed.py`: Foto nur auf zur Kamera zeigenden Flächen (weiche Gewichte), Flanken mit triplanarer Washed-Struktur aus dem Rückenfoto; feine Körnung verstärkt (`OV_GAMMA`), grobe Foto-Schattierung gedämpft (`OV_LOWK`); Saumnaht 26 mm über der Kante aus der Geometrie.
+- `build.py`: `GARMENT_LIGHT_FOLLOW=1` (Studiolicht dreht mit der Kamera), `GARMENT_EXPOSURE` < 0.15 hält den Hintergrund für Kamerastrahlen weiß, `GARMENT_SPEC` (Stoff-Specular).
+- `run_oversize.sh`: komplette Kette für das Oversize-Shirt.

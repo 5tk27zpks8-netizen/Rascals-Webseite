@@ -31,6 +31,45 @@ for k in reg:
     co=Wi@__import__('mathutils').Vector(Pw[k])
     for v in G[k]: v.co=co
 print('Delle geglättet, Punkte',len(reg))
+# Taubin-Glättung über verschweißte Gruppen: schließt flache Spalten/Kerben (Schulternaht), erhält Volumen
+# Kerben/Schlitze zwischen Ärmel und Rumpf (TRELLIS): je Ellipsoid Membran-Glättung, Rand fest -> Fläche spannt über die Kerbe
+for spec in os.environ.get('OV_SLOTS','').split(';'):
+    if not spec: continue
+    cx,cy,cz,rx,ry,rz=[float(x) for x in spec.split(',')]
+    r=((Pw[:,0]-cx)/rx)**2+((Pw[:,1]-cy)/ry)**2+((Pw[:,2]-cz)/rz)**2
+    reg=np.where(r<1)[0]; w=np.clip((1-r[reg])/0.2,0,1); nbl=[np.array(sorted(nb[k])) for k in reg]
+    for it in range(int(os.environ.get('OV_SLOT_IT','400'))):
+        avg=np.array([Pw[n].mean(0) for n in nbl]); Pw[reg]+=(avg-Pw[reg])*(0.6*w)[:,None]
+    print('Schlitz geschlossen',spec,'Punkte',len(reg))
+# Spalten füllen: Referenz = stark Taubin-geglättete Fläche; Punkte, die tiefer als OV_GAP (m) nach innen liegen, auf die Referenz
+GI=int(os.environ.get('OV_GAP_IT','0')); GAP=float(os.environ.get('OV_GAP','0.010'))
+if GI:
+    allk=np.arange(len(G)); nba=[np.array(sorted(x)) for x in nb]
+    Q=Pw.copy()
+    for it in range(GI):
+        for lam in (0.5,-0.53):
+            Q+=lam*(np.array([Q[n].mean(0) if len(n) else Q[k] for k,n in zip(allk,nba)])-Q)
+    # Normale der Referenz über Nachbarschaft (nach außen: weg vom Schwerpunkt des Teils in x/y)
+    c=Q.mean(0); out=Q-c; out[:,2]*=0.3; out/=np.linalg.norm(out,axis=1,keepdims=True)+1e-9
+    dep=np.einsum('ij,ij->i',Q-Pw,out)          # >0: Punkt liegt innen
+    m=dep>GAP
+    # weich: Nachbarn der Spaltpunkte teilweise mitnehmen
+    wgt=m.astype(float)
+    for _ in range(3): wgt=np.maximum(wgt,np.array([wgt[n].mean()*0.8 if len(n) else 0 for n in nba]))
+    Pw=Pw+(Q-Pw)*wgt[:,None]
+    print('Spalten gefüllt: Punkte',int(m.sum()),'weich',int((wgt>0.05).sum()))
+TI=int(os.environ.get('OV_TAUBIN','30'))
+if TI:
+    allk=np.arange(len(G)); nba=[np.array(sorted(x)) for x in nb]
+    deg=np.array([len(x) for x in nba]); ok=deg>0
+    for it in range(TI):
+        for lam in (0.5,-0.53):
+            avg=np.array([Pw[n].mean(0) if len(n) else Pw[k] for k,n in zip(allk,nba)])
+            Pw+=lam*(avg-Pw)
+    for k in allk:
+        co=Wi@__import__('mathutils').Vector(Pw[k])
+        for v in G[k]: v.co=co
+    print('Taubin',TI)
 key=lambda v:(round(v.co.x,5),round(v.co.y,5),round(v.co.z,5)); acc={}
 for f in bm.faces:
     for v in f.verts: acc[key(v)]=acc.get(key(v),Vector((0,0,0)))+f.normal*f.calc_area()

@@ -28,16 +28,30 @@ def front_from_back(D,M):
         if len(ys)>2000 and ys.max()<340 and ys.min()>165: L.append((xs.min(),i))
     L=[i for _,i in sorted(L)]
     rf=np.array(Image.open(D+'front.png').convert('RGB')).astype(np.float32); sub=rf[255:335,590:760].mean(-1)
-    fl,fn=ndimage.label(sub>170); boxes=sorted([(o[1].start+590,o[1].stop+590,o[0].start+255,o[0].stop+255) for o in ndimage.find_objects(fl) if (o[0].stop-o[0].start)>15])
+    fl,fn=ndimage.label(sub>135); boxes=sorted([(o[1].start+590,o[1].stop+590,o[0].start+255,o[0].stop+255) for o in ndimage.find_objects(fl) if (o[0].stop-o[0].start)>15])
     assert len(boxes)==len(L)==7,(len(boxes),len(L))
     fx0=min(b[0] for b in boxes)-6; fx1=max(b[1] for b in boxes)+6; fy0=min(b[2] for b in boxes)-6; fy1=max(b[3] for b in boxes)+6
+    # Wort statt Einzelboxen: gemeinsame Höhe (Median), Grundlinie = Ausgleichsgerade der Box-Unterkanten,
+    # Buchstabenbreiten aus den Boxen, Abstände gleichmäßig über die gemessene Wortbreite verteilt
+    hts=np.array([b[3]-b[2] for b in boxes]); Hc=float(np.median(hts))
+    cxs=np.array([(b[0]+b[1])/2 for b in boxes]); bots=np.array([b[3] for b in boxes]); kfit=np.polyfit(cxs,bots,1)
+    wds=np.array([b[1]-b[0] for b in boxes],float); gap=((boxes[-1][1]-boxes[0][0])-wds.sum())/(len(boxes)-1)
+    xs_=[boxes[0][0]]
+    for w_ in wds[:-1]: xs_.append(xs_[-1]+w_+gap)
+    boxes=[(int(round(x)),int(round(x+w_)),int(round(np.polyval(kfit,x+w_/2)-Hc)),int(round(np.polyval(kfit,x+w_/2)))) for x,w_ in zip(xs_,wds)]
+    fy0=min(b[2] for b in boxes)-6; fy1=max(b[3] for b in boxes)+6
+    ang_base=0.0   # Neigung steckt jetzt in den Boxpositionen; Buchstaben stehen aufrecht wie im Foto
     canvas=np.zeros(((fy1-fy0)*M,(fx1-fx0)*M),np.float32)
     ang_base=np.degrees(np.arctan2((boxes[-1][2]+boxes[-1][3])/2-(boxes[0][2]+boxes[0][3])/2,(boxes[-1][0]+boxes[-1][1])/2-(boxes[0][0]+boxes[0][1])/2))
+    cen=[]
+    for li in L:
+        yy_,xx_=np.where(lab==li); cen.append(((xx_.min()+xx_.max())/2,(yy_.min()+yy_.max())/2))
+    cen=np.array(cen); arcfit=np.polyfit(cen[:,0],cen[:,1],2)
     for li,(bx0,bx1,by0,by1) in zip(L,boxes):
         m=(lab==li).astype(np.uint8); ys,xs=np.where(m); c=max(xs.max()-xs.min(),ys.max()-ys.min())
         cx,cy=(xs.min()+xs.max())/2,(ys.min()+ys.max())/2
         # Neigung des Buchstabens im Bogen: Lage der Mittelachse über die Momente
-        mo=cv2.moments(m); ang=0.5*np.degrees(np.arctan2(2*mo['mu11'],mo['mu20']-mo['mu02'])); ang=ang-90 if ang>45 else (ang+90 if ang<-45 else ang)
+        ang=0.0   # College-Bogenschrift: Buchstaben stehen senkrecht, nicht radial
         U=8; big=cv2.resize(m.astype(np.float32),(1024*U//2,1024*U//2),interpolation=cv2.INTER_CUBIC)   # 4-fach
         R=cv2.getRotationMatrix2D((cx*U/2,cy*U/2),ang,1.0); up=cv2.warpAffine(big,R,(big.shape[1],big.shape[0]),flags=cv2.INTER_LINEAR)
         yy,xx=np.where(up>0.5); up=up[yy.min():yy.max()+1,xx.min():xx.max()+1]
@@ -68,10 +82,23 @@ for side in ('front','back'):
     if helm.any():
         hy,hx=np.where(helm); bx0,bx1,by0,by1=hx.min(),hx.max()+1,hy.min(),hy.max()+1
         logo=Image.open(MOTIV).convert('RGBA'); la=np.array(logo); ly,lx=np.where(la[...,3]>20); logo=logo.crop((lx.min(),ly.min(),lx.max()+1,ly.max()+1))
+        la=np.array(logo).astype(np.float32); A_=la[...,3]>127; Lw=la[...,:3].mean(-1); sat=la[...,:3].max(-1)-la[...,:3].min(-1)
+        white=A_&(Lw>200)&(sat<40)
+        inner=A_&~white; dout=cv2.distanceTransform(A_.astype(np.uint8),cv2.DIST_L2,5)
+        rim=np.median(dout[inner&(cv2.dilate(white.astype(np.uint8),np.ones((3,3),np.uint8))>0)])   # Randdicke (px)
+        keep=float(os.environ.get('OV_RIM_KEEP','0.21'))   # Katalog: Rand ca. 1,8 % der Logobreite
+        dist_inner=cv2.distanceTransform((~inner).astype(np.uint8),cv2.DIST_L2,5)
+        newA=inner|(white&(dist_inner<=rim*keep))
+        al_=cv2.GaussianBlur(newA.astype(np.float32),(0,0),0.8)
+        red=inner&(la[...,0]>la[...,2]+60)&(la[...,0]>110)
+        if red.any(): la[red,:3]=np.median(la[red,:3],0)
+        la[...,3]=np.clip(al_*255,0,255); logo=Image.fromarray(la.astype(np.uint8),'RGBA')
+        ly,lx=np.where(la[...,3]>20); logo=logo.crop((lx.min(),ly.min(),lx.max()+1,ly.max()+1))
+        print('Logo: Rand %.1f px -> %.1f px, Rot flach %d px'%(rim,rim*keep,int(red.sum())))
         W_,H_=(bx1-bx0)*M,(by1-by0)*M; L_=np.array(logo.resize((W_,H_),Image.LANCZOS)).astype(np.float32)/255.
         ox,oy=(bx0-x0)*M,(by0-y0)*M; sub=rgba[oy:oy+H_,ox:ox+W_]; al=L_[...,3:4]
         sub[...,:3]=L_[...,:3]*al+sub[...,:3]*(1-al); sub[...,3:4]=np.maximum(sub[...,3:4],al)
         print(side,'Helm-Box',bx0,bx1,by0,by1,'Seitenverh. Motiv %.2f Box %.2f'%(logo.size[0]/logo.size[1],(bx1-bx0)/(by1-by0)))
-    rgba[...,:3]/=1.2
+    rgba[...,:3]=np.clip(rgba[...,:3]*float(os.environ.get('OV_DECAL_GAIN','1.11')),0,1)   # Druckhelligkeit gegen Katalog kalibriert
     Image.fromarray((np.clip(rgba,0,1)*255).round().astype(np.uint8),'RGBA').save(D+'decal_'+side+'.png')
     np.save(D+'printbox_'+side+'.npy',np.array([x0,x1,y0,y1])); print(side,'Schrift',col.round(),'Decal',rgba.shape,'Box',x0,x1,y0,y1)
