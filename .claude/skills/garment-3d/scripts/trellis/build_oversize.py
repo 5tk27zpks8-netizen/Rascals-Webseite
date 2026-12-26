@@ -1,6 +1,6 @@
 import os
 import bpy, math, sys
-D='/tmp/claude-0/s/711765397658/scratchpad/ov/'
+import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=D+'sweater.glb')
 ob=[o for o in bpy.data.objects if o.type=='MESH'][0]

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Cap mit gebogenem Schirm (Folie 39): Geometrie -> Texturen -> Blender-Bau + Renders
+set -e; cd "$(dirname "$0")"; export GARMENT_WORK=$PWD
+python3 -I cap_geo.py
+python3 -I cap_tex.py /home/user/Rascals-Webseite/teamshop-3d/assets-src/motive/helm-logo-farbig.png | tail -1
+CAP_EXPOSURE=-0.7 CAP_ORTHO=0.44 CAP_KAT_AZ=38 CAP_LOGO_W=0.108 CAP_LOGO_Z0=0.019 CAP_SAMPLES=${CAP_SAMPLES:-128} /opt/tools/bpyenv/bin/python cap_build.py 2>&1 | grep -E "Patch|ok$|rror"
