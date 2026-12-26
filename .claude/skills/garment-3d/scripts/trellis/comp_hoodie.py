@@ -43,7 +43,7 @@ sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov
 sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
 KX=float(os.environ.get('HD_SEAMX','0.05')); sK=np.exp(-((np.abs(X)-KX)/0.0012)**2)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)   # senkrechte Mittelnaht der Kapuze (Katalog Rückansicht)
 sKs=(np.exp(-((np.abs(X)-KX-0.006)/0.0008)**2))*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z)  # Doppelsteppung beidseits
-sB=np.clip(sH+sF+sK,0,1); base=base*(1-0.30*sB-0.12*sKs)[...,None]
+sB=np.clip(sH+sF+sK,0,1); base=base*(1-0.30*np.clip(sH+sF,0,1)-float(os.environ.get('HD_SEAMK','0.55'))*np.clip(sK,0,1)-0.12*sKs+0.10*np.exp(-((np.abs(X)-KX-0.0025)/0.0008)**2)*(sK.max()>0)*cov*(nrm[...,1]>0.25)*ss(0.27,0.30,Z))[...,None]
 print('Kapuzennaht-Texel',int((sK>0.5).sum()))
 print('Rippen-Texel',int((ribm>0.5).sum()),'Naht-Texel',int((sB>0.5).sum()))
 # Kängurutasche: feine Struktur (Nähte, Eingriffe) aus dem Katalogfoto übertragen, Licht per Hochpass entfernt
@@ -84,10 +84,11 @@ print('Taschen-Texel',int((reg>0.5).sum()))
 # Kapuze innen: zurückliegende, nach vorn zeigende Flächen über der Schulter im Schatten (Katalog: Inneres ~0,5x Körper)
 rec=Y-fr_[gz,gx]
 hin=cov&(-nrm[...,1]>0.05)
-dk=ss(0.012,0.045,rec)*ss(0.20,0.26,Z)*(np.abs(X)<0.16)*hin
+dk=np.maximum(ss(0.012,0.045,rec)*ss(0.20,0.26,Z)*(np.abs(X)<0.16)*hin, cov*ss(-0.08,-0.045,Y)*ss(0.33,0.36,Z)*(1-ss(0.10,0.13,np.abs(X)))*(nrm[...,1]<0.3))
 dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),3)
-base=base*(1-float(os.environ.get('HD_HOOD_DARK','0.55'))*dk)[...,None]
+base=base*(1-float(os.environ.get('HD_HOOD_DARK','0.82'))*dk)[...,None]
 print('Kapuze-innen-Texel',int((dk>0.5).sum()))
+if os.environ.get('DBG_HOOD'): base[...,0]=np.maximum(base[...,0],dk*0.9)
 out=base*0.735
 if os.environ.get('DBG_POCKET'): out[...,0]=np.maximum(out[...,0],lay*0.8); out[...,1]=np.maximum(out[...,1],st*0.8); out[...,2]=np.maximum(out[...,2],eds*0.8)
 gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()

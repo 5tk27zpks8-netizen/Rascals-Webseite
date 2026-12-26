@@ -75,6 +75,16 @@ if TI:
                 avg=np.array([Pw[n].mean(0) if len(n) else Pw[k] for k,n in zip(allk,nba)])
                 Pw+=lam*ws[:,None]*(avg-Pw)
         print('Ärmel/Flanken geglättet',SI,'Punkte',int((ws>0.5).sum()))
+    # Runde 11: scharfe Faltengrate am Rumpf entschärfen (dünne Glanzlinien beim Drehen)
+    RG=int(os.environ.get('OV_RIDGE_IT','0'))
+    if RG:
+        zt_=Pw[:,2].max(); bodym=(np.abs(Pw[:,0])<0.27)&(Pw[:,2]<zt_-0.10)
+        for it in range(RG):
+            avg=np.array([Pw[n].mean(0) if len(n) else Pw[k] for k,n in zip(allk,nba)])
+            lap=np.linalg.norm(avg-Pw,axis=1); thr=np.percentile(lap[bodym],float(os.environ.get('OV_RIDGE_PCT','85')))
+            wr=np.clip((lap-thr)/max(thr,1e-6),0,1)*bodym
+            Pw+=0.5*wr[:,None]*(avg-Pw)
+        print('Faltengrate geglättet',RG)
     # Kragen flacher: Bereich oberhalb der Schulterlinie in der Höhe stauchen (Katalog: flacher Rundhals)
     CK=float(os.environ.get('OV_COLLAR_K','0.65'))
     if CK<1:

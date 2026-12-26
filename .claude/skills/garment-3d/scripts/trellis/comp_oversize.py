@@ -84,7 +84,16 @@ if SH>0:
         sc_=top.std()
         if best is None or sc_<best[0]: best=(sc_,th,np.percentile(sv,99.7))
     _,th,smax=best
-    dS=(smax-(ax*np.cos(th)-pos[...,2]*np.sin(th)))*1000; sl&=(dS>-15)&(dS<80); dS=np.where(sl,dS,999)
+    # Saumkante je Winkelsektor um die Ärmelachse (Öffnung ist nicht eben)
+    c_,s_=np.cos(th),np.sin(th)
+    def _sp(axv,zv,yv): return axv*c_-zv*s_, axv*s_+zv*c_, yv
+    Vs2=V[np.abs(V[:,0])>0.30]; sv,pv,yv=_sp(np.abs(Vs2[:,0]),Vs2[:,2],Vs2[:,1])
+    pc,yc_=np.median(pv[sv>np.percentile(sv,90)]),np.median(yv[sv>np.percentile(sv,90)])
+    NSEC=36; sec=((np.arctan2(yv-yc_,pv-pc)+np.pi)/(2*np.pi)*NSEC).astype(int)%NSEC
+    smx=np.array([np.percentile(sv[sec==k],99.5) if (sec==k).sum()>5 else smax for k in range(NSEC)])
+    smx=np.convolve(np.r_[smx[-2:],smx,smx[:2]],np.ones(5)/5,'valid')
+    st_,pt_,yt_=_sp(ax,pos[...,2],pos[...,1]); kt=((np.arctan2(yt_-yc_,pt_-pc)+np.pi)/(2*np.pi)*NSEC).astype(int)%NSEC
+    dS=(smx[kt]-st_)*1000; sl&=(dS>-15)&(dS<80); dS=np.where(sl,dS,999)
     sband=np.clip((SH+1.5-dS)/3.0,0,1)*(dS>-15)*sl
     base=base*(1-sband[...,None])+bandtex*sband[...,None]
     shem=np.exp(-((dS-SH)/0.9)**2)*sl
@@ -93,6 +102,23 @@ if SH>0:
     SHEM=np.exp(-((dS-SH)/2.2)**2)*sl
     print('Ärmelsaum Winkel',round(float(np.degrees(th)),1),'Texel',int((sband>0.5).sum()))
 else: SHEM=0
+# Rückenkragen: Rippbündchen ca. 2 cm unter der Halskante mit Steppreihe (Katalog Rückansicht)
+NB_MM=float(os.environ.get('OV_NECKRIB_MM','20'))
+if NB_MM>0:
+    Xp,Yp,Zp=pos[...,0],pos[...,1],pos[...,2]
+    Vn=V[(np.abs(V[:,0])<0.17)&(V[:,1]>0)]; xb_=np.round(Vn[:,0]/0.01).astype(int); zr={}
+    for xi,z in zip(xb_,Vn[:,2]): zr[xi]=max(zr.get(xi,-9),z)
+    ks_=np.array(sorted(zr)); zs_=gaussian_filter1d(np.array([zr[k] for k in ks_]),1.0)
+    ztop=np.interp(Xp,ks_*0.01,zs_); dn=(ztop-Zp)*1000
+    nk=cov&(Yp>0.0)&(np.abs(Xp)<0.16)&(nrm[...,1]>0.2)&(dn>-2)&(dn<NB_MM+6)
+    rib_=0.5+0.5*np.sin(2*np.pi*Xp*1000/3.0)
+    rb_=np.clip((NB_MM-dn)/2.0,0,1)*nk
+    base=base*(1+0.22*(rib_-0.5)*rb_-0.05*rb_)[...,None]
+    nst=np.exp(-((dn-NB_MM-1.5)/0.9)**2)*nk
+    ph3=np.mod(np.abs(Xp)*1000,4.2); dash3=np.clip(np.minimum(ph3,3.2-ph3)/0.6,0,1)*(ph3<3.2)
+    base_hem=(np.maximum(base_hem[0],nst*dash3),base_hem[1])
+    SHEM=np.maximum(SHEM,np.exp(-((dn-NB_MM-1.5)/2.2)**2)*nk)
+    print('Rückenkragen-Rippe Texel',int((rb_>0.5).sum()))
 ao=np.array(Image.open(D+'ao.png').convert('L').resize((N,N),Image.BICUBIC)).astype(np.float32)/255.
 # Flicken-Felder: gleiche Washed-Struktur wie die Umgebung, keine AO-Abdunklung (Flicken liegt 0,6 mm über dem Loch)
 if os.path.exists(D+'patch_fields.json'):
@@ -130,8 +156,20 @@ lum=base.mean(2); med=float(np.median(lum[cov]))
 blk=cov&(lum<float(os.environ.get('OV_BLACK_FRAC','0.40'))*med)
 blk=cv2.dilate(blk.astype(np.uint8),np.ones((5,5),np.uint8))>0
 b8=(np.clip(base,0,1)*255).round().astype(np.uint8)
+lum8=b8.mean(2).astype(np.float32); op=cv2.morphologyEx(lum8,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(7,7)))
+med8=cv2.medianBlur(lum8.astype(np.uint8),9).astype(np.float32)+1
+keep=(base_hem[0]>0.03)|(np.asarray(SHEM)>0.05)|(band>0.05)
+thin=cov&((lum8-op)>float(os.environ.get('OV_LINE_K','0.45'))*med8)&~keep
+thin=cv2.dilate(thin.astype(np.uint8),np.ones((3,3),np.uint8))>0
+blk=blk|thin; print('helle Foto-Linien ersetzt',int(thin.sum()))
+mb=cv2.GaussianBlur(lum8,(0,0),15)+1; CL=float(os.environ.get('OV_CLAMP','1.4'))
+ov_=cov&~keep&(lum8>CL*mb); fac=np.where(ov_,CL*mb/np.maximum(lum8,1),1.0)
+b8=np.clip(b8.astype(np.float32)*fac[...,None],0,255).astype(np.uint8); print('Glanzspitzen gedeckelt',int(ov_.sum()))
 b8=cv2.inpaint(b8,blk.astype(np.uint8),6,cv2.INPAINT_TELEA); base=b8.astype(np.float32)/255.
 print('schwarze Texel ersetzt',int(blk.sum()),'Median',round(med*255,1))
 Image.fromarray((base*255).round().astype(np.uint8)).save(D+'tex_new.png')
 Image.fromarray((np.clip(h,0,1)*65535).astype(np.uint16)).save(D+'height.png')
 print('Katalogsicht',round(float(ok.sum()/cov.sum()),3),'Stoff sRGB',(alb[ok].mean(0)*255).round(1),'Ersatz',(fb[cov&~ok].mean(0)*255).round(1))
+if os.environ.get('OV_PROBE'):
+    yy_,xx_=[int(a) for a in os.environ['OV_PROBE'].split(',')]
+    print('PROBE hem',float(base_hem[0][yy_,xx_]),'fold',float(base_hem[1][yy_,xx_]),'SHEM',float(np.asarray(SHEM)[yy_,xx_]) if np.ndim(SHEM) else SHEM,'band',float(band[yy_,xx_]),'wc',float(wc[yy_,xx_]),'alb',alb[yy_,xx_].round(3))

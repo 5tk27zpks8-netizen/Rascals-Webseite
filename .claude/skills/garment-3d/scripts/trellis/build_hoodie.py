@@ -85,6 +85,6 @@ cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objec
 cam.data.type='ORTHO'; cam.data.ortho_scale=1.25
 piv=bpy.data.objects.new('piv',None); sc.collection.objects.link(piv); cam.parent=piv
 cam.location=(0,-3,0.36); cam.rotation_euler=(math.radians(82),0,0)
-for i in range(8):
+for i in [int(a) for a in os.environ.get('GARMENT_ANGS','0,1,2,3,4,5,6,7').split(',')]:
     piv.rotation_euler=(0,0,math.radians(45*i))
     sc.render.filepath=D+f'ang{i}.png'; bpy.ops.render.render(write_still=True)

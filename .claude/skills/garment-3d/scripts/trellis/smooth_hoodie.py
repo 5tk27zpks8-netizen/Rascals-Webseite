@@ -78,11 +78,11 @@ ic=np.argmin(np.abs(xb)); Dc=np.maximum(out[ic]-yback[ic],0)   # Kapuzendicke in
 for i in range(len(G)):
     x,y,z=Pw[i]
     if y<0.05 or nv[i,1]<0.25 or abs(x)>WH or z>0.46: continue
-    ze=ztip+0.05*(abs(x)/WH)**3                      # U-förmiger Unterrand
+    ze=ztip+float(os.environ.get('HD_URISE','0.05'))*(abs(x)/WH)**float(os.environ.get('HD_UPOW','3'))   # U-förmiger Unterrand
     if z<ze-0.004: continue
     prof=(1-(x/WH)**2)**float(os.environ.get('HD_PE','0.3'))   # runder Querschnitt
     s_=np.clip((z-ze+0.004)/0.016,0,1); s_=np.sqrt(1-(1-s_)**2)
-    yb=np.interp(x,xb,yback); yt=yb+max(np.interp(min(max(z,ztip+0.03),0.38),zb,Dc),0.045)*prof*s_   # Kapuzenrand als dicker Wulst
+    yb=np.interp(x,xb,yback); yt=yb+(max(np.interp(float(os.environ.get('HD_DZ','0.36')),zb,Dc),0.045) if os.environ.get('HD_DCONST') else max(np.interp(min(max(z,ztip+0.03),0.38),zb,Dc),0.045))*prof*s_   # Kapuzenrand als dicker Wulst
     wtop=1-ss(0.38,0.46,z)
     dy=(yt-y)*wtop
     if dy>0.0005:
