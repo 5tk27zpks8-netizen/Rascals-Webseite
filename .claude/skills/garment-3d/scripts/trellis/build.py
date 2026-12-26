@@ -7,6 +7,9 @@ img=[i for i in bpy.data.images if i.size[0]>0][0]
 from PIL import Image as _I; _I.open(D+'tex_new.png').convert('RGB').save(D+'tex_new.jpg',quality=92)
 new=bpy.data.images.load(D+'tex_new.jpg'); img.user_remap(new)
 mat=ob.active_material; nt=mat.node_tree
+import os as _os
+if _os.path.exists(D+'cords.glb'):  # Kordeln, Metall-Endstücke, Ösen (smooth_hoodie.py)
+    bpy.ops.import_scene.gltf(filepath=D+'cords.glb'); print('Kordeln importiert')
 bsdf=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED')
 # Stoffrelief als echte Tangentenraum-Normalenkarte (h2n.py), damit glTF/three.js sie korrekt liest
 hi=nt.nodes.new('ShaderNodeTexImage'); hi.image=bpy.data.images.load(D+'normal.jpg'); hi.image.colorspace_settings.name='Non-Color'
@@ -55,10 +58,10 @@ bpy.ops.export_scene.gltf(filepath=D+'sweater_v2.glb', export_format='GLB', use_
 # Kontrollbilder: 8 Winkel
 sc=bpy.context.scene
 sc.render.engine='CYCLES'; sc.cycles.samples=128; sc.cycles.use_denoising=True  # 24 Samples + Denoiser erzeugte Knitter-Artefakte auf hellen Drucken; sc.cycles.device='CPU'; sc.view_settings.view_transform='Standard'
-sc.render.resolution_x=600; sc.render.resolution_y=700
+sc.render.resolution_x=840; sc.render.resolution_y=980
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True
 w.node_tree.nodes['Background'].inputs[0].default_value=(0.9,0.9,0.92,1); w.node_tree.nodes['Background'].inputs[1].default_value=1.0
-for n,(rot,e) in {'key':((50,0,-35),3.0),'fill':((60,0,145),2.2)}.items():
+for n,(rot,e) in {'key':((50,0,-35),3.0),'fill':((60,0,145),2.2),'top':((22,0,-10),1.3)}.items():  # top: Studiolicht von oben vorn wie im Katalog
     L=bpy.data.lights.new(n,'SUN'); L.energy=e; L.angle=math.radians(20); o=bpy.data.objects.new(n,L); sc.collection.objects.link(o); o.rotation_euler=[math.radians(a) for a in rot]
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); sc.collection.objects.link(cam); sc.camera=cam
 cam.data.type='ORTHO'; cam.data.ortho_scale=1.25

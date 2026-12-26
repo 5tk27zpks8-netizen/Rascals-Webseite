@@ -12,5 +12,5 @@ W=sum(p.width for _,p in pan)+10*(len(pan)+1); S=Image.new('RGB',(W,750),'white'
 for t,p in pan: d.text((x+10,12),t,fill='black',font=F); S.paste(p,(x,39)); x+=p.width+10
 S.save(out+name+'-vergleich.jpg',quality=90)
 G=Image.new('RGB',(2400,1400),'white')
-for i in range(8): G.paste(Image.open(D+f'ang{i}.png').convert('RGB'),((i%4)*600,(i//4)*700))
+for i in range(8): G.paste(Image.open(D+f'ang{i}.png').convert('RGB').resize((600,700),Image.LANCZOS),((i%4)*600,(i//4)*700))
 G.save(out+name+'-8-winkel.jpg',quality=90); print('ok',S.size)
