@@ -17,11 +17,11 @@ _l=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4); _s=lambda c: n
 K=float(os.environ.get('OV_K','0.21'))   # Kalibrierung Render gegen Katalog (Helligkeit)
 KF=float(os.environ.get('OV_KF','1.0'))   # Vorderfoto heller ausgeleuchtet als Rückenfoto
 kk=K*(KF*wf+wb)/np.maximum(ws,1e-6)
-STOPS=float(os.environ.get('OV_STOPS','2.5')); GAM=float(os.environ.get('OV_GAMMA','2.0'))   # Belichtung im Render um STOPS gesenkt, Albedo entsprechend heller
+STOPS=float(os.environ.get('OV_STOPS','2.5')); GAM=float(os.environ.get('OV_GAMMA','1.75'))   # Belichtung im Render um STOPS gesenkt, Albedo entsprechend heller
 lin=_l(pr/1.2/0.735); mlin=np.median(lin[(ws>0.5)&cov],0)
 # Bänder trennen: feine Washed-Körnung (< ca. 1 cm) verstärken, grobe Foto-Schattierung (Falten im Katalogfoto) dämpfen
-lin=np.maximum(lin,1e-5); L0=cv2.GaussianBlur(lin.astype(np.float32),(0,0),float(os.environ.get('OV_BAND','10')))+1e-5
-lin=mlin*(lin/L0)**GAM*(L0/mlin)**float(os.environ.get('OV_LOWK','0.45'))
+lin=np.maximum(lin,1e-5); L0=cv2.GaussianBlur(lin.astype(np.float32),(0,0),float(os.environ.get('OV_BAND','5')))+1e-5
+lin=mlin*np.minimum(lin/L0,float(os.environ.get('OV_RCLIP','1.8')))**GAM*(L0/mlin)**float(os.environ.get('OV_LOWK','0.3'))   # helle Nahtpunkte nicht überhöhen
 alb=_s(np.clip(lin*(kk*2**STOPS)[...,None],0,1))
 ok=cov&(wc>0.8)
 # Ersatz für Zonen ohne Katalogsicht: TRELLIS-Textur auf Mittelwert/Streuung des projizierten Stoffs gebracht
@@ -33,7 +33,7 @@ src=np.array(Image.open(D+'back_flat.png')).astype(np.float32)[...,:3]/255.
 y0,y1,x0,x1=[int(v) for v in os.environ.get('OV_TILE','600,860,330,650').split(',')]
 tile=src[y0:y1,x0:x1]; tile=np.concatenate([tile,tile[::-1]],0); tile=np.concatenate([tile,tile[:,::-1]],1)
 tile=tile/np.median(tile.reshape(-1,3),0)                      # nur Struktur, Farbe kommt vom Bauch
-tile=np.maximum(tile,1e-3)**float(os.environ.get('OV_GAMMA','1.6'))*1.0; tile/=np.median(tile.reshape(-1,3),0)
+tile=np.maximum(tile,1e-3)**float(os.environ.get('OV_TGAM','1.4'))*1.0; tile/=np.median(tile.reshape(-1,3),0)
 th,tw=tile.shape[:2]
 def samp(a,b):
     ia=np.mod((a*PPM).astype(int),tw); ib=np.mod((b*PPM).astype(int),th); return tile[ib,ia]
@@ -50,24 +50,37 @@ for sg in (-1,1):
     d={}
     for xi,z in zip(xb,zz): d[xi]=min(d.get(xi,9),z)
     zb[sg]=d
-xi=np.round(pos[...,0]/0.01).astype(int); sgm=np.where(pos[...,1]>0,1,-1)
-zbot=np.full(xi.shape,9.0)
+# Saumkante pro Seite als glatte Kurve über x (statt 1-cm-Stufen), nur der Rumpf (Ärmel ausgenommen)
+from scipy.ndimage import gaussian_filter1d
+sgm=np.where(pos[...,1]>0,1,-1); zbot=np.full(pos.shape[:2],9.0); BODY={}
 for sg in (-1,1):
-    for k,z in zb[sg].items(): zbot[(xi==k)&(sgm==sg)]=z
+    ks=np.array(sorted(zb[sg])); zs=np.array([zb[sg][k] for k in ks]); z0=zs.min()
+    body=zs<z0+0.06; kb=ks[body]; BODY[sg]=(kb.min()*0.01+0.012,kb.max()*0.01-0.012)
+    zs_s=gaussian_filter1d(np.where(body,zs,z0),1.2)
+    m=sgm==sg; zbot[m]=np.interp(pos[...,0][m],ks*0.01,zs_s)
+inbody=np.zeros(pos.shape[:2],bool)
+for sg in (-1,1): inbody|=(sgm==sg)&(pos[...,0]>BODY[sg][0])&(pos[...,0]<BODY[sg][1])
+print('Rumpfbreite Saum',{k:(round(a,3),round(b,3)) for k,(a,b) in BODY.items()})
 dh=(pos[...,2]-zbot)*1000                                   # mm über der Saumkante
-HM=float(os.environ.get('OV_HEM_MM','26'))
-ph=np.mod(np.abs(pos[...,0])*1000,3.4); dash=np.clip(np.minimum(ph,2.6-ph)/0.35,0,1)*(ph<2.6)
-hem=np.exp(-((dh-HM)/0.35)**2)*dash*(cov)*(np.abs(pos[...,0])<0.36)
-fold=np.exp(-((dh-HM-2.5)/1.2)**2)*(np.abs(pos[...,0])<0.36)
+HM=float(os.environ.get('OV_HEM_MM','36'))
+ph=np.mod(np.abs(pos[...,0])*1000,4.2); dash=np.clip(np.minimum(ph,3.2-ph)/0.6,0,1)*(ph<3.2)
+hem=np.exp(-((dh-HM)/0.9)**2)*dash*(cov)*inbody     # Steppreihe ca. 2 mm breit (Texel ~1 mm)
+fold=np.clip((HM-dh)/HM,0,1)**0.5*(dh<HM)*inbody*(dh>-5) # umgeschlagener Saumstreifen unter der Naht
 base_hem=(hem,fold)
+# Saumstreifen wie im Katalog: unter der Steppreihe heller, längs gestreifter Umschlag (Foto-Naht an der Kante wird ersetzt)
+band=np.clip((HM+1.5-dh)/3.0,0,1)*(dh>-15)*inbody*cov
+_r=np.random.default_rng(7); sn=_r.standard_normal((N,N)).astype(np.float32); sn=cv2.GaussianBlur(sn,(0,0),sigmaX=2.5,sigmaY=14); sn/=sn.std()
+bandtex=fb*float(os.environ.get('OV_BAND_GAIN','1.42'))*(1+0.16*sn)[...,None]
+base=base*(1-band[...,None])+bandtex*band[...,None]
 ao=np.array(Image.open(D+'ao.png').convert('L').resize((N,N),Image.BICUBIC)).astype(np.float32)/255.
 base=base*(0.90+0.10*cv2.GaussianBlur(ao,(0,0),3.0))[...,None]
-base=base*(1+0.55*base_hem[0][...,None]-0.10*base_hem[1][...,None])
+base=base*(1+float(os.environ.get('OV_HEM_GAIN','2.2'))*base_hem[0][...,None]-0.06*base_hem[1][...,None])
 rng=np.random.default_rng(3)
 def oct_(sig):
     n=rng.standard_normal((N,N)).astype(np.float32); n=cv2.GaussianBlur(n,(0,0),sig); return n/n.std()
 gf=0.6*oct_(0.9)+0.4*oct_(2.0); gf/=gf.std()
-h=0.5+0.10*gf+0.35*base_hem[0]-0.25*base_hem[1]
+edge=np.exp(-((dh-HM)/2.2)**2)*inbody          # Wulst an der Steppkante
+h=0.5+0.10*gf-0.30*base_hem[0]+0.25*edge
 def pad(A,M,n=16):
     A=A.astype(np.float32).copy(); m=M.astype(np.float32)
     for _ in range(n):
