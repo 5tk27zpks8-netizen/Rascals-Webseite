@@ -30,11 +30,16 @@ for side,j in J.items():
     bm=bmesh.new(); bm.from_mesh(ob.data); bm.transform(ob.matrix_world); bm.normal_update()
     SG=j['SG']
     def P(co): return (j['cx']+(co.x*(-SG)-j['mx'])*j['bx'], j['cz']-(co.z-j['mz'])*j['bz'])
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    bvh=BVHTree.FromBMesh(bm); inward=Vector((0,-SG,0)); front_layer=0
     kill=[]
     for f in bm.faces:
         ps=[P(v.co) for v in f.verts]
         inside=any(j['x0']-3<=px<=j['x1']+3 and j['y0']-3<=py<=j['y1']+3 for px,py in ps)
-        if not inside or f.normal.y*SG<0.2: kill.append(f)
+        if not inside or f.normal.y*SG<0.2: kill.append(f); continue
+        hit=bvh.ray_cast(f.calc_center_median()+inward*0.002,inward,0.05)
+        if hit[0] is not None: kill.append(f); front_layer+=1  # Fläche liegt vor dem Körper (z. B. Kordel)
     bmesh.ops.delete(bm,geom=kill,context='FACES')
     for v in bm.verts: v.co=v.co+v.normal*0.0008
     uvl=bm.loops.layers.uv.active or bm.loops.layers.uv.new()
@@ -45,7 +50,7 @@ for side,j in J.items():
     for poly in dme.polygons: poly.use_smooth=True
     dme.materials.clear(); dme.materials.append(dm)
     do=bpy.data.objects.new('druck_'+side,dme); bpy.context.scene.collection.objects.link(do)
-    print('Decal',side,len(dme.polygons),'Flächen')
+    print('Decal',side,len(dme.polygons),'Flächen, vorgelagert entfernt',front_layer)
 bpy.ops.export_scene.gltf(filepath=D+'sweater_v2.glb', export_format='GLB', use_selection=False, export_image_format='AUTO')
 # Kontrollbilder: 8 Winkel
 sc=bpy.context.scene

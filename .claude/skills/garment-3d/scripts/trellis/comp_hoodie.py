@@ -1,0 +1,72 @@
+# Stofftextur Hoodie (Folie 7): Navy-Fleece aus Katalogfarbe, Melange, Rippen an Saum/Bündchen, Ansatznähte,
+# Hohlraum-Schatten aus der TRELLIS-Textur (Kapuze innen, Tasche). Drucke kommen als Decals (build.py).
+import numpy as np, cv2, sys
+from PIL import Image
+import os; D=os.environ.get('GARMENT_WORK','./work').rstrip('/')+'/'; N=2048
+pos=np.load(D+'pos.npy'); nrm=np.load(D+'nrm.npy'); cov=np.load(D+'cov.npy'); tex=np.load(D+'tex.npy')[...,:3]
+tex=cv2.resize(tex,(N,N),interpolation=cv2.INTER_AREA) if tex.shape[0]!=N else tex
+_ca=np.array(Image.open(D+'front_rgba.png')).astype(np.float32)/255.
+_al=cv2.erode((_ca[...,3]>0.5).astype(np.uint8),np.ones((25,25),np.uint8))>0
+_hs=cv2.cvtColor((_ca[...,:3]*255).astype(np.uint8),cv2.COLOR_RGB2HSV)
+CATFAB=np.median(_ca[...,:3][_al&(_hs[...,1]>40)&(_hs[...,2]<90)],0)
+p=_ca[600:820,380:680,:3]; L=p.mean(-1); hp=L-cv2.GaussianBlur(L,(0,0),4); sd=float(hp.std())/max(float(L.mean()),1e-3)*0.5
+_l=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4); _s=lambda c: np.where(c<=0.0031308,c*12.92,1.055*c**(1/2.4)-0.055)
+# Lichtkorrektur aus der Navy-Sweater-Kalibrierung (gleiches Studiolicht, gleiche Pipeline)
+CORR=_l(np.array([22.4,28.4,44.4])/255)/_l(np.array([40.6,43.8,55.7])/255)*_l(np.array([22.4,28.4,44.4])/255)/_l(np.array([34.9,37.8,48.8])/255)
+CORR=CORR*_l(np.array([23,29,45])/255)/_l(np.array([24,28,41])/255)
+TARGET=_s(_l(CATFAB/1.2/0.735)*CORR)
+print('Katalog-Stoff',(CATFAB*255).round(1),'Streuung',round(sd,4))
+rng=np.random.default_rng(7); s_=1008/(705/0.785)
+def octave(sig):
+    n=rng.standard_normal((N,N)).astype(np.float32); n=cv2.GaussianBlur(n,(0,0),sig*s_); return n/n.std()
+def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
+g=0.6*octave(0.8)+0.4*octave(2.0); g/=g.std()
+base=TARGET[None,None,:]*(1+sd*1.1*g[...,None])
+mel=0.6*octave(1.6)+0.4*octave(5.0); mel/=mel.std(); base=base*(1+0.10*mel)[...,None]
+ao=np.array(Image.open(D+'ao.png').convert('L').resize((N,N),Image.BICUBIC)).astype(np.float32)/255.
+ao=cv2.GaussianBlur(ao,(0,0),3.0); base=base*(0.92+0.08*ao)[...,None]
+# Hohlraum-Schatten der TRELLIS-Textur (grob, ohne den unbrauchbaren Druck)
+lum=tex.mean(-1); med=np.median(lum[cov]); r=np.clip(lum/max(med,1e-4),0.45,1.0)
+r=np.where(lum>med*1.6,1.0,r)  # helle Druckreste -> neutral
+m=cov.astype(np.float32); rb=cv2.GaussianBlur(r*m,(0,0),6)/np.maximum(cv2.GaussianBlur(m,(0,0),6),1e-4)
+base=base*(0.55+0.45*rb)[...,None]
+X,Y,Z=pos[...,0],pos[...,1],pos[...,2]
+zH=-0.482; zC=-0.500
+hem=cov*(1-ss(zH+0.078,zH+0.084,Z))*(1-ss(0.255,0.265,np.abs(X)))
+cuf=cov*(1-ss(zC+0.082,zC+0.088,Z))*ss(0.255,0.265,np.abs(X))
+cxs=np.sign(X)*0.315  # Ärmelachse
+rF=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X-cxs)*0.045)/0.0035)
+rH=0.5+0.5*np.sin(2*np.pi*(np.arctan2(Y,X)*0.24)/0.0045)
+rib=hem*(rH-0.5)+cuf*(rF-0.5); ribm=np.maximum(hem,cuf)
+base=base*(1+0.32*rib-0.04*ribm)[...,None]
+sH=(np.exp(-((Z-(zH+0.081))/0.0010)**2)+np.exp(-((Z-(zH+0.087))/0.0010)**2))*cov*(1-ss(0.255,0.265,np.abs(X)))
+sF=(np.exp(-((Z-(zC+0.085))/0.0010)**2)+np.exp(-((Z-(zC+0.091))/0.0010)**2))*cov*ss(0.255,0.265,np.abs(X))
+sB=np.clip(sH+sF,0,1); base=base*(1-0.30*sB)[...,None]
+print('Rippen-Texel',int((ribm>0.5).sum()),'Naht-Texel',int((sB>0.5).sum()))
+# Kängurutasche: feine Struktur (Nähte, Eingriffe) aus dem Katalogfoto übertragen, Licht per Hochpass entfernt
+import json
+J=json.load(open(D+'decal.json'))['front']
+px=J['cx']+(X*(-J['SG'])-J['mx'])*J['bx']; py=J['cz']-(Z-J['mz'])*J['bz']
+cat=np.array(Image.open(D+'front.png').convert('RGB')).astype(np.float32)/255.; lc=cat.mean(-1)
+hpc=(lc-cv2.GaussianBlur(lc,(0,0),5))/np.maximum(cv2.GaussianBlur(lc,(0,0),5),0.02)
+samp=cv2.remap(hpc.astype(np.float32),px.astype(np.float32),py.astype(np.float32),cv2.INTER_LINEAR)
+gx=np.clip(((X+0.5)/1.0*500).astype(int),0,499); gz=np.clip(((Z+0.55)/1.1*550).astype(int),0,549)
+fr_=np.full((550,500),9.0,np.float32); np.minimum.at(fr_,(gz[cov],gx[cov]),Y[cov]); fr_=cv2.erode(fr_,np.ones((3,3),np.uint8))
+vis=cov&(-nrm[...,1]>0.25)&(Y<=fr_[gz,gx]+0.012)
+reg=ss(296,316,px)*(1-ss(774,794,px))*ss(585,600,py)*(1-ss(852,866,py))*vis
+pk=np.clip(samp,-0.5,0.5)*reg
+base=base*(1+0.9*pk)[...,None]
+print('Taschen-Texel',int((reg>0.5).sum()))
+out=base*0.735
+gf=0.6*octave(0.45)+0.4*octave(1.0); gf/=gf.std()
+h=0.5+0.50*rib*2+0.13*gf*(1-ribm)-0.60*sB+0.8*pk
+def pad(A,M,n=16):
+    A=A.astype(np.float32).copy(); m=M.astype(np.float32)
+    for _ in range(n):
+        s2=cv2.blur(A*(m[...,None] if A.ndim==3 else m),(3,3)); w2=cv2.blur(m,(3,3))
+        fill=(m==0)&(w2>0); A[fill]=(s2/np.maximum(w2,1e-6)[...,None] if A.ndim==3 else s2/np.maximum(w2,1e-6))[fill]; m=np.maximum(m,(w2>0).astype(np.float32))
+    return A
+out=pad(np.clip(out,0,1),cov); h=pad(h,cov)
+Image.fromarray((np.clip(out,0,1)*255).round().astype(np.uint8)).save(D+'tex_new.png')
+Image.fromarray((np.clip(h,0,1)*65535).astype(np.uint16)).save(D+'height.png')
+print('ok')

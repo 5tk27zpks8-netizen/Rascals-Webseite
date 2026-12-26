@@ -45,3 +45,10 @@ Hinweis: Koordinaten wie Kerbe, Rückenstufe und Nahtverlauf sind auf dieses Mod
 - Render: 128 Samples. Mit 24 Samples erzeugte der Denoiser ein „Knitterpapier“-Muster auf weißen Drucken.
 - Schnitt: Der Navy-Sweater ist laut Katalog kastiger (Breite/Höhe 1,32× des TRELLIS-Rumpfs) – in `smooth.py`
   wird er mit x 1,25 / z 0,95 skaliert, damit Drucke unverzerrt (isotrop, ~1010 px/m) sitzen.
+
+## Erweiterungen (Hoodie navy college, Folie 7)
+- `print_front.py`: Schriftzug vorn aus dem Katalogfoto rekonstruiert (weiße Füllung, gleichmäßige rote Kontur, Kordel-Verdeckung geschlossen), 8-fach als RGBA-Decal.
+- `print_back.py <motiv.png>`: freigestelltes Katalogmotiv (`teamshop-3d/assets-src/motive/`) in die gemessene Druckbox einpassen.
+- `decal_json.py <workdir>`: Abbildung Welt → Katalogpixel aus dem Silhouetten-Fit (`fit_<seite>.json`) für die Decals.
+- `comp_hoodie.py`: Navy-Fleece, Melange, Rippen an Saum/Bündchen (Torso und Ärmel über |x| getrennt), Ansatznähte, Taschenstruktur per Hochpass aus dem Katalogfoto.
+- `build.py`: Decal-Flächen, die vor dem Körper liegen (Kordeln), werden per Strahltest entfernt, damit die Kordeln über dem Druck hängen.
