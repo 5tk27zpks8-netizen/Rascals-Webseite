@@ -1,16 +1,29 @@
 # Pilotmodelle: Stand nach den Prüfrunden
 
-Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Katalogfoto auf einer Skala von 1 bis 10. Vorgabe: höchstens 5 Runden je Pilot, Ziel ist mindestens 8.
+Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Katalogfoto auf einer Skala von 1 bis 10. Ziel ist mindestens 8. Die Vorgabe waren höchstens 5 Runden je Pilot; der Auftraggeber hat danach entschieden, nur 8 oder besser anzunehmen, ein Produkt nach dem anderen.
 
 | Pilot | Folie | Runden | Gesamt | Form | Stoff | Druck/Logo | Rückseite | Details | Echt |
 |---|---|---|---|---|---|---|---|---|---|
-| Hoodie Navy (Rascals-Schriftzug) | 7 | 5 | **7** | 7 | 8 | 9 | 7 | 7 | 7 |
-| Oversize washed | 16 | 5 | **7** | 7 | 8 | 8 | 8 | 7 | 7 |
+| Hoodie Navy (Rascals-Schriftzug) | 7 | 18 | **8** | 8 | 7 | 8 | 8 | 7 | 8 |
+| Oversize washed | 16 | 14 | **7** | 8 | 7 | 8 | 8 | 7 | 7 |
 | Cap gebogen mit Helmlogo | 39 | 3 | **8** | 7 | 8 | 8 | 8 | 8 | 7 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
-## Warum Hoodie und Oversize-Shirt bei 7 bleiben
+Modelle: `assets-src/trellis/` (volle Qualität, `*.trellis.glb` = Ausgangsnetz, `*.web.glb` = verkleinert für den Shop).
+
+## Hoodie: 8/10 erreicht (Runde 18)
+
+Kapuze, Bund, Bündchen, Tasche und Rumpf-Vorderseite sind saubere, am Katalogfoto gemessene Flächen. Licht und Farbton kommen aus dem Foto.
+
+Offen für eine höhere Note:
+- Ärmel in den Schrägansichten (45° und 315°) noch leicht wolkig.
+- Schulternaht seitlich kurz unterbrochen, Armlochnaht unten etwas schwach.
+- Umgeschlagene Kapuzenkante vorn dunkler als im Foto.
+
+Der Markenaufnäher in der Kapuze fehlt absichtlich.
+
+## Stand nach Runde 5 (Verlauf)
 
 Beide Netze kommen aus TRELLIS (Bild zu 3D). Textur, Licht und Material ließen sich bis auf Katalogniveau bringen:
 
