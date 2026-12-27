@@ -56,7 +56,12 @@ h=h+0.80*eye-0.6*hole
 alb=alb*(1+0.50*eye[...,None])*(1-0.75*hole[...,None])
 h=h-0.55*seam_h+0.35*stitch
 _saum=np.exp(-(ARC*1000/1.3)**2); h=h-0.5*_saum                     # Saumkante rundet nach innen, dunkle Kerbe zum Schirm
-alb=alb*(1-0.30*_saum[...,None])*(1-0.30*seam_h[...,None])*(1+0.36*stitch[...,None])
+alb=alb*(1-float(os.environ.get('CAP_SAUM','0.30'))*_saum[...,None]*np.where(np.abs(u-0.5)<0.21,1,0.0)[...,None])*(1-0.30*seam_h[...,None])*(1+0.36*stitch[...,None])
+# weiche, ungleiche Helligkeitswolken (Stoff liegt nie voellig gleichmaessig), an der Rueckseite staerker
+_wo=float(os.environ.get('CAP_WOLKEN','0'))
+if _wo:
+    _w=cv2.resize(np.pad(np.random.default_rng(11).standard_normal((12,24)),((0,0),(4,4)),mode='wrap').astype(np.float32),(W*32//24,H),interpolation=cv2.INTER_CUBIC)[:,W*4//24:W*4//24+W]
+    _w=cv2.GaussianBlur(_w,(0,0),60); _w/=_w.std(); alb=alb*(1+_wo*np.clip(_w,-2,2)*(0.4+0.6*np.clip((np.abs(u-0.5)-0.15)/0.15,0,1)))[...,None]
 def normal_map(hh,strength,mx=None,my=None):
     gx=cv2.Sobel(hh.astype(np.float32),cv2.CV_32F,1,0,ksize=3)/8; gy=cv2.Sobel(hh.astype(np.float32),cv2.CV_32F,0,1,ksize=3)/8
     if mx is not None: gx=gx*np.clip(0.15/mx,0.2,3); gy=gy*np.clip(0.15/my,0.2,3)      # Steigung in mm statt in Texeln
@@ -86,7 +91,7 @@ st*= (L*1000>de+0.3)                                          # nur auf dem Schi
 edge=np.exp(-(de/1.2)**2)
 _an=np.exp(-(np.clip(v2*L*1000-3.0,0,None)/3.2)**1.5)                 # Kontaktschatten am Ansatz
 h2=0.5+0.26*(t2-0.5)+0.05*n2+0.35*st-0.25*edge
-alb2=np.ones((H2,W2,3))*NAVY*(1+0.012*slub2[...,None]+0.02*n2[...,None]+0.12*(t2[...,None]-0.5))*(1-0.45*_an[...,None])*(1+0.40*st[...,None])*(1-0.12*edge[...,None])
+alb2=np.ones((H2,W2,3))*NAVY*(1+0.012*slub2[...,None]+0.02*n2[...,None]+0.12*(t2[...,None]-0.5))*(1-0.45*_an[...,None])*(1+float(os.environ.get('CAP_NAHT_HELL','0.40'))*st[...,None])*(1-0.03*edge[...,None])
 alb2=_s(_l(np.clip(alb2,0,1))*np.array([float(x) for x in os.environ.get('CAP_BRIM_MUL','0.80,0.80,0.80').split(',')]))
 save('brim',alb2,h2,6*0.15/MMB)
 
@@ -140,7 +145,7 @@ for m,wink in TEILE:
 edges=cv2.Canny(((full+1)*50).astype(np.uint8),20,40)>0 if GLATT else cv2.Canny((np.clip(rgbK,0,1)*255).astype(np.uint8),40,90)>0
 hh=np.where(cv2.dilate(edges.astype(np.uint8),np.ones((3,3),np.uint8))>0,hh*0.55,hh)   # Stichkanten zwischen Farben
 # Merrow-Kante: dichter Fadenwulst rund um den Aufnäher, Stiche quer zur Kante (Teilung ca. 1,1 mm)
-A8=(al>0.5).astype(np.uint8); dO=cv2.distanceTransform(A8,cv2.DIST_L2,5)*mm_p; RIM=float(os.environ.get('CAP_MERROW_MM','1.2'))
+A8=(al>0.5).astype(np.uint8); dO=cv2.distanceTransform(cv2.copyMakeBorder(A8,4,4,4,4,cv2.BORDER_CONSTANT),cv2.DIST_L2,5)[4:-4,4:-4]*mm_p; RIM=float(os.environ.get('CAP_MERROW_MM','1.2'))
 rim=(dO<RIM)&(A8>0)&(RIM>0); cy,cx=np.array(np.nonzero(A8)).mean(1); Rm=0.5*(PW+PH)/4*mm_p
 sarc=np.arctan2((yy-cy),(xx-cx))*Rm; rope=0.5+0.5*np.cos(2*np.pi*sarc/1.1)
 prof=np.sqrt(np.clip(1-((dO-RIM/2)/max(RIM/2,1e-6))**2,0,1))

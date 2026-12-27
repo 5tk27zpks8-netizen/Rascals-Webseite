@@ -40,3 +40,8 @@ Zeigt der Katalog eine Seite nicht, bleibt sie schlicht in Stofffarbe (Feld `rec
 
 ## Personen
 Folien 20, 27, 57 und 62 zeigen Menschen. Nur die Kleidung dient als Vorlage, es werden keine Personen gezeigt oder erzeugt.
+
+## Caps mit flachem Schirm (Folien 37 und 38)
+
+- Das Katalogfoto zeigt das Flexfit-Zeichen, die Rückseite fehlt. Gebaut wird ohne Verschluss. Ob es auch eine Fassung mit Metallschnalle geben soll, ist offen.
+- Im Foto sitzt das Logo leicht seitlich, im Modell mittig wie bei den anderen Caps.

@@ -1,4 +1,4 @@
-# Cap mit gebogenem Schirm (Katalog Folien 39 und 40)
+# Cap mit gebogenem Schirm (Katalog Folien 37, 39 und 40)
 
 Parametrisch gebaut, weil das Katalogfoto nur 161 px groß ist (für TRELLIS zu klein) und eine Cap aus genäht-geometrischen Teilen besteht.
 
@@ -23,7 +23,13 @@ Danach für das Web:
     gltf-transform webp f.glb X.glb --quality 92
     gltf-transform optimize X.glb X.web.glb --compress meshopt --texture-compress webp --texture-size 2560 --simplify false
 
+Folie 37 (flacher Schirm): `. ./folie37.env.sh`, `CAP_NAME=cap-flach-helm`. Die Maße stammen aus `fit.py`.
+
 Gelernt:
+- Neue Kappenform nicht schätzen: `fit.py` passt Form und Kamera an den Umriss im Foto an. Ein einzelnes Foto trennt Breite und Tiefe nicht, deshalb das Kopfoval (Tiefe etwa 1,12 x Breite) vorgeben.
+- Schirmkante als eigenes halbrundes Profil bauen. Solidify plus Bevel rundet nicht, weil winzige Flächen an den Schirmenden die Rundung begrenzen.
+- Motive sind randgenau beschnitten: vor der Abstandsberechnung für den Stickrand auffüllen, sonst entstehen Kerben.
+- Nahtzug (`CAP_NATUR`) nur fein dosieren, große Wellen verbeulen den Umriss. Unruhe lieber über Helligkeit (`CAP_WOLKEN`).
 - Stoff und Steppnähte auf ein flach abgewickeltes Schnittteil legen (`flach` in `cap_geo.npz`), nicht auf das Netzraster. Sonst verzerren sich Köper und Stiche.
 - Bei fein gerissenen Motiven `CAP_GLATT` setzen: Risse nur als Garnfarbe, nicht als Relief.
 - Sehr dunkle Stofffarben bekommen durch WebP sichtbare Blöcke. `glb_browserfest.py` speichert die Textur hell und dunkelt über `baseColorFactor` ab.

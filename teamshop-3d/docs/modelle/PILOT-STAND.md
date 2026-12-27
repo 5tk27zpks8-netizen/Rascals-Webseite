@@ -10,6 +10,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Cap gebogen mit Helmlogo, ohne Verschluss | 39 | 9 | **8** (knapp) | 8 | 8 | 8 | 7 | 8 | 7 |
 | Cap gebogen mit Schriftzug, Metallschnalle | 40 | 4 | **8** (knapp) | 8 | 8 | 8 | 7,5 | 7,5 | 7,5 |
 | Cap gebogen mit Schriftzug, ohne Verschluss | 40 | 4 | **8** | 8 | 8 | 8 | 8 | 8 | 7,5 |
+| Cap flacher Schirm mit Helmlogo, ohne Verschluss | 37 | 2 | **8** (knapp) | 8 | 8 | 8 | 7 | 8 | 7 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -18,6 +19,8 @@ Modelle: `assets-src/trellis/` (volle Qualität, `*.trellis.glb` = Ausgangsnetz,
 ## Hoodie: 8/10 erreicht (Runde 18)
 
 Kapuze, Bund, Bündchen, Tasche und Rumpf-Vorderseite sind saubere, am Katalogfoto gemessene Flächen. Licht und Farbton kommen aus dem Foto.
+
+Folie 37: Form und Blickwinkel sind rechnerisch an den Umriss des Katalogfotos angepasst (97 % Deckung). Browser-Ansicht 8 (knapp). Nach dieser Prüfung wurden Saum hinten, Umriss, Rückseite und Schirmnähte noch verbessert, das ist nicht neu benotet. Annahmen: Rückseite geschlossen (das Foto zeigt eine Flexfit-Cap), Logo mittig. Der grüne Herstelleraufkleber auf dem Schirm ist weggelassen.
 
 Offen für eine höhere Note:
 - Ärmel in den Schrägansichten (45° und 315°) noch leicht wolkig.
