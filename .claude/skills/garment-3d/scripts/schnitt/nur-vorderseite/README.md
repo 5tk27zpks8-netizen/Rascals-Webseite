@@ -15,3 +15,14 @@ Erfahrungen:
 - Kragennaht und Schulter gemeinsam glätten, die Schulterecke aber auf der Fotolage halten.
 - Rückseite nicht nur spiegeln: Saum- und Ärmelfalten verschieben, sonst fällt die Kopie auf.
 - `krag.py` und `krb.sh` zeigen den Kragenansatz ohne Stoff von fünf Seiten.
+
+## Variante Folie 14 (`folie14/`)
+
+Nur die Dateien, die von Folie 12 abweichen; der Rest kommt aus diesem Ordner. Aufruf mit `TEE_FLACH=0.45 NAME=tshirt-schwarz KEY=schwarz`.
+
+- Kragen bündig setzen: die unterste Kragenreihe liegt genau auf dem Halsrand des Körpers. Ein Kragen, der über dem Körper schwebt, zeigt von der Seite immer eine Stufe.
+- Halsrand hinten gleichmäßig verteilen, sonst bleibt an der Ecke eine 32 mm lange Masche mit Spalt.
+- Körper vorn unter dem Kragen auf die Nahtebene begrenzen, sonst entsteht in der Seitenansicht ein Wulst.
+- Ärmel innen als runde Röhre schließen (letzte Spalten auf einer Viertelellipse). Ein flacher Steg zeigt unten Zacken.
+- Ärmelfalten aus dem Foto zur Außenseite hin über 60 bis 80 Pixel auslaufen lassen.
+- `achsel.sh` zeigt die Ärmelecke, `krb.sh` den Kragen mit eingefärbten Lagen.

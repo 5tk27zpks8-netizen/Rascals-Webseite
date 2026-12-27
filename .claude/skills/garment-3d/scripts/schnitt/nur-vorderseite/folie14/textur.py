@@ -1,0 +1,151 @@
+# Textur aus den Katalogfotos: jedes Texel kennt seine Fotolage. Druck entfernt (kommt als Decal), Ränder geschützt, Korn ergänzt.
+import numpy as np, cv2, os, json
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt as edt
+import netz as N
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+E=lambda k,d: float(os.environ.get(k,d)); W,H=N.ATW,N.ATH; rng=np.random.default_rng(4)
+FLACH=E('TEE_FLACH',0.55); HELL=E('TEE_HELL',1.0)
+def stoffkorn(P,h,w,seed):   # gleiche Körnung wie die Probe, ohne Wiederholung und Spiegelachsen
+    from scipy.signal import fftconvolve
+    P=P-P.mean((0,1)); z=np.random.default_rng(seed).normal(0,1,(h+P.shape[0]-1,w+P.shape[1]-1)).astype(np.float32); wi=np.outer(np.hanning(P.shape[0]),np.hanning(P.shape[1]))
+    o=np.stack([fftconvolve(z,P[...,k]*wi,mode='valid') for k in range(3)],-1); return (o/o.std((0,1))*np.minimum(P.std((0,1)),1e9)).astype(np.float32)
+QU=np.load('quilt.npy')
+def foto(n):   # Druck ist schon herausgenommen (rueckfoto.py); Rand: nach innen gelegene Pixel
+    F=np.array(Image.open({'front':'front_leer','back':'back'}[n]+'.png').convert('RGB')).astype(np.float32); a=np.array(Image.open(n+'_rgba.png').split()[-1])>127
+    good=cv2.erode(a.astype(np.uint8),cv2.getStructuringElement(2,(7,7)))>0; ix=edt(~good,return_distances=False,return_indices=True); return F[ix[0],ix[1]],a,None
+# Rohbilder 2-fach vergrößert und leicht geschärft
+def gross(F): G=cv2.resize(F,(2*F.shape[1],2*F.shape[0]),interpolation=cv2.INTER_CUBIC); return np.clip(G+(G-cv2.GaussianBlur(G,(0,0),1.6))*0.32,0,255)
+lin=lambda c: np.where(c/255<=0.04045,c/255/12.92,((c/255+0.055)/1.055)**2.4); srgb=lambda l: 255*np.where(l<=0.0031308,l*12.92,1.055*np.maximum(l,0)**(1/2.4)-0.055)
+PH={}
+for n in ('front','back'):
+    F,a,pm=foto(n); l=lin(F); Y=l.mean(-1); aa=a.astype(np.float32); med=np.median(Y[a])
+    g=gaussian_filter(Y*aa,38)/np.maximum(gaussian_filter(aa,38),1e-3)   # breite Lichtverteilung: teilweise herausrechnen, weil das Modell selbst beleuchtet wird
+    k=(med/np.maximum(g,1e-4))**FLACH; k=np.clip(k,0.6,1.8); Y2=Y*k
+    dk=ss(0.10,0.55,Y2/med); f=(k*(1+(1-dk)*0.9))[...,None]      # tiefe Fotoschatten anheben
+    PH[n]=np.log(np.maximum(gross(srgb(np.clip(l*f,0,1))),1)); print(n,'Median lin %.4f'%med)
+def raster(uv,vals):   # uv (n,m,2) 0..1, vals (n,m,k): Gitter in Texel (bilinear je Dreieck)
+    n,m=uv.shape[:2]; out=np.zeros((H,W,vals.shape[-1]),np.float32); hit=np.zeros((H,W),bool); q=np.c_[uv[...,0].ravel()*W-0.5,uv[...,1].ravel()*H-0.5]; v=vals.reshape(-1,vals.shape[-1])
+    i,j=np.meshgrid(np.arange(n-1),np.arange(m-1),indexing='ij'); a=(i*m+j).ravel(); T=np.r_[np.c_[a,a+1,a+m+1],np.c_[a,a+m+1,a+m]]
+    for t in T:
+        p=q[t]; x0,y0=np.floor(p.min(0)-0.01).astype(int); x1,y1=np.ceil(p.max(0)+0.01).astype(int); d=(p[1,0]-p[0,0])*(p[2,1]-p[0,1])-(p[2,0]-p[0,0])*(p[1,1]-p[0,1])
+        if abs(d)<1e-9: continue
+        X,Y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1)); b=((p[2,1]-p[0,1])*(X-p[0,0])-(p[2,0]-p[0,0])*(Y-p[0,1]))/d; c=((p[1,0]-p[0,0])*(Y-p[0,1])-(p[1,1]-p[0,1])*(X-p[0,0]))/d; k=(b>=-0.02)&(c>=-0.02)&(b+c<=1.02)&(X>=0)&(Y>=0)&(X<W)&(Y<H)
+        if k.any(): B,C=b[k][:,None],c[k][:,None]; out[Y[k],X[k]]=v[t[0]]*(1-B-C)+v[t[1]]*B+v[t[2]]*C; hit[Y[k],X[k]]=True
+    return out,hit
+TEX=np.full((H,W,3),np.nan,np.float32); INS=np.zeros((H,W),np.int8); POS=np.zeros((H,W,3),np.float32); STR=np.ones((H,W),np.float32); TEX2=np.zeros((H,W,3),np.float32); NOR=np.zeros((H,W,3),np.float32); BAND=np.zeros((H,W),np.float32); R1=np.full((H,W),9.,np.float32); SEITE=np.zeros((H,W),np.float32); DT=np.full((H,W),9.,np.float32); MET=np.zeros((H,W,2),np.float32); NAHT=np.zeros((H,W,3),np.float32); NAHT[...,0]=1
+for k,t in enumerate(N.T):
+    Ph=N.F[t+'_Ph']; n='front' if N.SG[t]<0 else 'back'; X=N.X[t]
+    dx=np.linalg.norm(np.gradient(X,axis=1),axis=2)/np.maximum(np.abs(np.linalg.norm(np.gradient(Ph,axis=1),axis=2)),1e-3)*870; dx0=dx; dy=np.linalg.norm(np.gradient(X,axis=0),axis=2)/np.maximum(np.linalg.norm(np.gradient(Ph,axis=0),axis=2),1e-3)*870; dx=np.maximum(dx,dy)   # Streckung Stoff/Foto
+    cu=lambda A,ax: np.concatenate([np.zeros_like(np.take(A,[0],ax)),np.cumsum(np.linalg.norm(np.diff(A,axis=ax),axis=2),axis=ax).reshape(tuple(np.array(A.shape[:2])-(np.arange(2)==ax)))],ax) if 0 else np.concatenate([np.zeros((1,A.shape[1])) if ax==0 else np.zeros((A.shape[0],1)),np.cumsum(np.linalg.norm(np.diff(A,axis=ax),axis=2),axis=ax)],ax)
+    lang=cu(X,1); hoch=cu(X,0)
+    if t.startswith('rumpf'): r1=np.minimum(lang,lang[:,-1:]-lang); arm=np.arange(len(X))[:,None]>=N.NS-1; zeile=np.broadcast_to(hoch[:,:1],hoch.shape); dA=np.where(arm,r1,9.); dH=hoch
+    else: dA=np.full(hoch.shape,9.); dH=hoch[-1:]-hoch; zeile=lang
+    # Bänder (Saum, Armlochnaht): gestreckte Zone durch das gespiegelte echte Foto ersetzen, damit Stiche und Fältchen durchlaufen
+    P2=Ph.copy(); ganz=lang[:,-1]
+    def grenze(st_,arc):   # Bogenlänge vom Rand, ab der das Foto nicht mehr gestreckt ist
+        k_=np.argmax(st_<1.45); return arc[k_]
+    zr=np.arange(len(X)) if not t.startswith('rumpf') else np.arange(N.NS)
+    sel=(dH.mean(1)<0.06)
+    gl=np.median([grenze(dx0[r],lang[r]) for r in np.where(sel)[0]]); gr=np.median([grenze(dx0[r][::-1],(ganz[r]-lang[r])[::-1]) for r in np.where(sel)[0]])
+    for r in np.where(sel)[0]:
+        a_=lang[r]; q_=np.where(a_<gl,2*gl-a_,np.where(a_>ganz[r]-gr,2*(ganz[r]-gr)-a_,a_)); P2[r]=np.stack([np.interp(q_,a_,Ph[r,:,k_]) for k_ in range(2)],1)
+    wb=1-ss(0.042,0.056,dH)
+    if t.startswith('rumpf'):
+        wa=np.zeros_like(dH)
+        for sd in (0,1):
+            jj=np.arange(X.shape[1]) if sd==0 else np.arange(X.shape[1])[::-1]; R_=np.arange(N.NS-1,len(X)); ed=X[R_,jj[0]]; al=np.r_[0,np.cumsum(np.linalg.norm(np.diff(ed,axis=0),axis=1))]; ph=Ph[R_,jj[0]]; stv=np.gradient(al)/np.maximum(np.linalg.norm(np.gradient(ph,axis=0),axis=1),1e-3)*870; kb=np.where(stv<1.5)[0]; kb=al[kb[kb<len(al)-3].max()]
+            a2=np.where(al>kb,2*kb-al,al)
+            for c_ in range(30):
+                m_=al>kb; P2[R_[m_],jj[c_]]=np.stack([np.interp(a2[m_],al,Ph[R_,jj[c_],k_]) for k_ in range(2)],1); wa[R_[m_],jj[c_]]=(1-ss(0.007,0.012,r1[R_[m_],jj[c_]]))*ss(0.012,0.030,al[-1]-al[m_])
+        wb=np.maximum(wb,wa)
+        dT=np.where((N.u<=0.301)|(N.u>=0.699),hoch[-1]-hoch,9.)
+    else: dT=np.full(hoch.shape,9.)
+    o,h=raster(N.UVN[t],np.dstack([Ph,X,dx,dA,dH,zeile,lang,P2,wb,dT,np.minimum(lang,lang[:,-1:]-lang),N.norm(X,N.SG[t])])); NOR[h]=o[h][:,15:18]; SEITE[h]=(1-ss(0.07,0.15,np.minimum(o[h][:,9],1e3) if not t.startswith('rumpf') else o[h][:,14])); R1[h]=np.where(np.abs(o[h][:,8])<9,o[h][:,14],9.) if t.startswith('rumpf') else 9.; BAND[h]=o[h][:,12]; DT[h]=o[h][:,13]; MET[h]=np.c_[o[h][:,9],o[h][:,8]] if 0 else MET[h]
+    TEX2[h]=np.stack([map_coordinates(PH[n][...,c],[o[h][:,11]*2+0.5,o[h][:,10]*2+0.5],order=1,mode='nearest') for c in range(3)],-1); dA_,dH_=o[h][:,6],o[h][:,7]; ty=np.where(dA_<0.012,1,np.where(dH_<0.045,2,0)); NAHT[h]=np.c_[np.where(ty==1,dA_,dH_),np.where(ty==1,o[h][:,8],o[h][:,9]),ty]; s=np.stack([map_coordinates(PH[n][...,c],[o[h][:,1]*2+0.5,o[h][:,0]*2+0.5],order=1,mode='nearest') for c in range(3)],-1); TEX[h]=s; INS[h]=k+1; POS[h]=o[h][:,2:5]; STR[h]=o[h][:,5]
+kr=N.KR; kp=N.F['kragen_ph']; nk,mk=kr.shape[:2]; kp=kp.copy(); sl0=N._l
+for a0,a1,vz in ((0,N.nf-1,0),(N.nf-1,nk,1)):
+    idx=np.arange(a0,a1+1)%nk; q_=sl0[a0:a1+1]-sl0[a0]; Lg=q_[-1]; g=0.085 if vz==0 else 0.075; a_=np.where(q_<g,2*g-q_,np.where(q_>Lg-g,2*(Lg-g)-q_,q_)); alt=kp[idx].copy()
+    if vz==1: alt[0]=alt[1]; alt[-1]=alt[-2]
+    neu_=np.stack([[np.interp(a_,q_,alt[:,m_,k_]) for k_ in range(2)] for m_ in range(mk)],0).transpose(2,0,1); W_=idx if vz==0 else idx[1:-1]; kp[W_,:,:2]=neu_ if vz==0 else neu_[1:-1]
+kp2=np.concatenate([kp,kp[:1]]); fl=kp2[...,2:3]; kr2=np.concatenate([kr,kr[:1]]); prof=N.F['prof'][:,0]; pj=np.broadcast_to(np.arange(mk)[None,:,None],(nk+1,mk,1)); si=np.broadcast_to(N._l[:,None,None],(nk+1,mk,1))
+_a=np.arange(nk+1); _j=np.minimum(np.minimum(_a,nk-_a),np.abs(_a-(N.nf-1))); _e=np.minimum(np.minimum(N._l,N._l[-1]-N._l),np.abs(N._l-N._l[N.nf-1])); kw1=1-ss(0.045,0.085,_e)   # Stoß vorn/hinten am Kragen
+_d0=np.roll(kr,-1,0)-np.roll(kr,1,0); _kn=np.cross(_d0,np.gradient(kr,axis=1)); _kn/=np.linalg.norm(_kn,axis=2,keepdims=True)+1e-9; _kn=np.concatenate([_kn,_kn[:1]])
+o,h=raster(N.KUV,np.dstack([kp2[...,:2],fl,pj,si,np.broadcast_to(prof[None,:,None],(nk+1,mk,1)),np.broadcast_to(kw1[:,None,None],(nk+1,mk,1)),kr2,_kn])); q=o[h]; POS[h]=q[:,7:10]; NOR[h]=q[:,10:13]
+s=np.zeros((h.sum(),3),np.float32); vorn=1-ss(0.02,0.98,q[:,2]); 
+for n,w in (('front',vorn),('back',1-vorn)):
+    s+=w[:,None]*np.stack([map_coordinates(PH[n][...,c],[q[:,1]*2+0.5,q[:,0]*2+0.5],order=1,mode='nearest') for c in range(3)],-1)
+base=np.log(np.maximum(np.median(np.exp(TEX[INS==1]),0),1)); innen=ss(9.3,10.6,q[:,3]); rip=0.02*np.sin(q[:,4]*2*np.pi/0.0021)
+s=s*(1-innen[:,None])+(base+0.16)*innen[:,None]+(rip*(0.35+0.65*innen))[:,None]; TEX[h]=s; INS[h]=7; sl_=q[:,4]; NAHT[h]=0
+kn=0.10*np.exp(-0.5*((q[:,5]-0.10)/0.036)**2)-0.42*np.exp(-0.5*((q[:,5]-0.0)/0.028)**2)-0.18*np.exp(-0.5*((q[:,5]-0.17)/0.04)**2); KN=np.zeros((H,W),np.float32); KN[h]=kn
+
+# Randbereiche: dort ist das Foto gestreckt -> echte Stoffprobe in richtigem Maßstab, Nähte an ihrer Lage nachgezogen
+ok=INS>0; ix=edt(~ok,return_distances=False,return_indices=True); L=TEX[ix[0],ix[1]]; st=STR[ix[0],ix[1]]; ins=INS[ix[0],ix[1]]; NA_=NAHT[ix[0],ix[1]]
+med=np.median(L[INS==1],0)
+w=ss(1.35,1.9,st)*(ins<7); lo0=cv2.GaussianBlur(L.mean(-1).astype(np.float32),(0,0),9); rn=SEITE[ix[0],ix[1]]; w=np.maximum(w,ss(0.5,0.9,med.mean()-lo0)*rn*(ins<3)); w=np.maximum(w,(1-ss(0.006,0.016,R1[ix[0],ix[1]]))*(ins<3)); w=cv2.GaussianBlur(np.maximum(w,cv2.GaussianBlur(w.astype(np.float32),(0,0),5)).astype(np.float32),(0,0),5)
+_ws=np.maximum(cv2.GaussianBlur(w,(0,0),22),ss(0.75,1,w)*w)
+for _k in range(3,7):   # Ärmel: heller Lichtsaum am Fotorand fällt weg, Falten laufen über rund 6 cm weich aus
+    _m=INS==_k; _xs=np.where(_m.any(0))[0]; _mitte=_xs[0]+0.55*np.ptp(_xs); _au=(st>1.30)&(ins==_k)&(np.arange(W)[None]<_xs[0]+0.42*np.ptp(_xs)); _dd=edt(~_au); _ws=np.where(ins==_k,np.maximum(_ws,1-ss(8,115,_dd)),_ws)
+_ws=np.maximum(_ws,cv2.morphologyEx(_ws.astype(np.float32),cv2.MORPH_CLOSE,np.ones((25,25)))); w=np.where((ins>=3)&(ins<7),_ws,w)
+kw=np.zeros_like(w); kw[h]=q[:,5+1]; w=np.where(ins==7,kw,w)[...,None]
+import gewebe
+# Stoffbild räumlich auftragen (vorn/Seite/oben je nach Richtung der Fläche): keine Verzerrung durch schräge Gitterlinien
+_q=gewebe.quilt([QU],1400,1400,seed=21).astype(np.float32); PO=POS[ix[0],ix[1]]; _se=N.F['seam']; _dk=np.minimum(np.linalg.norm(PO-_se[0],axis=-1),np.linalg.norm(PO-_se[int(N.F['nf'])-1],axis=-1)); w=np.where((ins<7)[...,None],np.maximum(w,(1-ss(0.060,0.095,_dk))[...,None]),w); 
+_yy,_xx=np.mgrid[0:H,0:W].astype(np.float32); _off=np.array([(0,0),(0,0),(.41,.83),(.9,.2),(.2,.55),(.66,1.1),(1.2,.35),(.7,.0)],np.float32)
+for _k in range(1,7):   # Spiegelkanten des Stoffbilds aus jedem Schnittteil heraushalten
+    _m=INS==_k; _off[_k]=(0.04+(_k*0.37)%0.45-_xx[_m].min()/N.PPM,0.04+(_k*0.23)%0.40-_yy[_m].min()/N.PPM); print('Stoff',_k,np.ptp(_xx[_m])/N.PPM,np.ptp(_yy[_m])/N.PPM)
+_off=_off[np.clip(ins,0,7)]   # Abwicklung ist verzerrungsfrei: Stoffbild direkt darin auftragen, je Schnittteil versetzt
+def _spg(a_,n_=1400): a_=np.mod(a_,2*(n_-1)); return np.where(a_>n_-1,2*(n_-1)-a_,a_).astype(np.float32)
+probe=cv2.remap(_q,_spg((_xx/N.PPM+_off[...,0])*870),_spg((_yy/N.PPM+_off[...,1])*870),cv2.INTER_CUBIC)
+_nx=np.where((ins>=3)&(ins<7),ss(0.80,0.95,np.abs(NOR[ix[0],ix[1]][...,0])),0)[...,None].astype(np.float32); probe=probe*(1-_nx)+cv2.remap(_q,_spg((PO[...,1]+0.31)*870),_spg((0.6-PO[...,2])*870),cv2.INTER_CUBIC)*_nx   # Ärmelaußenseite: Stoffbild läuft über den Umbruch durch
+probe=probe+(probe-cv2.GaussianBlur(probe,(0,0),2.6))*0.5; _ob=ss(0.45,0.78,NOR[ix[0],ix[1]][...,2])*(ins<7); probe=probe*(1-0.35*_ob)[...,None]   # Schulter: ruhigere Maserung, weil sie von der Seite stark verkürzt erscheint
+ww=(1-w)*(ins[...,None]>0)+1e-3; b=np.stack([cv2.GaussianBlur(L[...,c]*ww[...,0],(0,0),sigmaX=42,sigmaY=30)/cv2.GaussianBlur(ww[...,0],(0,0),sigmaX=42,sigmaY=30) for c in range(3)],-1)
+ziel=b*0.55+med*0.45+probe
+d,sl=NA_[...,0],NA_[...,1]; g_=lambda m,s_: np.exp(-0.5*((d-m)/s_)**2); das=0.55+0.45*np.sin(sl*2*np.pi/0.0042)
+typ=NA_[...,2]
+T2=TEX2[ix[0],ix[1]]; B2=BAND[ix[0],ix[1]][...,None]; dt=DT[ix[0],ix[1]]
+n3=-0.42*np.exp(-0.5*(dt/0.0012)**2)+0.08*np.exp(-0.5*((dt-0.0042)/0.0015)**2)      # Schulternaht
+ziel=ziel+n3[...,None]
+r1_=np.where(ins<3,R1[ix[0],ix[1]],9.); ziel=ziel+(-0.26*np.exp(-0.5*(r1_/0.0011)**2)+0.10*np.exp(-0.5*((r1_-0.0036)/0.0014)**2))[...,None]*((ins<3)&(typ!=1))[...,None]      # Seitennaht
+t2l=np.stack([cv2.GaussianBlur(T2[...,c],(0,0),30) for c in range(3)],-1); T2=T2-0.5*(t2l-med)*(np.abs(t2l-med)<3); 
+# Säume: Farbverlauf quer zum Saum aus dem ungestreckten Foto, darüber Stoffbild ohne Spiegelung und eigene Stiche
+SAUMP={}
+for typ_isl in (1,2,3,4,5,6):
+    q_=(ins==typ_isl)&(typ==2)&(d<0.075); fr=q_&(w[...,0]<0.12)
+    if fr.sum()<500: fr=q_
+    k_=np.clip((d/0.00075).astype(int),0,99); cnt=np.bincount(k_[fr],minlength=100)+1e-6; pf=np.stack([np.bincount(k_[fr],weights=L[...,c][fr],minlength=100)/cnt for c in range(3)],1); ok_=cnt>20; pf=np.stack([np.interp(np.arange(100),np.where(ok_)[0],pf[ok_,c]) for c in range(3)],1); gl=np.stack([np.convolve(np.pad(pf[:,c],12,mode='edge'),np.ones(25)/25,mode='valid') for c in range(3)],1)
+    SAUMP[typ_isl]=np.clip((pf-gl).mean(1,keepdims=True)*np.where((pf-gl).mean(1,keepdims=True)>0,np.ones(3),np.ones(3)),-0.5,0.5)*(0.85 if typ_isl>2 else 1); st_=SAUMP[{5:3,6:4}.get(typ_isl,typ_isl)][k_[q_]] if typ_isl>2 else (pf-gl)[k_[q_]]; hell=0*st_.mean(1); ziel[q_]+= (st_+hell[:,None])*(1-ss(0.060,0.074,d[q_]))[:,None]
+ziel=ziel+KN[...,None]
+# Saumband: hinten ganz gezeichnet, vorn nur ein schmaler Übergang zwischen Foto und Zeichnung, damit die Naht nirgends abreißt
+_hb=((typ==2)*(1-ss(0.050,0.066,d)))[...,None]; _wh=np.where((ins==2)|(ins==5)|(ins==6),1.0,np.where((ins==3)|(ins==4),ss(0.10,0.20,w[...,0]),w[...,0]))[...,None]; w=w*(1-_hb)+_wh*_hb
+L=L*(1-w)+ziel*w; dh=np.where(NA_[...,2]==2,NA_[...,0],9.); L=L-0.30*np.exp(-0.5*(dh/0.0016)**2)[...,None]
+lo_=cv2.GaussianBlur(L.mean(-1).astype(np.float32),(0,0),16); rn=SEITE[ix[0],ix[1]]; rn=cv2.GaussianBlur(rn.astype(np.float32),(0,0),14); L=L+(np.clip((med.mean()-0.30)-lo_,0,2)*0.75*rn*(ins<3))[...,None]
+_y=PO[...,1]; _z=PO[...,2]; _s=np.sign(PO[...,0]); _fb=(ins<3)*ss(0.45,0.8,np.abs(NOR[ix[0],ix[1]][...,0]))*ss(-0.41,-0.30,_z)*(1-ss(-0.05,0.10,_z)); _fk=lambda y0,b: np.where(_y<y0,np.exp(-0.5*((_y-y0)/(b*0.55))**2),np.exp(-0.5*((_y-y0)/b)**2))
+_g=lambda y0,b: np.exp(-0.5*((_y-y0)/b)**2); _y1=-0.030+0.06*(_z+0.2)*_s+0.004*np.sin(_z*15); _y2=0.034-0.09*(_z+0.2)+0.004*np.sin(_z*12+1)   # gleiche Lage wie die Falten der Form
+L=L+(_fb*(-0.42*_g(_y1,0.0085)+0.34*_g(_y1-0.017,0.0080)+0.20*_g(_y1+0.017,0.010)-0.40*_g(_y2,0.0090)+0.34*_g(_y2+0.018,0.0080)))[...,None]
+z=rng.normal(0,1,(H,W)).astype(np.float32); f1=cv2.GaussianBlur(z,(0,0),0.8); f1/=f1.std(); f2=cv2.GaussianBlur(np.roll(z,99,0),(0,0),sigmaX=2.2,sigmaY=3.4); f2/=f2.std(); f3=cv2.GaussianBlur(np.roll(z,777,1),(0,0),9); f3/=f3.std()
+
+# einheitlicher Farbton: Hell-Dunkel folgt überall demselben Farbgang wie im Foto
+KC=np.ones(3,np.float32); lw=np.stack([cv2.GaussianBlur(L[...,c].astype(np.float32),(0,0),14) for c in range(3)],-1); gg=lw.mean(-1,keepdims=True); L=L+(med+(gg-med.mean())*KC-lw)*np.where(ins==7,0.6,0.9)[...,None]
+# feine, scharfe Adern der Waschung (Zellmuster mit verzogenen Koordinaten): das Foto löst sie nicht auf
+from scipy.spatial import cKDTree
+rau=lambda s_,sd: (lambda q_: q_/q_.std())(cv2.GaussianBlur(np.random.default_rng(sd).normal(0,1,(H//4+1,W//4+1)).astype(np.float32),(0,0),s_/4)); up=lambda q_: cv2.resize(q_,(W,H),interpolation=cv2.INTER_CUBIC)
+ok3=(INS>0)&(INS<7); p3=POS[ok3].astype(np.float64); ad=np.zeros((H,W),np.float32); r2=np.random.default_rng(12); lo3,hi3=p3.min(0)-0.02,p3.max(0)+0.02
+wv=lambda f_,a_: a_*np.stack([np.sin(p3@(r2.normal(0,1,3)*f_)+r2.uniform(0,6.28))+np.sin(p3@(r2.normal(0,1,3)*f_*1.7)+r2.uniform(0,6.28)) for _ in range(3)],1); p3=p3+wv(230,.0011)+wv(520,.0006)
+for zell,am,br in ((0.0150,1.0,.00060),(0.0085,0.6,.00050)):
+    n_=int(np.prod(hi3-lo3)/zell**3); P_=r2.uniform(lo3,hi3,(n_,3)); P_=P_[cKDTree(p3[::60]).query(P_,distance_upper_bound=0.05,workers=4)[0]<0.05]; dd,ii=cKDTree(P_).query(p3,k=2,workers=4); a_,b_=ii.min(1),ii.max(1); hel=np.modf(np.sin(a_*12.9898+b_*78.233)*43758.5453)[0]; hel=np.clip(np.abs(hel)*1.25-0.10,0,1)
+    ad[ok3]+=(am*np.exp(-0.5*((dd[:,1]-dd[:,0])/(2*br))**2)*hel).astype(np.float32)
+LM=L.mean(-1); mi=cv2.GaussianBlur(LM,(0,0),4)-cv2.GaussianBlur(LM,(0,0),18); mi/=mi[ins<7].std(); ad*=np.clip(0.75+0.6*mi,0.1,2.0)*np.clip(0.75+0.35*up(rau(60,7)),0.2,1.4)*np.clip(0.8+0.4*up(rau(5,8)),0,1.4); KM=ad*(1-0.35*_ob)*E('TEE_ADER',0.0)*np.where(ins==7,0.25,1); lk=np.ones(3,np.float32); L=L+KM[...,None]*lk
+# Armlochnaht: Kehle, ausgewaschene Kante und Steppstich wie im Foto
+_am=(typ==1)&(ins<3); _sp=np.clip(0.9+0.32*up(rau(4,31)),0.45,1.15); _da=0.35+0.65*(np.sin(sl*2*np.pi/0.0040)>-0.3); _hl=np.maximum(L.mean(-1)-(med.mean()+0.45),0)*_am*(1-ss(0.010,0.018,d)); L=L-0.7*_hl[...,None]; L=L+(( -0.34*g_(0.0,0.0011)+0.16*g_(0.0034,0.0018)*_sp)*_am)[...,None]
+korn=0.022*f1+(0.012)*f2+(0.004+0.008*w[...,0])*f3; L=L+korn[...,None]
+C=np.exp(L); g=C.mean(-1,keepdims=True); C=g+(C-g)*E('TEE_SAT',0.9); 
+C=srgb(np.clip(lin(np.clip(C,0,255))*HELL,0,1)); Image.fromarray(np.clip(C,0,255).astype(np.uint8)[::-1]).save('tex.png')
+# Feine Normalen aus Korn und Nähten
+L=L.astype(np.float32); hh=(L.mean(-1)-cv2.GaussianBlur(L.mean(-1),(0,0),5)); hh=np.clip(hh,-0.25,0.25)*1.0; gx=cv2.Sobel(hh,cv2.CV_32F,1,0)/8; gy=cv2.Sobel(hh,cv2.CV_32F,0,1)/8; k=E('TEE_NRM',1.3); n=np.dstack([-gx*k,-gy*k,np.ones_like(gx)]); n/=np.linalg.norm(n,axis=2,keepdims=True); Image.fromarray(((n*0.5+0.5)*255).astype(np.uint8)[::-1]).save('normal.png')
+i=np.exp(med)[None,None]*np.exp(0.05*f1[:1024,:1024,None]+0.03*f2[:1024,:1024,None])*0.86; Image.fromarray(np.clip(i,0,255).astype(np.uint8)).save('innen.png')
+# Druck: Lage aus dem Foto
+J=json.load(open('decal.json')); D={}
+for s_,n in [q for q in (('v','front'),('h','back')) if q[1] in J]:
+    b=J[n]; P=N.F['rumpf_'+s_+'_Ph']; U=(P[...,0]-b['x0'])/(b['x1']-b['x0']); V=1-(P[...,1]-b['y0'])/(b['y1']-b['y0']); m=(U>-0.01)&(U<1.01)&(V>-0.01)&(V<1.01); i,j=np.where(m); D['uv_'+s_]=np.dstack([U,V]); D['box_'+s_]=np.array([max(i.min()-1,0),min(i.max()+2,len(U)),max(j.min()-1,0),min(j.max()+2,U.shape[1])])
+np.savez('druck.npz',**D)
