@@ -18,8 +18,8 @@ nm=nt.nodes.new('ShaderNodeNormalMap'); nm.space='TANGENT'; nm.uv_map=ob.data.uv
 nt.links.new(hi.outputs['Color'],nm.inputs['Color']); nt.links.new(nm.outputs['Normal'],bsdf.inputs['Normal'])
 bsdf.inputs['Roughness'].default_value=1.0
 bsdf.inputs['Metallic'].default_value=0.0
-bsdf.inputs['Specular IOR Level'].default_value=0.08
-if 'Sheen Weight' in bsdf.inputs: bsdf.inputs['Sheen Tint'].default_value=(0.55,0.65,0.90,1); bsdf.inputs['Specular Tint'].default_value=(0.72,0.82,1.0,1); bsdf.inputs['Sheen Weight'].default_value=0.02  # mehr wirkte auf Navy wie Satin
+bsdf.inputs['Specular IOR Level'].default_value=0.03
+if 'Sheen Weight' in bsdf.inputs: bsdf.inputs['Sheen Tint'].default_value=(0.55,0.65,0.90,1); bsdf.inputs['Specular Tint'].default_value=(0.72,0.82,1.0,1); bsdf.inputs['Sheen Weight'].default_value=0.0  # mehr wirkte auf Navy wie Satin
 # Druck vorn als eigenes, hauchdünn aufliegendes Decal mit hochaufgelöster Textur
 import json, bmesh
 J=json.load(open(D+'decal.json'))

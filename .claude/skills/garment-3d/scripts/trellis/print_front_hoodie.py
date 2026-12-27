@@ -24,6 +24,7 @@ _b=np.array(Image.open(D+'back.png').convert('RGB')).astype(np.float32)/255.; _r
 RED=_r[_rr>=np.percentile(_rr,80)].mean(0)
 WHITE=np.percentile(rgb[cv2.erode(white.astype(np.uint8),np.ones((3,3),np.uint8))>0],70,axis=0)
 WHITE=np.full(3,WHITE.mean())  # Rosastich kommt vom Rot-Übersprechen im JPEG: neutral bei gemessener Helligkeit
+RED=RED*np.array([0.72,0.80,0.90]); WHITE=WHITE*np.array([0.90,0.86,0.86])  # Katalog gemessen: Kontur dunkler, Weiß leicht gebrochen
 print('Weiß',(WHITE*255).round(),'Rot',(RED*255).round())
 yy,xx=np.where(white); x0,x1,y0,y1=xx.min()-10,xx.max()+11,yy.min()-10,yy.max()+11
 crop=white[y0:y1,x0:x1].astype(np.float32)
@@ -59,12 +60,12 @@ def rast(PP,col):
 AA=2; Hc,Wc=crop.shape[0]*M*AA,crop.shape[1]*M*AA; cv_=np.zeros((Hc,Wc),np.uint8)
 for L in LT: rast([L[0]],255); rast(L[1:],0)
 fill=cv2.resize(cv_.astype(np.float32)/255.,(Wc//AA,Hc//AA),interpolation=cv2.INTER_AREA)
-OW=float(os.environ.get('PF_W','2.3')); cv_=np.zeros((Hc,Wc),np.uint8)
+OW=float(os.environ.get('PF_W','2.1')); cv_=np.zeros((Hc,Wc),np.uint8)
 for L in LT: rast([offs(L[0],OW)],255)
 for L in LT:
     for h_ in L[1:]:
-        q=offs(h_,-OW)
-        if cv2.contourArea(np.array(h_,np.float32))>150: rast([q],0)
+        q=offs(h_,-min(OW,1.5))
+        if cv2.contourArea(np.array(h_,np.float32))> 90: rast([q],0)
 outl=cv2.resize(cv_.astype(np.float32)/255.,(Wc//AA,Hc//AA),interpolation=cv2.INTER_AREA)
 alpha=np.maximum(fill,outl)
 col=RED[None,None]*(1-fill[...,None])+WHITE[None,None]*fill[...,None]

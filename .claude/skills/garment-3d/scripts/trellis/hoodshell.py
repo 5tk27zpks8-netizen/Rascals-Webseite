@@ -1,6 +1,6 @@
 # Komplette Kapuze neu konstruiert (statt verformter TRELLIS-Lappen): eine durchgehende Fläche aus Profilspalten.
 # Außen: Öffnungsrand -> Beutel -> U-Unterkante bzw. vorn gekreuztes V. Innen: Rand -> Mulde -> innerer Kragen -> Nackennaht -> dunkle Tiefe.
-# Maße aus den Katalogfotos (Folie 7, vorn und hinten). Die alte Kapuze wird gelöscht. Zwei UV-Inseln, Atlas 2560.
+# Maße aus den Katalogfotos (Folie 7, vorn und hinten). Die alte Kapuze wird gelöscht. Zwei UV-Inseln, Atlas 2816.
 import bpy,os,math,numpy as np
 from scipy.ndimage import gaussian_filter1d, gaussian_filter
 from scipy.interpolate import PchipInterpolator
@@ -62,12 +62,12 @@ for i,ph in enumerate(phb):
     else:
         w=(zg>0.325)&(zg<0.402); j=np.nanargmin(np.where(w,body,np.nan)); rB[i]=body[j]; zB[i]=zg[j]
 rB=gaussian_filter1d(rB,2.5,mode='nearest'); zB=gaussian_filter1d(zB,2.5,mode='nearest')
-Ri=PC([0,40,65,88],[[0,.076,.437],[.050,.070,.440],[.088,.053,.446],[.110,.034,.448]],axis=0)(phb)
+Ri=PC([0,40,65,88],[[0,.076,.429],[.050,.071,.434],[.095,.053,.449],[.119,.032,.453]],axis=0)(phb)
 Ni=PC([0,40,65,88],[[0,.055,.383],[.036,.050,.383],[.064,.034,.383],[.082,.012,.382]],axis=0)(phb)
 Fi=PC([0,40,65,88],[[0,.060,.22],[.055,.050,.22],[.085,.030,.22],[.10,.0,.22]],axis=0)(phb)
 UP=np.array([0,0,1.]); C0=np.array([0,-.02,.205])
 def inner(A,n,R,N,F,dv):
-    lip=A-n*0.0125-UP*0.012; o=np.array([lip[0]-R[0],lip[1]-R[1],0]); L=np.linalg.norm(o)+1e-9; o=o/L; e=min(0.007,L*0.4)
+    lip=A-n*0.0125-UP*0.012; o=np.array([lip[0]-R[0],lip[1]-R[1],0]); L=np.linalg.norm(o)+1e-9; o=o/L; e=min(0.011,L*0.4)
     Vv=0.5*(lip+R); Vv[2]=min(lip[2]-0.006,R[2]-dv)
     return crv([A,A-n*0.0045+UP*0.0012,A-n*0.0100-UP*0.0035,lip,Vv,R+o*e-UP*0.005,R,R-o*e-UP*0.006,0.5*(R+N)-o*0.004,N,0.5*(N+F),F,0.4*F+0.6*C0,C0],NI)
 RD=np.array([rout(cut(ph),zB[i]-0.040) for i,ph in enumerate(phb)]); RD=np.where(np.isnan(RD),rB-0.02,np.minimum(RD,rB+0.03)); RD=gaussian_filter1d(RD,2,mode='nearest')
@@ -85,8 +85,8 @@ for i in range(nb):
     cols.append((O,Tl,inner(A,d,Ri[i],Ni[i],Fi[i],0.022)))
 # ---------- vordere Stützspalten (Katalog Vorderansicht): A Öffnungskante, B Ansatznaht, R innerer Kragen, N Nackennaht
 FR=[ # A(x,y,z)              B(x,z)        R                    N                    F
- ((.165,-.018,.438),(.196,.364),(.110,.012,.446),(.086,-.012,.378),(.10,-.03,.22)),
- ((.153,-.045,.414),(.177,.354),(.096,-.012,.430),(.080,-.035,.366),(.09,-.055,.22)),
+ ((.165,-.018,.438),(.196,.364),(.117,.010,.448),(.086,-.012,.378),(.10,-.03,.22)),
+ ((.153,-.045,.414),(.177,.354),(.101,-.013,.430),(.080,-.035,.366),(.09,-.055,.22)),
  ((.122,-.072,.390),(.141,.342),(.077,-.045,.402),(.066,-.060,.348),(.075,-.075,.22)),
  ((.086,-.090,.369),(.101,.325),(.058,-.072,.371),(.050,-.078,.330),(.055,-.090,.22)),
  ((.051,-.101,.349),(.061,.311),(.043,-.086,.348),(.036,-.088,.314),(.035,-.098,.22)),
@@ -113,7 +113,8 @@ def half(sd):
     X=np.array([np.vstack([c[0],c[1],c[2]]) for c in C])
     d=np.r_[0,np.cumsum(0.5*np.linalg.norm(np.diff(X[:,0],axis=0),axis=1)+0.5*np.linalg.norm(np.diff(X[:,NO//2],axis=0),axis=1))]
     n=int(round(d[-1]/0.0056)); q=np.linspace(0,d[-1],n); Y=PC(d,X,axis=0)(q)
-    Ys=gaussian_filter1d(Y,2.2,axis=0,mode='nearest'); Ys[:,NO+NT:]=gaussian_filter1d(Y[:,NO+NT:],4.0,axis=0,mode='nearest'); Ys[:,NO+NT]=Ys[:,0]; wt=(1-ss0(d[-1]-.03,d[-1]-.005,q))[:,None,None]; Y=Ys*wt+Y*(1-wt); Y[0]=X[0]
+    Ys=gaussian_filter1d(Y,2.2,axis=0,mode='nearest'); Ys[:,NO+NT:]=gaussian_filter1d(Y[:,NO+NT:],8.0,axis=0,mode='nearest'); Ys[:,NO+NT]=Ys[:,0]; wt=(1-ss0(d[-1]-.03,d[-1]-.005,q))[:,None,None]; Y=Ys*wt+Y*(1-wt); Y[0]=X[0]
+    jj=np.arange(NO); wj=(ss0(0,5,jj)*ss0(0,5,NO-1-jj))[None,:,None]; Oy=gaussian_filter1d(Y[:,:NO],3.2,axis=1,mode='nearest'); Y[:,:NO]+=(Oy-Y[:,:NO])*wj   # Knicke am Kapuzenbauch runden
     i88=d[nb-1]; back=1-ss0(i88-.02,i88+.02,q)
     return Y,back
 Yr,br=half(1); Yl,bl=half(-1); Yl=Yl*np.array([-1,1,1])
@@ -137,10 +138,12 @@ def ln(x0,z0,x1,z1,w):
 drape=(-ln(0.150,0.420,0.070,0.318,0.020)+0.55*ln(0.175,0.385,0.105,0.310,0.018)+0.45*np.exp(-(X/0.045)**2-((ZZ-0.375)/0.030)**2)-0.35*np.exp(-(X/0.05)**2-((ZZ-0.430)/0.020)**2))*env*bk
 seam=np.exp(-((np.abs(X)-0.0625)/0.0035)**2)*ss(0,0.004,SO)*(ss(.09,.12,al[-1]/2-np.abs(al-al[mid])*1.0)[:,None])*bk
 wid=np.clip(smax/0.045,0,1)*ss(0.030,0.040,smax)
-rimb=np.exp(-((SO-0.026)/0.0035)**2)*wid
-off=E('SH_DRAPE','0.0055')*drape+E('SH_FOLD','0.0014')*n1*env*(0.35+0.65*bk)-0.0011*seam-0.0011*rimb+0.0012*(1-ss(0.022,0.027,SO))*ss(0,0.005,SO)*wid
+RW=0.032; rimb=np.exp(-((SO-RW)/0.0040)**2)*wid
+off=E('SH_DRAPE','0.0055')*drape+E('SH_FOLD','0.0014')*n1*env*(0.35+0.65*bk)-0.0011*seam-0.0022*rimb+0.0050*np.sqrt(np.clip(SO/0.010,0,1))*(1-ss(RW-0.012,RW-0.001,SO))*wid
 off[:,NO:]=0; OUT=OUT+N*off[...,None]
-Nin=nrm3(INN); n2=gaussian_filter(rng.standard_normal((NC,NI)),(7,8)); n2/=n2.std(); INN=INN+Nin*(0.0010*n2*ss(0.02,0.05,SI))[...,None]
+Nin=nrm3(INN); n2=gaussian_filter(rng.standard_normal((NC,NI)),(7,8)); n2/=n2.std(); wi_=np.interp(np.arange(NC),np.arange(NC),wid[:,0]) if wid.ndim==2 else 1.0
+sg_i=np.sign(((INN[:,3]-OUT[:,3])*Nin[:,3]).sum(1))[:,None]
+INN=INN+Nin*(0.0010*n2*ss(0.02,0.05,SI)+sg_i*wi_[:,None]*0.0045*np.sqrt(np.clip(SI/0.008,0,1))*(1-ss(0.014,0.030,SI)))[...,None]
 # ---------- alte Kapuze löschen: alles innerhalb/oberhalb der Ansatznaht
 zS=np.concatenate([OUT[:,NO-1]]); pS=np.degrees(np.arctan2(zS[:,0],zS[:,1]-CY)); rS=np.hypot(zS[:,0],zS[:,1]-CY); o=np.argsort(pS)
 def seamf(ph,q): return np.interp(ph,np.r_[pS[o]-360,pS[o],pS[o]+360],np.r_[q[o],q[o],q[o]])
@@ -175,9 +178,9 @@ if me.has_custom_normals:
     bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.mesh.customdata_custom_splitnormals_clear()
 bm.to_mesh(me); bm.free()
 # ---------- Atlas: alte UV ×0,8 (unten links), neue Inseln oben
-for d in me.uv_layers.active.data: d.uv=(d.uv[0]*0.8,d.uv[1]*0.8)
+for d in me.uv_layers.active.data: d.uv=(d.uv[0]*0.7,d.uv[1]*0.7)
 img=[i for i in bpy.data.images if i.size[0]>0][0]; w0,h0=img.size; px=np.array(img.pixels[:]).reshape(h0,w0,4)
-n2_=int(round(w0/0.8)); big=np.zeros((n2_,n2_,4),np.float32); big[...,:3]=np.median(px[...,:3].reshape(-1,3),0); big[...,3]=1; big[:h0,:w0]=px
+n2_=int(round(w0/0.7)); big=np.zeros((n2_,n2_,4),np.float32); big[...,:3]=np.median(px[...,:3].reshape(-1,3),0); big[...,3]=1; big[:h0,:w0]=px
 im2=bpy.data.images.new('atlas',n2_,n2_,alpha=False); im2.pixels=big.ravel().tolist(); im2.pack(); img.user_remap(im2)
 RO_=(0.006,0.822,0.496,0.992); RI_=(0.504,0.822,0.994,0.992)
 uu=(al-al[0])/(al[-1]-al[0]); objs=[ob]

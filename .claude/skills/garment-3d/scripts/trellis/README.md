@@ -76,3 +76,12 @@ Die Kapuze wird aus Profilkurven je Winkel neu aufgebaut, das alte Netz liegt nu
 Umriss, U-Unterkante, Randband und Nähte sind am Katalogfoto (Folie 7, Rückansicht) gemessen.
 `run_hoodie.sh` kennt `FROM=shell` (ab Kapuze), `FROM=tex` (ab Textur) und `ANGS="0 4"` (nur diese Winkel rendern).
 Im Arbeitsordner heißen `*_hoodie.py` ohne Zusatz (`geo.py`, `bake_ao.py`, `proj3.py`, `build.py`, `rend.py` = `render_hoodie.py`).
+
+Weitere Schritte seit Runde 13:
+
+- `bodytrim.py`: ersetzt Rumpf-Vorderseite, Tasche, Bund und Ärmelbündchen durch saubere Flächen. Es füllt Haarlöcher, glättet Ellbogen und Schulter, passt die Schulterlinie an die gemessene Kontur an und verfeinert Ärmel und Schultern einmal mit PN-Dreiecken. Die Ärmelwülste kommen aus der Außenkontur des Katalogfotos (`BT_WULST`). Zwei dunkle Zwickelflächen schließen die Achselhöhle.
+- `folds.py`: Ärmelfalten.
+- `katshade.py`: überträgt Licht und Schatten des Katalogfotos als Verhältnisbild auf die Textur.
+- `comp_hoodie.py`: setzt den Farbton je Helligkeit direkt aus dem Katalogfoto (`HD_HELL`, `HD_K`, `HD_KATLOW`).
+
+Stolperstein bei bmesh: Neue Vertex-Layer und `subdivide_edges` machen gemerkte Punkt-Verweise ungültig. Deshalb Daten über den Index mitführen.

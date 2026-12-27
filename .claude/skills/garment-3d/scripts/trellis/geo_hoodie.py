@@ -2,7 +2,7 @@
 import numpy as np
 D='/tmp/claude-0/s/711765397658/scratchpad/hd/'
 V=np.load(D+'V.npy'); T=np.load(D+'T.npy'); TL=np.load(D+'TL.npy'); uv=np.load(D+'uv.npy')
-N=2560
+N=2816
 fn=np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]); a3=np.linalg.norm(fn,axis=1)/2; fn/=np.linalg.norm(fn,axis=1,keepdims=True)+1e-12
 pos=np.zeros((N,N,3),np.float32); nrm=np.zeros((N,N,3),np.float32); cov=np.zeros((N,N),bool)
 U=uv[TL]*N; U[...,1]=N-U[...,1]
