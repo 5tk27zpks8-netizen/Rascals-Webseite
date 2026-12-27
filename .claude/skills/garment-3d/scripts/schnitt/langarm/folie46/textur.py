@@ -1,0 +1,75 @@
+# Textur für Sweater mit Bund und Bündchen: jedes Texel kennt seine Fotolage. Stoff aus dem Foto (foto.py), gestreckte Seiten aus dem Stoffbild,
+# Rippen, Doppelnähte und Stiche scharf gezeichnet (Lage aus dem Foto), Umgebungsverschattung aus der Form (ao.py).
+import numpy as np, cv2, os, json
+from PIL import Image
+from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt as edt
+from scipy.spatial import cKDTree as KD
+import netz as N
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1)); E=lambda k,d: float(os.environ.get(k,d)); W,H=N.ATW,N.ATH; K=870.; rng=np.random.default_rng(4)
+bl=lambda A,s: cv2.GaussianBlur(A.astype(np.float32),(0,0),s)
+PH={}
+for n in ('front','back'): A=np.load('ph_'+n+'.npy'); G=cv2.resize(A,None,fx=2,fy=2,interpolation=cv2.INTER_CUBIC); PH[n]=G+(G-cv2.GaussianBlur(G,(0,0),1.6))*0.35
+hol=lambda n,x,y: np.stack([map_coordinates(PH[n][...,c],[y*2+.5,x*2+.5],order=1,mode='nearest') for c in range(3)],-1)
+def raster(uv,vals):
+    n,m=uv.shape[:2]; out=np.zeros((H,W,vals.shape[-1]),np.float32); hit=np.zeros((H,W),bool); q=np.c_[uv[...,0].ravel()*W-0.5,uv[...,1].ravel()*H-0.5]; v=vals.reshape(-1,vals.shape[-1]).astype(np.float32)
+    i,j=np.meshgrid(np.arange(n-1),np.arange(m-1),indexing='ij'); a=(i*m+j).ravel(); T=np.r_[np.c_[a,a+1,a+m+1],np.c_[a,a+m+1,a+m]]
+    for t in T:
+        p=q[t]; x0,y0=np.floor(p.min(0)-0.01).astype(int); x1,y1=np.ceil(p.max(0)+0.01).astype(int); d=(p[1,0]-p[0,0])*(p[2,1]-p[0,1])-(p[2,0]-p[0,0])*(p[1,1]-p[0,1])
+        if abs(d)<1e-9: continue
+        X,Y=np.meshgrid(np.arange(x0,x1+1),np.arange(y0,y1+1)); b=((p[2,1]-p[0,1])*(X-p[0,0])-(p[2,0]-p[0,0])*(Y-p[0,1]))/d; c=((p[1,0]-p[0,0])*(Y-p[0,1])-(p[1,1]-p[0,1])*(X-p[0,0]))/d; k=(b>=-0.02)&(c>=-0.02)&(b+c<=1.02)&(X>=0)&(Y>=0)&(X<W)&(Y<H)
+        if k.any(): B,C=b[k][:,None],c[k][:,None]; out[Y[k],X[k]]=v[t[0]]*(1-B-C)+v[t[1]]*B+v[t[2]]*C; hit[Y[k],X[k]]=True
+    return out,hit
+RP=E('RP',0.0042); TEX=np.zeros((H,W,3),np.float32); INS=np.zeros((H,W),np.int8); POS=np.zeros((H,W,3),np.float32); NOR=np.zeros((H,W,3),np.float32); STR=np.ones((H,W),np.float32); SB=np.full((H,W),-9.,np.float32); RC=np.zeros((H,W),np.float32); HM=np.full((H,W),9.,np.float32); RD=np.full((H,W),9.,np.float32)
+for k,t in enumerate(N.T):
+    Ph=N.F[t+'_Ph']; n='front' if N.SG[t]<0 else 'back'; X=N.X[t]; ru=t.startswith('rumpf'); no=lambda A,ax: np.linalg.norm(np.gradient(A,axis=ax),axis=2)
+    st=np.maximum(no(X,1)/np.maximum(no(Ph,1),1e-3),no(X,0)/np.maximum(no(Ph,0),1e-3))*K
+    lang=np.c_[np.zeros(len(X)),np.cumsum(np.linalg.norm(np.diff(X,axis=1),axis=2),1)]; hoch=np.r_[np.zeros((1,X.shape[1])),np.cumsum(np.linalg.norm(np.diff(X,axis=0),axis=2),0)]; saum=hoch if ru else hoch[-1:]-hoch; r_=6 if ru else len(X)-7; rc=lang[r_]; rc=rc/rc[-1]*np.round(rc[-1]/RP); rd=np.minimum(lang,lang[:,-1:]-lang); rd=np.where((np.arange(len(X))[:,None]>=N.NS),9.,rd) if ru else rd; rd=np.minimum(rd,np.where((N.u<=0.32)|(N.u>=0.68),hoch[-1:]-hoch,9.)) if ru else rd
+    o,h=raster(N.UVN[t],np.dstack([Ph,X,N.norm(X,N.SG[t]),st,N.F[t+'_S'],np.broadcast_to(rc[None],lang.shape),saum,rd])); q=o[h]; TEX[h]=hol(n,q[:,0],q[:,1]); INS[h]=k+1; POS[h]=q[:,2:5]; NOR[h]=q[:,5:8]; STR[h]=q[:,8]; SB[h]=q[:,9]; RC[h]=q[:,10]; HM[h]=q[:,11]; RD[h]=q[:,12]
+# Kragen
+kr=N.KR; nk,mk=kr.shape[:2]; kr2=np.concatenate([kr,kr[:1]]); prof=N.F['prof'][:,0]; _d=np.roll(kr,-1,0)-np.roll(kr,1,0); kn=np.cross(_d,np.gradient(kr,axis=1)); kn/=np.linalg.norm(kn,axis=2,keepdims=True)+1e-9; kn=np.concatenate([kn,kn[:1]]); cr=N._l/N._l[-1]*np.round(N._l[-1]/E('RPK',0.0041)); kp=N.F['kragen_ph']; kp2=np.concatenate([kp,kp[:1]])
+o,h=raster(N.KUV,np.dstack([kr2,kn,np.broadcast_to(cr[:,None,None],(nk+1,mk,1)),np.broadcast_to(prof[None,:,None],(nk+1,mk,1)),np.broadcast_to(np.arange(mk)[None,:,None],(nk+1,mk,1))])); q=o[h]; INS[h]=7; POS[h]=q[:,:3]; NOR[h]=q[:,3:6]; RC[h]=q[:,6]; KP=np.zeros((H,W),np.float32); KP[h]=q[:,7]; KJ=np.zeros((H,W),np.float32); KJ[h]=q[:,8]
+ok=INS>0; ix=edt(~ok,return_distances=False,return_indices=True); f=lambda A: A[ix[0],ix[1]]; TEX,ins,PO,NO,STR,SB,RC,HM,RD,KP,KJ=[f(A) for A in (TEX,INS,POS,NOR,STR,SB,RC,HM,RD,KP,KJ)]
+stoff=ins<7; ru=ins<3; arm=stoff&~ru; med=np.median(TEX[ok&stoff&(STR<1.3)],0); print('Mittelton',np.exp(med).round(1))
+# Stoffbild direkt in der (verzerrungsarmen) Abwicklung, je Teil versetzt
+Q=np.load('quilt.npy').astype(np.float32); n_=len(Q); yy,xx=np.mgrid[0:H,0:W].astype(np.float32); spg=lambda a: (lambda b: np.where(b>n_-1,2*(n_-1)-b,b))(np.mod(a,2*(n_-1))).astype(np.float32); of=np.array([0,40,410,130,560,300,720,0],np.float32)[ins]; probe=cv2.remap(Q,spg(xx/N.PPM*K*1.3+of),spg(yy/N.PPM*K*1.3+of*.7),cv2.INTER_CUBIC); probe=0.85*probe+(probe-cv2.GaussianBlur(probe,(0,0),2.0))*0.15
+w=ss(1.30,1.75,STR)*stoff; w=bl(np.maximum(w,bl(w,6)),6); w=np.maximum(w,(1-ss(0.012,0.040,RD))*stoff); w=np.where(stoff,w,1.); ww=((1-w)*ok*stoff+1e-4).astype(np.float32); b=np.stack([bl(TEX[...,c]*ww,46) for c in range(3)],-1)/bl(ww,46)[...,None]; b=np.where(np.isfinite(b),b,med); _kr=(1-ss(0.004,0.075,RD))[...,None]; b=b*(1-_kr)+med*_kr; ziel=b*0.75+med*0.25+probe
+L=TEX*(1-w[...,None])+ziel*w[...,None]
+# Flankenfalten der Ärmel: Faltenbild des Fotos läuft nach außen aus -> aus der Form (Höhe) kommt genug Zeichnung
+bandm=stoff*ss(0.0005,0.003,SB); rip_=np.cos(RC*2*np.pi); rl=np.sign(rip_)*np.abs(rip_)**0.75
+kz=(ins==7); innen=kz*ss(9.6,10.8,KJ); kv=kz*ss(0.03,0.10,KP)
+z=rng.normal(0,1,(H,W)).astype(np.float32); f1=bl(z,0.8); f1/=f1.std(); f2=cv2.GaussianBlur(np.roll(z,99,0),(0,0),sigmaX=2.2,sigmaY=3.4); f2/=f2.std(); f3=bl(np.roll(z,777,1),9); f3/=f3.std(); f4=bl(np.roll(z,333,1),40); f4/=f4.std()
+glatt=np.where((bandm>0)[...,None],L*(1-0.55*bandm[...,None])+(b*0.6+med*0.4)*0.55*bandm[...,None],L); L=np.where(kz[...,None],med+0.04+probe*0.35,glatt)
+rm=np.maximum(bandm*(1-0.0),kv); hoehe=np.zeros((H,W),np.float32)
+D=rm*(E('RA',0.18)*rl*np.clip(1+0.30*f3+0.28*f4,0.25,1.7)+0.03*f3+0.03*f4-0.02)+0.08*bandm+0.10*kv+0.06*kv*rl; hoehe+=rm*0.55*rl
+g=lambda x,m,s: np.exp(-0.5*((x-m)/s)**2)
+st=lambda per,lo: lo+(1-lo)*(0.5+0.5*np.sin(RC*0+per))   # Stichmuster
+bog=(np.arctan2(PO[...,1],PO[...,0]-np.where(arm,np.sign(PO[...,0])*0.40,0))*0.0)
+lauf=RC*RP; sti=0.62+0.38*(np.sin(lauf*2*np.pi/0.0034)>-0.35); ab=0.85+0.22*f4
+# Bund- und Bündchennaht: dunkle Linie, helle Doppelkante darüber
+s_=SB; sn=stoff*((-0.30*g(s_,0.0006,0.0013)+1.05*g(s_,-0.0034,0.0017)*sti*ab-0.30*g(s_,-0.0070,0.0010)+0.32*g(s_,-0.0096,0.0018)*ab-0.05*g(s_,0.0045,0.0025))); D+=sn; hoehe+=stoff*(-1.1*g(s_,0.0004,0.0013)+0.8*g(s_,-0.0036,0.0016)-0.7*g(s_,-0.0068,0.0011))
+# Armlochnaht: Abstand zur Nahtkurve, Doppelkante liegt auf der Rumpfseite
+ar=np.arange(N.NS-1,len(N.X['rumpf_v'])); fein=lambda P,m=10: np.vstack([P[:-1]*(1-a)+P[1:]*a for a in np.linspace(0,1,m,endpoint=False)]); da=np.full((H,W),9.,np.float32); la=np.zeros((H,W),np.float32)
+for c_ in (0,-1):
+    C=np.vstack([fein(N.X['rumpf_v'][ar,c_]),fein(N.X['rumpf_h'][ar,c_][::-1])]); al=np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; o_=np.lexsort((np.r_[np.arange(len(C)//2),np.arange(len(C)//2)],np.r_[np.zeros(len(C)//2),np.ones(len(C)-len(C)//2)][:len(C)//2*2])) if 0 else None
+    m=stoff&(np.sign(PO[...,0])==(-1 if c_==0 else 1))&(SB<-0.3); d,i=KD(C).query(PO[m],distance_upper_bound=0.05,workers=4); i=np.minimum(i,len(C)-1); da[m]=np.minimum(da[m],d); la[m]=C[i][:,2]*1.25
+sd=np.where(ru,-1,1)*da; sti2=0.62+0.38*(np.sin(la*2*np.pi/0.0034)>-0.35); D+=stoff*(-0.62*g(sd,0.0004,0.0015)+0.66*g(sd,-0.0036,0.0015)*sti2*ab-0.36*g(sd,-0.0070,0.0012)+0.14*g(sd,-0.0098,0.0018)*ab-0.12*g(sd,0.0045,0.003)); hoehe+=stoff*(-1.2*g(sd,0.0004,0.0014)+0.8*g(sd,-0.0036,0.0016)-0.7*g(sd,-0.0070,0.0011))
+# Kragennaht
+se=N.F['seam']; C=fein(np.vstack([se,se[:1]])); dn=np.full((H,W),9.,np.float32); ln=np.zeros((H,W),np.float32); al=np.tile(np.arange(len(se))[None],(10,1)).ravel()+np.repeat(np.linspace(0,1,10,endpoint=False),len(se)); al=al*N._l[-1]/len(se); m=ru&(PO[...,2]>0.30); d,i=KD(C).query(PO[m],distance_upper_bound=0.05,workers=4); i=np.minimum(i,len(C)-1); dn[m]=d; ln[m]=al[i]
+sti3=0.55+0.45*(np.sin(ln*2*np.pi/0.0034)>-0.35); D+=ru*(-0.55*g(dn,0.0,0.0014)+0.66*g(dn,0.0036,0.0017)*(0.45+0.55*sti3)*ab-0.36*g(dn,0.0072,0.0011)+0.10*g(dn,0.0100,0.0018)); hoehe+=ru*(-0.8*g(dn,0.,0.0012)+0.8*g(dn,0.0036,0.0018)-0.8*g(dn,0.0072,0.0011))
+D+=kz*(-0.38*g(KP,0.0,0.035)+0.26*g(KP,0.985,0.03)*(1-innen))+innen*(-0.05)
+# Schulter- und Seitennaht sehr zart, Kanten von Bund und Bündchen fangen Licht
+D+=stoff*(-0.05*g(RD,0,0.0010)*ru*(PO[...,2]>0.2))+stoff*(0.16*g(HM,0.0,0.0022)-0.10*g(HM,0.0048,0.0020))
+dl=dn; L=L*(1-(ss(0.016,0.008,0) if 0 else 0)); L=L+D[...,None]
+# Umgebungsverschattung aus der Form
+if os.path.exists('ao.png'):
+    ao=np.array(Image.open('ao.png').convert('L')).astype(np.float32)[::-1]/255; ao=cv2.resize(ao,(W,H),interpolation=cv2.INTER_CUBIC); ao=np.clip(bl(ao,3),0.02,1); r=np.median(ao[ok]); _la=np.clip(np.log(ao/r),-1.3,0.10); _nn=np.maximum(np.exp(-0.5*(SB/0.009)**2)*stoff,np.maximum(np.exp(-0.5*(dn/0.009)**2)*ru,kz*np.exp(-0.5*(KP/0.25)**2))); L=L+(E('AOK',0.5)*_la*(1-0.5*_nn))[...,None]; print('AO Median',r.round(2))
+L=L+(0.020*f1+0.010*f2+0.006*f3)[...,None]
+lin=lambda c: np.where(c/255<=0.04045,c/255/12.92,((c/255+0.055)/1.055)**2.4); srgb=lambda l: 255*np.where(l<=0.0031308,l*12.92,1.055*np.maximum(l,0)**(1/2.4)-0.055)
+C=np.exp(L); gr=C.mean(-1,keepdims=True); C=gr+(C-gr)*E('TEE_SAT',1.0); C=srgb(np.clip(lin(np.clip(C,0,255))*E('TEE_HELL',1.11),0,1)); Image.fromarray(np.clip(C,0,255).astype(np.uint8)[::-1]).save('tex.png')
+lm=L.mean(-1).astype(np.float32); hh=np.clip(lm-D-bl(lm-D,5),-0.25,0.25)*1.1+0.16*hoehe; hh=hh.astype(np.float32); gx=cv2.Sobel(hh,cv2.CV_32F,1,0)/8; gy=cv2.Sobel(hh,cv2.CV_32F,0,1)/8; k=E('TEE_NRM',2.0); n=np.dstack([-gx*k,-gy*k,np.ones_like(gx)]); n/=np.linalg.norm(n,axis=2,keepdims=True); Image.fromarray(((n*0.5+0.5)*255).astype(np.uint8)[::-1]).save('normal.png')
+i=np.exp(med)[None,None]*E('INN',1.2)*np.exp(0.05*f1[:1024,:1024,None]+0.03*f2[:1024,:1024,None]); Image.fromarray(np.clip(i,0,255).astype(np.uint8)).save('innen.png')
+v_=np.linspace(1,0,1024)[:,None]; fA=0.12+0.88*ss(0.30,0.97,v_); Image.fromarray(np.clip(i*fA[...,None],0,255).astype(np.uint8)).save('innen_arm.png')
+J=json.load(open('decal.json')); Z={}
+for s,n in (('v','front'),('h','back')):
+    b=J[n]; P=N.F['rumpf_'+s+'_Ph']; U=(P[...,0]-b['x0'])/(b['x1']-b['x0']); V=1-(P[...,1]-b['y0'])/(b['y1']-b['y0']); m=(U>-.01)&(U<1.01)&(V>-.01)&(V<1.01); i,j=np.where(m); Z['uv_'+s]=np.dstack([U,V]); Z['box_'+s]=np.array([max(i.min()-1,0),min(i.max()+2,len(U)),max(j.min()-1,0),min(j.max()+2,U.shape[1])])
+np.savez('druck.npz',**Z)

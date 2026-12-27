@@ -17,6 +17,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Oversize T-Shirt schwarz, Ton-in-Ton-Schriftzug | 15 | 3 | **8,0** (knapp) | 8 | 8 | 8 | 8 | 8 | – |
 | Cropped Shirt ärmellos, gewaschen | 17 | 4 | **8,1** | 8,1 | 8,2 | 8,4 | 8,1 | 8,1 | – |
 | T-Shirt mit Spieler-Motiv | 61 | 4 | **8,1** | 7,9 | 8,0 | 8,6 | 8,1 | 8,1 | 8,1 |
+| Sweater Oversize | 46 | 3 | **8,1** | 8,1 | 8,3 | 8,3 | 8,2 | 8,2 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -122,6 +123,21 @@ Offen für eine höhere Note:
 - Schulterlinie in der Schrägansicht noch leicht eckig.
 - Achseln etwas runder als im Foto.
 - Rest der Schulterflecken, Kragenkante hinten kleinteilig gestuft.
+
+## Sweater Oversize (Folie 46): 8,1/10 erreicht (Runde 3)
+
+Erstes Teil mit langen Ärmeln nach der Schnittteil-Methode. Vorder- und Rückenfoto liefern je ihre eigenen Kanten, Falten und Stoffe. Helmlogo vorn und RASCALS HELLENSTEIN hinten sind eigene Druckflächen. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie46/`.
+
+Verlauf: qa1 = 7,8 (im Browser 7,7), qa3 = 8,1 (im Browser 8,0), qa4 = 8,1 (im Browser 8,1).
+
+Je Ansicht im Browser: vorn 8,2, schräg vorn 8,1, Seite 8,0 und 7,9, schräg hinten 8,1, hinten 8,2.
+
+Annahmen: Für die Seite und das Innere gibt es kein Foto. Das eingewebte Markenetikett ist nicht nachgebaut.
+
+Offen für eine höhere Note:
+- Ärmelende von der Seite noch leicht knollig.
+- Achselnaht endet mit einem Knick, der Schatten daneben ist etwas breit.
+- Bundecken vorn etwas runder als im Foto, HELLENSTEIN rund 5 Bildpunkte zu tief.
 
 ## Prüfung im Browser
 
