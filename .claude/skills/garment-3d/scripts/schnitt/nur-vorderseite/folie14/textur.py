@@ -84,9 +84,17 @@ ok=INS>0; ix=edt(~ok,return_distances=False,return_indices=True); L=TEX[ix[0],ix
 med=np.median(L[INS==1],0)
 w=ss(1.35,1.9,st)*(ins<7); lo0=cv2.GaussianBlur(L.mean(-1).astype(np.float32),(0,0),9); rn=SEITE[ix[0],ix[1]]; w=np.maximum(w,ss(0.5,0.9,med.mean()-lo0)*rn*(ins<3)); w=np.maximum(w,(1-ss(0.006,0.016,R1[ix[0],ix[1]]))*(ins<3)); w=cv2.GaussianBlur(np.maximum(w,cv2.GaussianBlur(w.astype(np.float32),(0,0),5)).astype(np.float32),(0,0),5)
 _ws=np.maximum(cv2.GaussianBlur(w,(0,0),22),ss(0.75,1,w)*w)
-for _k in range(3,7):   # Ärmel: heller Lichtsaum am Fotorand fällt weg, Falten laufen über rund 6 cm weich aus
-    _m=INS==_k; _xs=np.where(_m.any(0))[0]; _mitte=_xs[0]+0.55*np.ptp(_xs); _au=(st>1.30)&(ins==_k)&(np.arange(W)[None]<_xs[0]+0.42*np.ptp(_xs)); _dd=edt(~_au); _ws=np.where(ins==_k,np.maximum(_ws,1-ss(8,115,_dd)),_ws)
-_ws=np.maximum(_ws,cv2.morphologyEx(_ws.astype(np.float32),cv2.MORPH_CLOSE,np.ones((25,25)))); w=np.where((ins>=3)&(ins<7),_ws,w)
+AUS=np.zeros((H,W),np.float32); _GR,_AN=84,185   # Ärmel außen: Lichtsaum des Fotos vom Faltenbild trennen, Falten in ihrer Richtung bis zur Ärmelmitte auslaufen lassen
+for _k in range(3,7):
+    _m=INS==_k; _ys=np.where(_m.any(1))[0]; _y0,_y1=_ys[0],_ys[-1]+1; _xl=gaussian_filter(_m[_y0:_y1].argmax(1).astype(float),6,mode='nearest'); _nx_=430; _Y,_X=np.mgrid[0:_y1-_y0,0:_nx_].astype(np.float32); _xa=(_X+_xl[:,None]).astype(np.float32)
+    _hol=lambda A,x_,y_: cv2.remap(A[_y0:_y1].astype(np.float32),x_,y_,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
+    _S=_hol(L,_xa,_Y); _M=(_hol(_m.astype(np.float32),_xa,_Y)>0.9).astype(np.float32); _bl=lambda A,sx,sy: cv2.GaussianBlur(A,(0,0),sigmaX=sx,sigmaY=sy)
+    _LP=_bl(_S*_M[...,None],4,48)/np.maximum(_bl(_M,4,48),1e-3)[...,None]; _hm=_hol(((NA_[...,2]==2)*(1-ss(0.052,0.064,NA_[...,0]))).astype(np.float32),_xa,_Y); _HP=(_S-_LP)*(_M*(1-_hm))[...,None]
+    _de=14*np.log1p(np.exp((_GR-_X)/14)); _HE=cv2.remap(_HP,_X+_de*1.0,_Y-_de*0.85,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _wb=ss(2,45,_de)[...,None]; _HE=_HE*(1-_wb)+_bl(_HE,3.5,3.5)*_wb   # links der Grenze: Falte schräg nach oben weiterführen
+    _au=1-ss(_GR,_AN,_X); _fd=ss(8,_GR+18,_X); _ton=med+0.06; _N=_S*(1-_au[...,None])+(_ton+1.15*_HE*_fd[...,None])*_au[...,None]
+    _yy1,_xx1=np.where(_m[_y0:_y1]); _q=(_xx1-_xl[_yy1]).astype(np.float32); _se=_q<_nx_-2; _yy1,_xx1,_q=_yy1[_se],_xx1[_se],_q[_se]; _z=lambda A: np.stack([map_coordinates(A[...,c],[_yy1,np.maximum(_q,0)],order=1,mode='nearest') for c in range(3)],-1)
+    L[_yy1+_y0,_xx1]=_z(_N); AUS[_yy1+_y0,_xx1]=1-ss(_GR,_AN,_q); _wn=1-ss(4,_GR*0.6,_q); _alt=_ws[_yy1+_y0,_xx1]; _ws[_yy1+_y0,_xx1]=np.where(_q<_AN+30,_wn,_alt)
+AUS=AUS[ix[0],ix[1]]; L=L[ix[0],ix[1]]; _ws=_ws[ix[0],ix[1]]; w=np.where((ins>=3)&(ins<7),_ws,w)
 kw=np.zeros_like(w); kw[h]=q[:,5+1]; w=np.where(ins==7,kw,w)[...,None]
 import gewebe
 # Stoffbild räumlich auftragen (vorn/Seite/oben je nach Richtung der Fläche): keine Verzerrung durch schräge Gitterlinien
@@ -100,7 +108,7 @@ probe=cv2.remap(_q,_spg((_xx/N.PPM+_off[...,0])*870),_spg((_yy/N.PPM+_off[...,1]
 _nx=np.where((ins>=3)&(ins<7),ss(0.80,0.95,np.abs(NOR[ix[0],ix[1]][...,0])),0)[...,None].astype(np.float32); probe=probe*(1-_nx)+cv2.remap(_q,_spg((PO[...,1]+0.31)*870),_spg((0.6-PO[...,2])*870),cv2.INTER_CUBIC)*_nx   # Ärmelaußenseite: Stoffbild läuft über den Umbruch durch
 probe=probe+(probe-cv2.GaussianBlur(probe,(0,0),2.6))*0.5; _ob=ss(0.45,0.78,NOR[ix[0],ix[1]][...,2])*(ins<7); probe=probe*(1-0.35*_ob)[...,None]   # Schulter: ruhigere Maserung, weil sie von der Seite stark verkürzt erscheint
 ww=(1-w)*(ins[...,None]>0)+1e-3; b=np.stack([cv2.GaussianBlur(L[...,c]*ww[...,0],(0,0),sigmaX=42,sigmaY=30)/cv2.GaussianBlur(ww[...,0],(0,0),sigmaX=42,sigmaY=30) for c in range(3)],-1)
-ziel=b*0.55+med*0.45+probe
+b=b*(1-AUS[...,None])+(med+0.06/0.55)*AUS[...,None]; ziel=b*0.55+med*0.45+probe
 d,sl=NA_[...,0],NA_[...,1]; g_=lambda m,s_: np.exp(-0.5*((d-m)/s_)**2); das=0.55+0.45*np.sin(sl*2*np.pi/0.0042)
 typ=NA_[...,2]
 T2=TEX2[ix[0],ix[1]]; B2=BAND[ix[0],ix[1]][...,None]; dt=DT[ix[0],ix[1]]
@@ -117,7 +125,7 @@ for typ_isl in (1,2,3,4,5,6):
     SAUMP[typ_isl]=np.clip((pf-gl).mean(1,keepdims=True)*np.where((pf-gl).mean(1,keepdims=True)>0,np.ones(3),np.ones(3)),-0.5,0.5)*(0.85 if typ_isl>2 else 1); st_=SAUMP[{5:3,6:4}.get(typ_isl,typ_isl)][k_[q_]] if typ_isl>2 else (pf-gl)[k_[q_]]; hell=0*st_.mean(1); ziel[q_]+= (st_+hell[:,None])*(1-ss(0.060,0.074,d[q_]))[:,None]
 ziel=ziel+KN[...,None]
 # Saumband: hinten ganz gezeichnet, vorn nur ein schmaler Übergang zwischen Foto und Zeichnung, damit die Naht nirgends abreißt
-_hb=((typ==2)*(1-ss(0.050,0.066,d)))[...,None]; _wh=np.where((ins==2)|(ins==5)|(ins==6),1.0,np.where((ins==3)|(ins==4),ss(0.10,0.20,w[...,0]),w[...,0]))[...,None]; w=w*(1-_hb)+_wh*_hb
+_hb=((typ==2)*(1-ss(0.050,0.066,d)))[...,None]; _wh=np.where((ins==2)|(ins==5)|(ins==6),1.0,np.where((ins==3)|(ins==4),np.maximum(ss(0.10,0.20,w[...,0]),ss(0.0,0.9,AUS)),w[...,0]))[...,None]; w=w*(1-_hb)+_wh*_hb
 L=L*(1-w)+ziel*w; dh=np.where(NA_[...,2]==2,NA_[...,0],9.); L=L-0.30*np.exp(-0.5*(dh/0.0016)**2)[...,None]
 lo_=cv2.GaussianBlur(L.mean(-1).astype(np.float32),(0,0),16); rn=SEITE[ix[0],ix[1]]; rn=cv2.GaussianBlur(rn.astype(np.float32),(0,0),14); L=L+(np.clip((med.mean()-0.30)-lo_,0,2)*0.75*rn*(ins<3))[...,None]
 _y=PO[...,1]; _z=PO[...,2]; _s=np.sign(PO[...,0]); _fb=(ins<3)*ss(0.45,0.8,np.abs(NOR[ix[0],ix[1]][...,0]))*ss(-0.41,-0.30,_z)*(1-ss(-0.05,0.10,_z)); _fk=lambda y0,b: np.where(_y<y0,np.exp(-0.5*((_y-y0)/(b*0.55))**2),np.exp(-0.5*((_y-y0)/b)**2))

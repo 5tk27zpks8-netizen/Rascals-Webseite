@@ -125,7 +125,8 @@ def teil(name,P,Ph,G,H,sg,kb,ks):
         if sg>0: D=D+(0.007*np.exp(-((zs-0.67)/0.10)**2)*(0.7+0.3*np.cos(xm_*9))-0.005*np.exp(-((zs-0.38)/0.14)**2))*np.clip(1-xm_**2,0,1)
         for x0_,b0_,a0_,ph_ in ((0.80,0.055,0.0042,0.0),(0.915,0.035,0.0034,1.3),(0.66,0.05,0.0022,2.4)): D=D+a0_*np.exp(-((xm_-x0_-0.02*np.sin(zs*14+ph_))/b0_)**2)*np.clip(D/0.03,0,1)*(0.55+0.45*np.sin(zs*9+ph_+sg))*(1-ss(0.36,0.50,zs))*ss(0.03,0.10,zs)
     h=AMP*smp(H,Ph)*np.clip(D/0.035,0,1)*of*(1-0.5*(1-ss(0.18,0.30,zz-zz[:1].mean())) if ru and sg>0 else 1)
-    if ru: h=h*(1-0.5*ss(0.5,0.75,xm_)*(1-ss(0.26,0.36,zs)))   # Saumfalten an der Seite flacher, sonst Kerbe im Umriss
+    if ru: h=h*(1-0.45*(1-ss(0.16,0.26,zs)))   # Saumfalten in der Mitte: Umriss von der Seite ohne Kerbe
+    if ru: h=h*(1-0.85*ss(0.42,0.70,xm_)*(1-ss(0.30,0.42,zs)))   # Saumfalten an der Seite flacher, sonst Kerbe im Umriss
     if name.startswith('rumpf'): h=h+0.0020*np.sin(P[...,0]*2*np.pi/270+(1.1 if sg<0 else 2.3))*(1-ss(-0.48,-0.12,zz))*np.clip(D/0.05,0,1)   # Fall des Saums
     X=welt(P,D+h,sg,ycen(P))
     if name.startswith('rumpf'):   # Saum eben (die Wölbung im Foto kommt nur vom Blick von oben)
@@ -161,8 +162,8 @@ for k_,o_ in out.items():
 # Innere Ärmelecke wie im Foto: rund, mit kleinem Spalt zum Rumpf (sonst läuft der Saum als Zapfen in den Körper)
 for k_,o_ in out.items():
     if k_.startswith('arm'):
-        A=o_['X']; ic=0 if abs(A[-1,0,0])<abs(A[-1,-1,0]) else -1; sg_=np.sign(A[-1,ic,0]); ab_=np.r_[np.cumsum(np.linalg.norm(np.diff(A[::-1],axis=0),axis=2),0)[::-1],np.zeros((1,A.shape[1]))]; dq_=np.maximum(np.abs(A[...,0])-np.abs(A[...,0]).min(1,keepdims=True),0); ab_=np.broadcast_to(ab_.min(1,keepdims=True) if 0 else ab_,A.shape[:2]); f_=1-ss(0.0,0.034,ab_)
-        A[...,0]+=sg_*0.0110*f_*np.exp(-(dq_/0.026)**2); A[...,2]+=0.0025*(1-ss(0.0,0.030,ab_))*np.exp(-(dq_/0.024)**2); print(k_,'innen',ic,A[-1,ic].round(3))
+        A=o_['X']; ic=0 if abs(A[-1,0,0])<abs(A[-1,-1,0]) else -1; sg_=np.sign(A[-1,ic,0]); ab_=np.r_[np.cumsum(np.linalg.norm(np.diff(A[::-1],axis=0),axis=2),0)[::-1],np.zeros((1,A.shape[1]))]; dq_=np.maximum(np.abs(A[...,0])-np.abs(A[...,0]).min(1,keepdims=True),0); ab_=np.broadcast_to(ab_.min(1,keepdims=True) if 0 else ab_,A.shape[:2]); f_=np.maximum(1-ab_/0.026,0)**1.5
+        A[...,0]+=sg_*0.0080*f_*np.exp(-(dq_/0.030)**2); A[...,2]+=(0.0015*np.exp(-(dq_/0.024)**2)+0.0055*np.exp(-(dq_/0.0045)**1.5))*(1-ss(0.0,0.030,ab_)); print(k_,'innen',ic,A[-1,ic].round(3))
 # ---- Kragen: Schleife vorn (Bild links->rechts), dann hinten zurück
 # Halslinie: von oben ein Oval, Höhe aus den Fotos. Rumpf und Kragen folgen derselben Kurve.
 YC=0.018; BV,BH=0.086,0.068; XC,XA=0.5*(F['NL'][0]+F['NR'][0]),0.5*(F['NR'][0]-F['NL'][0]); EX=2.15
@@ -246,6 +247,9 @@ for c_,r_ in ((i0,-1),(i1,1)):   # erste Maschen der Schulternaht neben dem Krag
     a0_,a3_=_Xv[-1,c_].copy(),_Xv[-1,c_+3*r_].copy()
     for k_ in (1,2): _Xv[-1,c_+k_*r_]=_Xh[-1,c_+k_*r_]=a0_+(a3_-a0_)*k_/3.
 dd_,ii_=_KD(seam[:nf]).query(_Xv); q_=_Xv-seam[ii_]; b_=(q_*nor[ii_]).sum(-1); a_=(q_*_du[ii_]).sum(-1); e_=np.maximum(b_-np.maximum(-a_,0)*0.30,0)*(1-ss(0.02,0.07,dd_)); e_[-1]=0; e_=gaussian_filter(e_,2.0); e_[-1]=0; _Xv-=nor[ii_]*e_[...,None]; print('Brust am Kragen mm',round(float(e_.max()*1e3),2))   # vorn unter dem Kragen kein Wulst
+_ek=np.minimum(np.linalg.norm(seam[:nf]-seam[0],axis=1),np.linalg.norm(seam[:nf]-seam[nf-1],axis=1))[ii_]; b_=((_Xv-seam[ii_])*nor[ii_]).sum(-1); a_=((_Xv-seam[ii_])*_du[ii_]).sum(-1); e_=np.maximum(-0.10*np.maximum(-a_,0)-b_,0)*(1-ss(0.008,0.055,dd_))*ss(0.03,0.08,_ek); e_[-1]=0; e_=gaussian_filter(e_,1.5); e_[-1]=0; _Xv+=nor[ii_]*e_[...,None]; print('Brust an Kragen angeschlossen mm',round(float(e_.max()*1e3),2))
+_abh=np.r_[np.cumsum(np.linalg.norm(np.diff(_Xh[::-1],axis=0),axis=2),0)[::-1],np.zeros((1,_Xh.shape[1]))]   # hinten neben der Kragenecke: Schulterblatt füllt die Hohlkehle
+for k_ in (0,nf-1): c_=seam[k_]; f_=ss(0.0,0.026,_abh)*np.exp(-((_Xh[...,0]-c_[0])/0.045)**2)*np.exp(-((_Xh[...,2]-(c_[2]-0.024))/0.031)**2); _Xh[...,1]+=0.0090*f_; _Xh[...,0]+=np.sign(c_[0])*0.0060*f_
 for w_ in _W: w_[-1]=0
 for _ in range(int(os.environ.get('TEE_ECKM','40'))):   # Umgebung der Ecke nach dem Einrasten entspannen, Halsrand und Schulterlinie bleiben fest
     for X_,w_ in zip((_Xv,_Xh),_W): X_+=(0.25*(np.roll(X_,1,0)+np.roll(X_,-1,0)+np.roll(X_,1,1)+np.roll(X_,-1,1))-X_)*w_
@@ -253,7 +257,9 @@ for _ in range(0):
     for X_ in (_Xv,_Xh):
         dd_,ii_=_KD(seam).query(X_); q_=X_-seam[ii_]; a_=(q_*_du[ii_]).sum(-1); b_=(q_*nor[ii_]).sum(-1); e_=np.maximum(b_-(-0.0014+np.maximum(-a_-0.003,0)*0.55),0)*(1-ss(0.022,0.045,dd_)); e_=np.maximum(e_,gaussian_filter(e_,2.0)); X_-=nor[ii_]*e_[...,None]
     m_=0.5*(_Xv[-1,_sc]+_Xh[-1,_sc]); _Xv[-1,_sc]=m_; _Xh[-1,_sc]=m_
-prof=[(-0.03,-0.0014),(0.0,0.0001),(0.03,0.0016),(0.10,0.0028),(0.25,0.0036),(0.45,0.0038),(0.65,0.0034),(0.82,0.0027),(0.93,0.0015),(0.985,-0.0002),(1.0,-0.0022),(0.985,-0.0042),(0.93,-0.0058),(0.80,-0.0066),(0.5,-0.0074),(0.25,-0.0078),(0.05,-0.0080),(-0.06,-0.0078)]
+for k_ in (0,nf-1):   # direkt unter der Kragenecke: Rückenteil läuft nach außen weg statt senkrecht nach unten
+    c_=seam[k_]; f_=ss(0.0,0.010,_abh)*np.exp(-((_Xh[...,0]-c_[0])/0.034)**2)*np.exp(-((_Xh[...,2]-(c_[2]-0.008))/0.017)**2); _c=np.arange(_Xh.shape[1]); f_=f_*np.exp(-(np.maximum(np.maximum(i0-_c,_c-i1),0)/3.0)**2)[None]; f_=gaussian_filter(f_,(2.0,1.2)); f_*=ss(0.0,0.007,_abh); _Xh[...,1]+=0.0060*f_; _Xh[...,0]+=np.sign(c_[0])*0.0060*f_
+prof=[(-0.03,-0.0014),(0.0,0.0001),(0.03,0.0006),(0.10,0.0016),(0.25,0.0030),(0.45,0.0038),(0.65,0.0034),(0.82,0.0027),(0.93,0.0015),(0.985,-0.0002),(1.0,-0.0022),(0.985,-0.0042),(0.93,-0.0058),(0.80,-0.0066),(0.5,-0.0074),(0.25,-0.0078),(0.05,-0.0080),(-0.06,-0.0078)]
 eck=np.minimum(np.linalg.norm(seam-seam[0],axis=1),np.linalg.norm(seam-seam[nf-1],axis=1)); dk=1-float(os.environ.get('TEE_DK','0.2'))*np.exp(-(eck/0.045)**2); dk[nf:]=np.minimum(dk[nf:],0.6); dk=np.stack([gaussian_filter1d(dk,6,mode='wrap')],1)
 _kd=float(os.environ.get('TEE_KRD','0.34'))   # Kragen flach wie im Foto
 _kd=_kd+0.0*np.exp(-(eck/0.05)**2)[:,None]
