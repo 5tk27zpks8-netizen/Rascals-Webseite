@@ -19,7 +19,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | T-Shirt mit Spieler-Motiv | 61 | 4 | **8,1** | 7,9 | 8,0 | 8,6 | 8,1 | 8,1 | 8,1 |
 | Sweater Oversize | 46 | 3 | **8,1** | 8,1 | 8,3 | 8,3 | 8,2 | 8,2 | – |
 | Sweater grau | 9 | 4 | **8,0** | 8,0 | 8,1 | 8,2 | 8,1 | 8,1 | – |
-| Sweater Navy | 8 | 3 | **8,0** | 8,0 | 8,1 | 8,2 | 8,3 | 7,9 | – |
+| Sweater Navy | 8 | 3 | **8,0** (knapp) | 8,1 | 8,2 | 8,3 | 8,1 | 7,9 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
