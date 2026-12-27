@@ -15,6 +15,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Washed T-Shirt Navy | 12 | 6 | **8,1** | 8 | 8 | 8,5 | 8 | 8,3 | 8,1 |
 | T-Shirt schwarz mit Helmlogo | 14 | 5 | **8,0** (knapp) | 8 | 8,1 | 8,6 | 7,9 | 7,9 | – |
 | Oversize T-Shirt schwarz, Ton-in-Ton-Schriftzug | 15 | 3 | **8,0** (knapp) | 8 | 8 | 8 | 8 | 8 | – |
+| Cropped Shirt ärmellos, gewaschen | 17 | 4 | **8,1** | 8,1 | 8,2 | 8,4 | 8,1 | 8,1 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -90,6 +91,21 @@ Offen für eine höhere Note:
 - Leichte Ecke in der Brustlinie von der Seite.
 - Kleine Stufe an den Kragenecken.
 - Saumnaht vorn mit kleinen Lücken.
+
+## Cropped Shirt ärmellos (Folie 17): 8,1/10 erreicht
+
+Vorder- und Rückseite sind im Katalog fotografiert. Form, Waschung und beide Drucke kommen aus diesen Fotos. Reine Browser-Ansicht: 8,1. Skripte: `.claude/skills/garment-3d/scripts/schnitt/aermellos/folie17/`.
+
+Verlauf: 7,6 / 7,9 / 8,0 / 8,1. Danach wurde nur noch die Kante am Kragen geglättet und erneut mit 8,1 bestätigt. Je Ansicht im Browser: vorn 8,2, schräg vorn 8,1, Seite 7,9, schräg hinten 8,1, hinten 8,2. Der Prüfer hat Standbilder bewertet, nicht die laufende Drehung.
+
+Annahmen:
+- Der Katalog zeigt keine Seitenansicht. Seitenprofil, Seitennaht und die Tiefe des Armlochs sind ergänzt.
+- Das eingewebte Etikett im Kragen ist wie bei den anderen Shirts weggelassen.
+
+Offen für eine höhere Note:
+- Armloch von der Seite mit vier leichten Ecken, Steppnaht unten als flaches V.
+- Innenseite links und rechts der Seitennaht unterschiedlich hell.
+- Achselecke vorn etwas zu tief.
 
 ## Prüfung im Browser
 

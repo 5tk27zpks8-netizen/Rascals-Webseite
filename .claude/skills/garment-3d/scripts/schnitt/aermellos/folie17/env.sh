@@ -1,0 +1,3 @@
+export ORT=1.25 TEE_KF=0.47 TEE_KB=0.42 TEE_HALSV=6
+export TEE_HELL=1.26
+export TEE_SV=-0.0034
