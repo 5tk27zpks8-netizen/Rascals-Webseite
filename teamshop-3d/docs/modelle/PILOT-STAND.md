@@ -18,6 +18,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Cropped Shirt ärmellos, gewaschen | 17 | 4 | **8,1** | 8,1 | 8,2 | 8,4 | 8,1 | 8,1 | – |
 | T-Shirt mit Spieler-Motiv | 61 | 4 | **8,1** | 7,9 | 8,0 | 8,6 | 8,1 | 8,1 | 8,1 |
 | Sweater Oversize | 46 | 3 | **8,1** | 8,1 | 8,3 | 8,3 | 8,2 | 8,2 | – |
+| Sweater grau | 9 | 4 | **8,0** | 8,0 | 8,1 | 8,2 | 8,1 | 8,1 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -138,6 +139,21 @@ Offen für eine höhere Note:
 - Ärmelende von der Seite noch leicht knollig.
 - Achselnaht endet mit einem Knick, der Schatten daneben ist etwas breit.
 - Bundecken vorn etwas runder als im Foto, HELLENSTEIN rund 5 Bildpunkte zu tief.
+
+## Sweater grau (Folie 9): 8,0/10 erreicht (Runde 4)
+
+Zweites Teil mit langen Ärmeln. Das Katalogbild ist nur 767 × 514 Pixel groß und zeigt Vorder- und Rückseite nebeneinander. RASCALS ist aus dem Foto nachgezeichnet, HELLENSTEIN in der Schrift Graduate an das Foto angepasst, der Helm stammt aus dem offiziellen Vereinslogo. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie9/`.
+
+Verlauf: qa1 = 7,7 (im Browser 7,6), qa2 = 8,0 knapp (8,0 knapp), qa3 = 8,0 (8,0), qa4 = 8,0 (8,0).
+
+Je Ansicht im Browser: vorn 8,2, schräg vorn 8,1, Seite 7,8 und 7,9, schräg hinten 8,0, hinten 8,1. Schnitt 8,03.
+
+Annahmen: Für die Seite und das Innere gibt es kein Foto. Das eingewebte Markenetikett ist nicht nachgebaut.
+
+Offen für eine höhere Note:
+- Ärmel von der Seite etwas zu glatt, hinten drei dunklere Flecken.
+- Schultern hinten breiter als im Foto, die Vorderansicht hat Vorrang.
+- Auf einer echten Grafikkarte noch nicht geprüft. Die Software-Grafik im Container zeigt mit Kantenglättung feine dunkle Punkte, die nicht im Netz liegen.
 
 ## Prüfung im Browser
 
