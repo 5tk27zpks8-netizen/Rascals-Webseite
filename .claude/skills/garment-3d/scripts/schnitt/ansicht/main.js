@@ -4,7 +4,7 @@ import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 const M=window.MODELLE, c=document.getElementById('c');
-const r=new THREE.WebGLRenderer({canvas:c,antialias:!location.hash.includes('noaa'),alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(Math.min(devicePixelRatio,2)); r.toneMapping=THREE.LinearToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;
+const r=new THREE.WebGLRenderer({canvas:c,antialias:!location.hash.includes('noaa'),alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(Math.min(devicePixelRatio,location.hash.includes('ss')?4:2)); r.toneMapping=THREE.LinearToneMapping; r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFShadowMap;
 const s=new THREE.Scene(), cam=new THREE.PerspectiveCamera(24,1,.1,20), ctl=new OrbitControls(cam,c); ctl.enableDamping=true; ctl.enablePan=false; ctl.minPolarAngle=.6; ctl.maxPolarAngle=2.1; ctl.autoRotateSpeed=1.6;
 const rig=new THREE.Group(); s.add(rig);
 // Licht wie im Prüfrenderer, folgt der Kamera
