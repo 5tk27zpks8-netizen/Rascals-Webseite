@@ -6,7 +6,8 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 |---|---|---|---|---|---|---|---|---|---|
 | Hoodie Navy (Rascals-Schriftzug) | 7 | 18 | **8** | 8 | 7 | 8 | 8 | 7 | 8 |
 | Oversize washed | 16 | 17 | **8,3** | 8,4 | 8,3 | 9 | 8,8 | 7,6 | 8 |
-| Cap gebogen mit Helmlogo | 39 | 3 | **8** | 7 | 8 | 8 | 8 | 8 | 7 |
+| Cap gebogen mit Helmlogo, Metallschnalle | 39 | 7 | **8** | 8 | 7 | 8 | 8 | 7 | 8 |
+| Cap gebogen mit Helmlogo, ohne Verschluss | 39 | 7 | **8** | 8 | 7 | 8 | 8 | 8 | 8 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -71,8 +72,12 @@ Die Cap ist parametrisch gebaut, weil das Katalogfoto für TRELLIS zu klein ist:
 - gestickter Aufnäher aus dem Vereinsmotiv
 - Ösen und Schweißband
 
-Offen für eine 10:
-- Das Rot hat noch leicht zu viel Blau.
-- Die Hinterkante unten ist zu steil.
-- Die Panelwölbung ist kaum zu sehen.
-- Der Verschluss ist eine Katalogslücke.
+Zwei Varianten nach Auskunft des Auftraggebers: mit Metallschnalle und hinten geschlossen.
+
+Reine Browser-Ansicht in Runde 7: Schnalle 7, ohne Verschluss 8 (knapp). Danach behoben, aber noch nicht neu benotet:
+- eckige Blöcke im dunklen Stoff durch Bildkompression
+- helle Pünktchen an der Riemenschlaufe
+- Schirm heller als die Krone
+- Riemenende unter der Einfassung
+
+Annahmen: Silberfarbe, Riemen und Form der Schnalle. Im Katalog ist die Rückseite nicht zu sehen.

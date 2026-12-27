@@ -2,6 +2,8 @@
 1. Blender exportiert 'Sheen Weight' nicht; KHR_materials_sheen steht dann auf 1.0 (grauer Schimmer). -> sheenColorFactor = SHEEN
 2. Bildmodus CLIP gibt es in glTF nicht, der Rand wird verschmiert. -> Bilder von BLEND-Materialien bekommen ringsum
    einen Rand P (transparent bzw. neutrale Normale), die UVs dieser Flaechen werden passend verkleinert.
+3. Dunkle Stofffarben zeigen nach der WebP-Kompression Bloecke. -> Textur wird aufgehellt gespeichert,
+   baseColorFactor dunkelt sie wieder ab (Bild bleibt gleich, Kompressionsfehler schrumpfen).
 Aufruf: python3 glb_browserfest.py ein.glb aus.glb [SHEEN=0.08]   (nur einmal je Datei anwenden)"""
 import io, json, struct, sys
 import numpy as np
@@ -51,6 +53,22 @@ for k, m in enumerate(j['materials']):
             bin_[s:s + u.nbytes] = u.tobytes()
             if 'min' in ac:
                 for q_ in ('min', 'max'): ac[q_] = [(z + P) / (1 + 2 * P) for z in ac[q_]]
+lin = lambda c: np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4); srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - .055)
+hell = {}
+for m in j['materials']:
+    pb = m.get('pbrMetallicRoughness', {}); t = pb.get('baseColorTexture')
+    if m.get('alphaMode') == 'BLEND' or not t: continue
+    t = j['textures'][t['index']]; i = t.get('extensions', {}).get('EXT_texture_webp', t)['source']
+    if i not in hell:
+        im = j['images'][i]; v = j['bufferViews'][im['bufferView']]; s = v.get('byteOffset', 0)
+        a = lin(np.array(Image.open(io.BytesIO(bytes(bin_[s:s + v['byteLength']]))).convert('RGB')) / 255.); k = np.percentile(a.reshape(-1, 3), 99.8, axis=0) * 1.6
+        hell[i] = None
+        if k.max() < .5:
+            q = io.BytesIO(); Image.fromarray((srgb(np.clip(a / k, 0, 1)) * 255).round().astype(np.uint8)).save(q, 'PNG'); im['mimeType'] = 'image/png'
+            while len(bin_) % 4: bin_.append(0)
+            v['byteOffset'] = len(bin_); v['byteLength'] = len(q.getvalue()); bin_.extend(q.getvalue()); hell[i] = k; print(im.get('name'), 'aufgehellt, Faktor', k.round(4))
+    if hell[i] is not None:
+        f = pb.get('baseColorFactor', [1, 1, 1, 1]); pb['baseColorFactor'] = [float(f[c] * hell[i][c]) for c in range(3)] + [f[3]]
 while len(bin_) % 4: bin_.append(0)
 j['buffers'][0]['byteLength'] = len(bin_); J = json.dumps(j, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4)
 open(sys.argv[2], 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(J) + len(bin_)) + struct.pack('<I4s', len(J), b'JSON') + J + struct.pack('<I4s', len(bin_), b'BIN\0') + bin_)

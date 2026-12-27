@@ -1,7 +1,7 @@
 import base64,json,subprocess,sys
 T='/home/user/Rascals-Webseite/teamshop-3d'; A=T+'/assets-src/trellis/'
 subprocess.run([T+'/node_modules/.bin/esbuild','main.js','--bundle','--minify','--format=iife','--outfile=main.min.js'],check=True,env={'NODE_PATH':T+'/node_modules','PATH':'/usr/bin:/bin:/usr/local/bin:/opt/node22/bin'})
-L=[('shirt','oversize-washed','Oversize-Shirt washed','Shirt',.49),('hoodie','hoodie-navy-college','Hoodie Navy','Hoodie',float(sys.argv[1])),('cap','cap-gebogen-helm','Cap mit Helmlogo','Cap',float(sys.argv[2]))]
+L=[('shirt','oversize-washed','Oversize-Shirt washed','Shirt',.49),('hoodie','hoodie-navy-college','Hoodie Navy','Hoodie',float(sys.argv[1])),('schnalle','cap-gebogen-helm-schnalle','Cap mit Metallschnalle','Cap mit Schnalle',float(sys.argv[2])),('cap','cap-gebogen-helm','Cap ohne Verschluss','Cap ohne Verschluss',float(sys.argv[2]))]
 M={k:dict(titel=t,kurz=s,exp=e,glb=base64.b64encode(open(A+f+'.web.glb','rb').read()).decode()) for k,f,t,s,e in L}
 html='''<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rascals 3D-Modelle zum Drehen</title><style>
 html,body{margin:0;height:100%;overflow:hidden;background:#e9eaec;color:#14181f;font:500 16px/1.3 system-ui,sans-serif}#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#c:active{cursor:grabbing}

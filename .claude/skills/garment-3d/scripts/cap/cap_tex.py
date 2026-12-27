@@ -8,7 +8,7 @@ G=json.load(open(D+'cap_geo.json'))            # Maße aus cap_geo.py (Umfang je
 MOTIV=sys.argv[1]
 rng=np.random.default_rng(7)
 _l=lambda c: np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4); _s=lambda c: np.where(c<=0.0031308,c*12.92,1.055*c**(1/2.4)-0.055)
-NAVY=np.array([float(x) for x in os.environ.get('CAP_NAVY','20,27,46').split(',')])/255.
+NAVY=np.array([float(x) for x in os.environ.get('CAP_NAVY','31,37,52').split(',')])/255.
 
 def twill(W,H,mm_per_px):
     y,x=np.mgrid[0:H,0:W].astype(np.float32)
@@ -25,13 +25,15 @@ def stitches(d_across, s_along, w_mm, len_mm, gap_mm):
     return line*seg
 
 # ---------- Krone: u = Umfangswinkel (Front Mitte u=0,5), v = Höhe s (0 unten, 1 oben)
-W,H=4096,1024
+W,H=4096,1280
 v=(1-(np.arange(H)+0.5)/H)[:,None]*np.ones((1,W)); u=((np.arange(W)+0.5)/W)[None,:]*np.ones((H,1))
+ARC=v*G['arc'][-1]; v=np.interp(ARC,np.array(G['arc']),np.array(G['s']))     # Textur laeuft nach Bogenlaenge, gleicher Stoffmassstab bis zum Knopf
 C=np.interp(v,np.array(G['s']),np.array(G['circ']))          # Umfang (m) je Höhe
-ARC=np.interp(v,np.array(G['s']),np.array(G['arc']))         # Bogenlänge vom Rand (m)
-mm_u=G['circ'][0]*1000/W; t,n,slub=twill(W,H,mm_u)
+mm_u=G['circ'][0]*1000/W; _t,_n,_sl=twill(2048,2048,0.15)
+_k=np.floor(u*6); _x=((u*6-_k-0.5)/6*C*1000+61+37*_k)/0.15; _y=(ARC*1000)/0.15       # je Panel eigener Fadenlauf in mm
+t,n,slub=[cv2.remap(q.astype(np.float32),_x.astype(np.float32),_y.astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT) for q in (_t,_n,_sl)]
 h=0.5+0.18*(t-0.5)+0.05*n
-alb=np.ones((H,W,3))*NAVY*(1+0.035*slub[...,None]+0.02*n[...,None])
+alb=np.ones((H,W,3))*NAVY*(1+0.012*slub[...,None]+0.02*n[...,None])
 seam_h=np.zeros((H,W)); stitch=np.zeros((H,W))
 for k in range(6):
     uk=np.mod(0.5+k/6,1.0); du=np.abs(np.mod(u-uk+0.5,1)-0.5); d=du*C*1000        # mm quer zur Naht
@@ -39,7 +41,7 @@ for k in range(6):
     s_al=ARC*1000
     for off in (-2.6,2.6):
         stitch=np.maximum(stitch,stitches(d-np.sign(off)*0-off,s_al,0.55,2.4,0.9))
-top=v>0.93                                                     # unter dem Knopf keine Stiche
+top=v>0.9975                                                     # unter dem Knopf keine Stiche
 stitch[top]=0; seam_h=np.minimum(seam_h,1)
 # Schweißband-Steppreihe rund um den Rand (ca. 8 mm über der Kante)
 d_base=(ARC*1000-8.0); sb=stitches(d_base,u*C*1000,0.55,2.6,1.0); stitch=np.maximum(stitch,sb)
@@ -53,7 +55,7 @@ for k in range(6):
 h=h+0.55*eye-0.6*hole
 alb=alb*(1+0.28*eye[...,None])*(1-0.75*hole[...,None])
 h=h-0.55*seam_h+0.35*stitch
-alb=alb*(1-0.30*seam_h[...,None])*(1+0.22*stitch[...,None])
+alb=alb*(1-0.30*seam_h[...,None])*(1+0.36*stitch[...,None])
 def normal_map(hh,strength):
     gx=cv2.Sobel(hh.astype(np.float32),cv2.CV_32F,1,0,ksize=3)/8; gy=cv2.Sobel(hh.astype(np.float32),cv2.CV_32F,0,1,ksize=3)/8
     N=np.dstack([-gx*strength,gy*strength,np.ones_like(gx)]); N/=np.linalg.norm(N,axis=-1,keepdims=True)
@@ -65,18 +67,19 @@ save('crown',alb,h)
 
 # ---------- Schirm: u = Winkel entlang der Ansatzkante, v = 0 Ansatz .. 1 Außenkante
 W2,H2=2048,1024
-v2=((np.arange(H2)+0.5)/H2)[:,None]*np.ones((1,W2)); u2=((np.arange(W2)+0.5)/W2)[None,:]*np.ones((H2,1))
+v2=(1-(np.arange(H2)+0.5)/H2)[:,None]*np.ones((1,W2)); u2=((np.arange(W2)+0.5)/W2)[None,:]*np.ones((H2,1))
 L=np.interp(u2,np.array(G['bu']),np.array(G['bL']))         # Schirmlänge je u (m)
 de=(1-v2)*L*1000                                            # mm bis Außenkante
 along=u2*G['brim_edge_len']*1000
 t2,n2,slub2=twill(W2,H2,G['brim_edge_len']*1000/W2)
 st=np.zeros((H2,W2))
-for k in range(int(os.environ.get('CAP_BRIM_ROWS','6'))):
-    st=np.maximum(st,stitches(de-(4.0+k*5.5),along,0.55,2.6,1.0))
+for k in range(int(os.environ.get('CAP_BRIM_ROWS','7'))):
+    st=np.maximum(st,stitches(de-(4.5+k*8.0),along,0.55,2.6,1.0))
 st*= (L*1000>de+6)                                          # nur auf dem Schirm, nicht am Ansatz
 edge=np.exp(-(de/1.2)**2)
 h2=0.5+0.18*(t2-0.5)+0.05*n2+0.35*st-0.25*edge
-alb2=np.ones((H2,W2,3))*NAVY*(1+0.035*slub2[...,None]+0.02*n2[...,None])*(1+0.22*st[...,None])*(1-0.12*edge[...,None])
+alb2=np.ones((H2,W2,3))*NAVY*(1+0.012*slub2[...,None]+0.02*n2[...,None])*(1+0.40*st[...,None])*(1-0.12*edge[...,None])
+alb2=_s(_l(np.clip(alb2,0,1))*np.array([float(x) for x in os.environ.get('CAP_BRIM_MUL','0.80,0.80,0.80').split(',')]))
 save('brim',alb2,h2)
 
 # ---------- Stickerei-Patch aus dem Katalogmotiv

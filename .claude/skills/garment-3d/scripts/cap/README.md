@@ -8,4 +8,21 @@ Parametrisch gebaut, weil das Katalogfoto nur 161 px groß ist (für TRELLIS zu 
 - `cap_sheet.py`: Vergleichsbogen und 8-Winkel-Bogen.
 - `run_cap.sh`: ganze Kette.
 
-Offen (Katalogslücke): Verschluss hinten ist auf dem Foto nicht zu sehen; die Krone ist hinten geschlossen modelliert.
+- `cap_schnalle.py`, `cap_schnalle_tex.py`: Variante mit Metallschnalle (Ausschnitt hinten, Einfassung, Stoffriemen als Schlaufe um den Steg, gebürstetes Metall).
+
+Zwei Varianten, gleiche Grundform. Skripte dafür in ein Arbeitsverzeichnis kopieren, je Variante eines:
+
+    CAP_NAME=cap-gebogen-helm bash run_cap.sh
+    CAP_VERSCHLUSS=schnalle CAP_NAME=cap-gebogen-helm-schnalle CAP_NAH=1 bash run_cap.sh
+
+Danach für das Web:
+
+    python3 ../schnitt/glb_browserfest.py X.glb f.glb
+    gltf-transform webp f.glb X.glb --quality 92
+    gltf-transform optimize X.glb X.web.glb --compress meshopt --texture-compress webp --texture-size 2560 --simplify false
+
+Gelernt:
+- Sehr dunkle Stofffarben bekommen durch WebP sichtbare Blöcke. `glb_browserfest.py` speichert die Textur hell und dunkelt über `baseColorFactor` ab.
+- Farbton im Browser gegen das Katalogfoto messen, nicht nur im Blender-Bild.
+
+Annahmen: Der Kunde hat die Metallschnalle bestätigt. Silberfarbe, Riemen und Schnallenform sind nicht belegt.
