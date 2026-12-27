@@ -5,7 +5,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Pilot | Folie | Runden | Gesamt | Form | Stoff | Druck/Logo | Rückseite | Details | Echt |
 |---|---|---|---|---|---|---|---|---|---|
 | Hoodie Navy (Rascals-Schriftzug) | 7 | 18 | **8** | 8 | 7 | 8 | 8 | 7 | 8 |
-| Oversize washed | 16 | 14 | **7** | 8 | 7 | 8 | 8 | 7 | 7 |
+| Oversize washed | 16 | 17 | **8,3** | 8,4 | 8,3 | 9 | 8,8 | 7,6 | 8 |
 | Cap gebogen mit Helmlogo | 39 | 3 | **8** | 7 | 8 | 8 | 8 | 8 | 7 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
@@ -22,6 +22,24 @@ Offen für eine höhere Note:
 - Umgeschlagene Kapuzenkante vorn dunkler als im Foto.
 
 Der Markenaufnäher in der Kapuze fehlt absichtlich.
+
+## Oversize washed: 8,3/10 erreicht (Runde 17)
+
+Neu aufgebaut ohne TRELLIS: Vorderteil, Rückenteil und Ärmel sind Schnittteile, deren Kanten im Katalogfoto gemessen wurden. Jeder Punkt des Netzes kennt seine Stelle im Foto, dadurch sitzen Waschung und Nähte genau. Skripte: `.claude/skills/garment-3d/scripts/schnitt/`.
+
+Verlauf: Runde 14 = 7, Runde 15 = 7,5, Runde 16 = 8,2, Runde 17 = 8,3.
+
+Offen für eine höhere Note:
+- Dunkle Striche an der inneren Ärmelecke, beim Heranzoomen in den Schrägansichten sichtbar.
+- Ärmelnaht oben auf der Schulter rund 40 Pixel unterbrochen (Seitenansichten).
+- Rumpf in der reinen Seitenansicht etwas flach.
+- Ärmelaußenkante mit leichten Knicken.
+
+Der Markenaufnäher im Kragen fehlt absichtlich.
+
+## Prüfung im Browser
+
+Alle drei Modelle liefen in einer drehbaren WebGL-Ansicht (three.js, Chromium, Software-Rendering). Dabei fielen an der Cap zwei Exportfehler auf, die im Blender-Bild nicht zu sehen waren: grauer Schimmer und verschmierter Logorand. Beide sind mit `schnitt/glb_browserfest.py` behoben. Eine Bildrate auf echter Grafikhardware ist noch nicht gemessen.
 
 ## Stand nach Runde 5 (Verlauf)
 

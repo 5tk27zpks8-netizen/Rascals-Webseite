@@ -37,6 +37,9 @@ Aufruf aus `teamshop-3d/` mit System-Python (numpy, scipy, Pillow, opencv-python
 - Laufzeit: `garmentMaterial.ts` färbt den Stoff in der Grundfarbe und legt die Motive vorn/hinten auf; an den
   Flanken blenden sie aus. Produkte mit Katalogtextur bekommen keine zusätzlichen Decals.
 
+## Oberteile 1:1 aus Schnittteilen (bevorzugt)
+Siehe `scripts/schnitt/README.md`: gemessene Schnittkanten aus dem Katalogfoto statt TRELLIS, danach Browserprüfung.
+
 ## Alles bauen
 `cd teamshop-3d && bash ../.claude/skills/garment-3d/scripts/build_all.sh [base ...]` → `public/modelle/*.glb` (meshopt), `src/data/bases.json`, Budgetprüfung (`collect_bases.py`, Abbruch bei Überschreitung).
 
