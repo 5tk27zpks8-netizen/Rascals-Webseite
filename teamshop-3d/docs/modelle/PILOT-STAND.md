@@ -20,6 +20,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Sweater Oversize | 46 | 3 | **8,1** | 8,1 | 8,3 | 8,3 | 8,2 | 8,2 | – |
 | Sweater grau | 9 | 4 | **8,0** | 8,0 | 8,1 | 8,2 | 8,1 | 8,1 | – |
 | Sweater Navy | 8 | 3 | **8,0** (knapp) | 8,1 | 8,2 | 8,3 | 8,1 | 7,9 | – |
+| B&C Langarmshirt Navy | 45 | 2 | **8,0** (knapp) | 8,0 | 8,1 | 8,4 | 8,0 | 7,8 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -170,6 +171,22 @@ Offen für eine höhere Note:
 - Kleine Welle im Umriss über dem Bund in der Seitenansicht.
 - Ärmel von der Seite im oberen Teil zu glatt.
 - Dunkler Punkt am Nahtende in der Achsel, kleine Kerbe am Kragenansatz.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## B&C Langarmshirt Navy (Folie 45): 8,0/10 erreicht (Runde 2)
+
+Der Katalog zeigt nur die Vorderseite. Der Druck ist das Vereinslogo aus dem Motivordner, Teil für Teil deckungsgleich auf das Foto gelegt. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie45/`.
+
+Verlauf: qa1 = 7,7 (im Browser 7,7), qa2 = 8,0 (8,0). Die 8,0 ist knapp, der Schnitt der Ansichten liegt bei 8,00.
+
+Je Ansicht im Browser: vorn 8,2, schräg vorn 8,1 und 8,0, Seite 7,9 und 7,8, schräg hinten 8,0 und 8,0, hinten 8,0.
+
+Annahmen: Rücken und Seiten sind ergänzt, der Rücken ist ohne Druck. Das weiße Nackenetikett und das B&C-Logo sind nicht nachgebaut. Im Katalogbild steht „KING Crew Neck Sweat“, die Folie nennt das Teil Langarmshirt.
+
+Offen für eine höhere Note:
+- Kleine dunkle Punkte in den Achseln.
+- Leichte Delle am Kragenansatz von der Seite, kleine Kerben am Kragen.
+- Oberarm von der Seite glatt.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
