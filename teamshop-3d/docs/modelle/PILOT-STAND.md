@@ -12,6 +12,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Cap gebogen mit Schriftzug, ohne Verschluss | 40 | 4 | **8** | 8 | 8 | 8 | 8 | 8 | 7,5 |
 | Cap flacher Schirm mit Helmlogo, ohne Verschluss | 37 | 3 | **8** | 8 | 8 | 8 | 7 | 8 | 7 |
 | Cap flacher Schirm mit Schriftzug, ohne Verschluss | 38 | 1 | **8** (knapp) | 8 | 8 | 8 (knapp) | 7 | 8 | 7 |
+| Washed T-Shirt Navy | 12 | 6 | **8,1** | 8 | 8 | 8,5 | 8 | 8,3 | 8,1 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -41,6 +42,20 @@ Offen für eine höhere Note:
 - Ärmelaußenkante mit leichten Knicken.
 
 Der Markenaufnäher im Kragen fehlt absichtlich.
+
+## Washed T-Shirt Navy (Folie 12): 8,1/10 erreicht
+
+Aus Schnittteilen gebaut wie das Oversize-Shirt, aber nur mit einem Vorderfoto. Reine Browser-Ansicht: 8,0. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/`.
+
+Verlauf: 7 / 7,5 / 7,7 / 7,8 / 8,0 / 8,1.
+
+Annahme: Der Katalog zeigt keine Rückseite, deshalb ist sie ohne Druck gebaut. Rücken- und Seitenfalten sind gezeichnet und nicht aus einem Foto gemessen.
+
+Offen für eine höhere Note:
+- Schwacher heller Fleck am hinteren rechten Ärmel.
+- Schatten unter der Achsel endet in der hinteren Schrägansicht etwas kantig.
+- Hintere Ärmelfalten wirken gesprenkelt, Seitenfalten sind sehr dezent.
+- Schulter etwas glatter als der Ärmel daneben.
 
 ## Prüfung im Browser
 
