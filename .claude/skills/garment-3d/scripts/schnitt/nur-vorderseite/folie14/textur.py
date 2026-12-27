@@ -89,9 +89,9 @@ for _k in range(3,7):
     _m=INS==_k; _ys=np.where(_m.any(1))[0]; _y0,_y1=_ys[0],_ys[-1]+1; _xl=gaussian_filter(_m[_y0:_y1].argmax(1).astype(float),6,mode='nearest'); _nx_=430; _Y,_X=np.mgrid[0:_y1-_y0,0:_nx_].astype(np.float32); _xa=(_X+_xl[:,None]).astype(np.float32)
     _hol=lambda A,x_,y_: cv2.remap(A[_y0:_y1].astype(np.float32),x_,y_,cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)
     _S=_hol(L,_xa,_Y); _M=(_hol(_m.astype(np.float32),_xa,_Y)>0.9).astype(np.float32); _bl=lambda A,sx,sy: cv2.GaussianBlur(A,(0,0),sigmaX=sx,sigmaY=sy)
-    _LP=_bl(_S*_M[...,None],4,48)/np.maximum(_bl(_M,4,48),1e-3)[...,None]; _hm=_hol(((NA_[...,2]==2)*(1-ss(0.052,0.064,NA_[...,0]))).astype(np.float32),_xa,_Y); _HP=(_S-_LP)*(_M*(1-_hm))[...,None]
-    _de=14*np.log1p(np.exp((_GR-_X)/14)); _HE=cv2.remap(_HP,_X+_de*1.0,_Y-_de*0.85,cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _wb=ss(2,45,_de)[...,None]; _HE=_HE*(1-_wb)+_bl(_HE,3.5,3.5)*_wb   # links der Grenze: Falte schräg nach oben weiterführen
-    _au=1-ss(_GR,_AN,_X); _fd=ss(8,_GR+18,_X); _ton=med+0.06; _N=_S*(1-_au[...,None])+(_ton+1.15*_HE*_fd[...,None])*_au[...,None]
+    _LP=_bl(_S*_M[...,None],4,48)/np.maximum(_bl(_M,4,48),1e-3)[...,None]; _hm=_hol(((NA_[...,2]==2)*(1-ss(0.056,0.092,NA_[...,0]))).astype(np.float32),_xa,_Y); _HP=(_S-_LP)*(_M*(1-_hm))[...,None]
+    _de=14*np.log1p(np.exp((_GR-_X)/14)); _vs=0 if _k<5 else (26 if _k==5 else -20); _st=1.15 if _k<5 else 0.80; _HE=cv2.remap(_HP,_X*(1 if _k<5 else 1.12)+_de*1.0,_Y+_vs*(1-ss(_GR,_AN,_X))-_de*(0.85 if _k<5 else 0.70),cv2.INTER_LINEAR,borderMode=cv2.BORDER_CONSTANT); _wb=ss(2,45,_de)[...,None]; _HE=_HE*(1-_wb)+_bl(_HE,3.5,3.5)*_wb   # links der Grenze: Falte schräg nach oben weiterführen
+    _au=1-ss(_GR,_AN,_X); _fd=ss(8,_GR+18,_X); _ton=med+0.06; _N=_S*(1-_au[...,None])+(_ton+_st*_HE*_fd[...,None])*_au[...,None]
     _yy1,_xx1=np.where(_m[_y0:_y1]); _q=(_xx1-_xl[_yy1]).astype(np.float32); _se=_q<_nx_-2; _yy1,_xx1,_q=_yy1[_se],_xx1[_se],_q[_se]; _z=lambda A: np.stack([map_coordinates(A[...,c],[_yy1,np.maximum(_q,0)],order=1,mode='nearest') for c in range(3)],-1)
     L[_yy1+_y0,_xx1]=_z(_N); AUS[_yy1+_y0,_xx1]=1-ss(_GR,_AN,_q); _wn=1-ss(4,_GR*0.6,_q); _alt=_ws[_yy1+_y0,_xx1]; _ws[_yy1+_y0,_xx1]=np.where(_q<_AN+30,_wn,_alt)
 AUS=AUS[ix[0],ix[1]]; L=L[ix[0],ix[1]]; _ws=_ws[ix[0],ix[1]]; w=np.where((ins>=3)&(ins<7),_ws,w)

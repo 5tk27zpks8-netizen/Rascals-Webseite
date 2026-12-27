@@ -3,7 +3,7 @@
 Baut ein rundum drehbares Shirt, wenn der Katalog nur die Vorderseite zeigt.
 
 1. `front.png` und `front_rgba.png` (freigestellt, 1088 x 1024) in einen Arbeitsordner legen, Konturen in `masse.py` messen.
-2. `python3 -I form.py`: Schnittteile, Tiefe, Falten aus dem Foto, Kragen.
+2. `python3 -I form.py`: Schnittteile, Tiefe, Falten aus dem Foto, Kragen. Bei Folie 14 ohne `-I` starten, weil `form.py` dort `blatt_code.py` und `sil.py` lädt (Schulter nach dem berechneten Umriss). `taille.py` misst Knicke im Umriss der Schrägansichten.
 3. `python3 druck.py <motiv.png>`: jedes Druckteil einzeln auf das Foto einpassen, `python3 nacken.py`: Nackenband und Nackendruck.
 4. `python3 rueckfoto.py`: Druck aus dem Foto nehmen, Rückseite mit eigenen Falten bauen. Braucht das Rückenfoto und `form.npz` von Folie 16 in `../tee/` als Faltenvorlage. Danach `form.py` noch einmal.
 5. `TEE_HELL=1.05 S=<arbeitsordner> T=<teamshop-3d> bash fertig.sh qaN`: Textur, Modell, Webversion, Browserbilder, Prüfordner. `bash pruef.sh qaN` zeigt kritische Stellen aufgehellt.

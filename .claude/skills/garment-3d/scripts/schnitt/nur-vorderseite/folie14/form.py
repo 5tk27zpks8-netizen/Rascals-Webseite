@@ -248,8 +248,6 @@ for c_,r_ in ((i0,-1),(i1,1)):   # erste Maschen der Schulternaht neben dem Krag
     for k_ in (1,2): _Xv[-1,c_+k_*r_]=_Xh[-1,c_+k_*r_]=a0_+(a3_-a0_)*k_/3.
 dd_,ii_=_KD(seam[:nf]).query(_Xv); q_=_Xv-seam[ii_]; b_=(q_*nor[ii_]).sum(-1); a_=(q_*_du[ii_]).sum(-1); e_=np.maximum(b_-np.maximum(-a_,0)*0.30,0)*(1-ss(0.02,0.07,dd_)); e_[-1]=0; e_=gaussian_filter(e_,2.0); e_[-1]=0; _Xv-=nor[ii_]*e_[...,None]; print('Brust am Kragen mm',round(float(e_.max()*1e3),2))   # vorn unter dem Kragen kein Wulst
 _ek=np.minimum(np.linalg.norm(seam[:nf]-seam[0],axis=1),np.linalg.norm(seam[:nf]-seam[nf-1],axis=1))[ii_]; b_=((_Xv-seam[ii_])*nor[ii_]).sum(-1); a_=((_Xv-seam[ii_])*_du[ii_]).sum(-1); e_=np.maximum(-0.10*np.maximum(-a_,0)-b_,0)*(1-ss(0.008,0.055,dd_))*ss(0.03,0.08,_ek); e_[-1]=0; e_=gaussian_filter(e_,1.5); e_[-1]=0; _Xv+=nor[ii_]*e_[...,None]; print('Brust an Kragen angeschlossen mm',round(float(e_.max()*1e3),2))
-_abh=np.r_[np.cumsum(np.linalg.norm(np.diff(_Xh[::-1],axis=0),axis=2),0)[::-1],np.zeros((1,_Xh.shape[1]))]   # hinten neben der Kragenecke: Schulterblatt füllt die Hohlkehle
-for k_ in (0,nf-1): c_=seam[k_]; f_=ss(0.0,0.026,_abh)*np.exp(-((_Xh[...,0]-c_[0])/0.045)**2)*np.exp(-((_Xh[...,2]-(c_[2]-0.024))/0.031)**2); _Xh[...,1]+=0.0090*f_; _Xh[...,0]+=np.sign(c_[0])*0.0060*f_
 for w_ in _W: w_[-1]=0
 for _ in range(int(os.environ.get('TEE_ECKM','40'))):   # Umgebung der Ecke nach dem Einrasten entspannen, Halsrand und Schulterlinie bleiben fest
     for X_,w_ in zip((_Xv,_Xh),_W): X_+=(0.25*(np.roll(X_,1,0)+np.roll(X_,-1,0)+np.roll(X_,1,1)+np.roll(X_,-1,1))-X_)*w_
@@ -257,8 +255,8 @@ for _ in range(0):
     for X_ in (_Xv,_Xh):
         dd_,ii_=_KD(seam).query(X_); q_=X_-seam[ii_]; a_=(q_*_du[ii_]).sum(-1); b_=(q_*nor[ii_]).sum(-1); e_=np.maximum(b_-(-0.0014+np.maximum(-a_-0.003,0)*0.55),0)*(1-ss(0.022,0.045,dd_)); e_=np.maximum(e_,gaussian_filter(e_,2.0)); X_-=nor[ii_]*e_[...,None]
     m_=0.5*(_Xv[-1,_sc]+_Xh[-1,_sc]); _Xv[-1,_sc]=m_; _Xh[-1,_sc]=m_
-for k_ in (0,nf-1):   # direkt unter der Kragenecke: Rückenteil läuft nach außen weg statt senkrecht nach unten
-    c_=seam[k_]; f_=ss(0.0,0.010,_abh)*np.exp(-((_Xh[...,0]-c_[0])/0.034)**2)*np.exp(-((_Xh[...,2]-(c_[2]-0.008))/0.017)**2); _c=np.arange(_Xh.shape[1]); f_=f_*np.exp(-(np.maximum(np.maximum(i0-_c,_c-i1),0)/3.0)**2)[None]; f_=gaussian_filter(f_,(2.0,1.2)); f_*=ss(0.0,0.007,_abh); _Xh[...,1]+=0.0060*f_; _Xh[...,0]+=np.sign(c_[0])*0.0060*f_
+np.savez('vorher.npz',Xh=_Xh,Xv=_Xv,seam=seam,nf=nf,i0=i0,i1=i1,NS=NS)
+exec(open('blatt_code.py').read())
 prof=[(-0.03,-0.0014),(0.0,0.0001),(0.03,0.0006),(0.10,0.0016),(0.25,0.0030),(0.45,0.0038),(0.65,0.0034),(0.82,0.0027),(0.93,0.0015),(0.985,-0.0002),(1.0,-0.0022),(0.985,-0.0042),(0.93,-0.0058),(0.80,-0.0066),(0.5,-0.0074),(0.25,-0.0078),(0.05,-0.0080),(-0.06,-0.0078)]
 eck=np.minimum(np.linalg.norm(seam-seam[0],axis=1),np.linalg.norm(seam-seam[nf-1],axis=1)); dk=1-float(os.environ.get('TEE_DK','0.2'))*np.exp(-(eck/0.045)**2); dk[nf:]=np.minimum(dk[nf:],0.6); dk=np.stack([gaussian_filter1d(dk,6,mode='wrap')],1)
 _kd=float(os.environ.get('TEE_KRD','0.34'))   # Kragen flach wie im Foto
@@ -280,6 +278,8 @@ for k_ in ('rumpf_v','rumpf_h'):
     a_=_sst(0.72,0.90,t_)*_sst(-0.43,-0.30,z_)*(1-_sst(-0.13,-0.045,z_)); g_=lambda y0,b: np.exp(-0.5*((y_-y0)/b)**2)
     m_=g_(-0.030+0.06*(z_+0.2)*s_+0.004*np.sin(z_*15),0.0125)*(1-0.5*_sst(-0.12,-0.36,z_))+0.85*g_(0.034-0.09*(z_+0.2)+0.004*np.sin(z_*12+1),0.0135)
     X_[...,0]-=s_*_ff*a_*m_; X_[...,0]+=s_*0.0025*a_*g_(0.0,0.012)*(t_<0.999)
+for k_ in ('rumpf_v','rumpf_h'):   # Taille: Querkerben an der Seite in Laufrichtung des Stoffs glätten, sonst knickt der Umriss in der Schrägansicht
+    X_=out[k_]['X']; n_=NS; B_=X_[:n_]; W_=np.where(B_[...,0]>0,B_[:,-1:,0],-B_[:,:1,0]); t_=np.abs(B_[...,0])/np.maximum(W_,1e-6); w_=ss(0.30,0.52,t_)*ss(-0.215,-0.16,B_[...,2])*(1-ss(0.05,0.10,B_[...,2])); G_=np.stack([gaussian_filter1d(B_[...,k],6.0,axis=0,mode='nearest') for k in range(3)],-1); G_[...,2]=B_[...,2]; X_[:n_]=B_+(G_-B_)*w_[...,None]
 np.savez('form.npz',kragen=KR,kragen_ph=kph,prof=np.array(prof),nf=nf,u=u,v=v,NS=NS,NA=NA,NU=NU,NQ=NQ,i0=i0,i1=i1,seam=seam,kdir=_du,knor=nor,
   **{k+'_'+q:w[q] for k,w in out.items() for q in ('P','Ph','D','X')})
 for k,w in out.items(): print(k,w['X'].shape,'x %.3f..%.3f y %.3f..%.3f z %.3f..%.3f'%tuple(f(w['X'][...,i]) for i in range(3) for f in (np.min,np.max)))
