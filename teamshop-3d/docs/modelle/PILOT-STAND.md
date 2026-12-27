@@ -14,6 +14,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Cap flacher Schirm mit Schriftzug, ohne Verschluss | 38 | 1 | **8** (knapp) | 8 | 8 | 8 (knapp) | 7 | 8 | 7 |
 | Washed T-Shirt Navy | 12 | 6 | **8,1** | 8 | 8 | 8,5 | 8 | 8,3 | 8,1 |
 | T-Shirt schwarz mit Helmlogo | 14 | 5 | **8,0** (knapp) | 8 | 8,1 | 8,6 | 7,9 | 7,9 | – |
+| Oversize T-Shirt schwarz, Ton-in-Ton-Schriftzug | 15 | 3 | **8,0** (knapp) | 8 | 8 | 8 | 8 | 8 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -71,6 +72,24 @@ Offen für eine höhere Note:
 - Kleine Stufe an den Kragenecken.
 - Armlochnaht auf der Brust nur als Haarlinie, im Foto liegen dort Falten.
 - Schulterspitze etwas kantiger als im Foto.
+
+## Oversize T-Shirt schwarz (Folie 15): 8,0/10 erreicht
+
+Gebaut wie das T-Shirt von Folie 14. Neu: Der Umriss-Schriftzug läuft über Brust und Ärmel. Er ist als Linien aus dem Foto nachgezogen, und die Strichbreite wird auf die Stofffläche umgerechnet, damit sie in der Achselfalte nicht dicker wird. Reine Browser-Ansicht: 8,0. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie15/`.
+
+Verlauf: 7,5 / 7,8 / 8,0. Je Ansicht im Browser: vorn 8,1, schräg vorn 8,0 und 7,9, Seite 8,0 und 7,9, schräg hinten 7,9, hinten 8,0. Der Prüfer hat Standbilder bewertet, nicht die laufende Drehung.
+
+Annahmen:
+- Der Katalog zeigt keine Rückseite, deshalb ist sie ohne Druck gebaut.
+- Das Katalogfoto ist unten abgeschnitten. Der Saum ist ergänzt.
+- Teile von R und S liegen im Foto verdeckt in der Achselfalte. Sie sind ergänzt.
+- Das eingewebte Etikett im Kragen ist weggelassen.
+
+Offen für eine höhere Note:
+- Einzelne Striche von R und S sind von vorn etwas dünner als die übrigen.
+- Leichte Ecke in der Brustlinie von der Seite.
+- Kleine Stufe an den Kragenecken.
+- Saumnaht vorn mit kleinen Lücken.
 
 ## Prüfung im Browser
 
