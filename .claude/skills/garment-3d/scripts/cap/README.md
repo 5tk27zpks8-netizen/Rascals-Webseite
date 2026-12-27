@@ -1,4 +1,4 @@
-# Cap mit gebogenem Schirm (Katalog Folien 37, 39 und 40)
+# Cap mit gebogenem Schirm (Katalog Folien 37 bis 40)
 
 Parametrisch gebaut, weil das Katalogfoto nur 161 px groß ist (für TRELLIS zu klein) und eine Cap aus genäht-geometrischen Teilen besteht.
 
@@ -23,7 +23,7 @@ Danach für das Web:
     gltf-transform webp f.glb X.glb --quality 92
     gltf-transform optimize X.glb X.web.glb --compress meshopt --texture-compress webp --texture-size 2560 --simplify false
 
-Folie 37 (flacher Schirm): `. ./folie37.env.sh`, `CAP_NAME=cap-flach-helm`. Die Maße stammen aus `fit.py`.
+Folien 37 und 38 (flacher Schirm): `. ./folie37.env.sh` mit `CAP_NAME=cap-flach-helm` oder `. ./folie38.env.sh` mit `CAP_NAME=cap-flach-schriftzug`. Die Maße stammen aus `fit.py`.
 
 Gelernt:
 - Neue Kappenform nicht schätzen: `fit.py` passt Form und Kamera an den Umriss im Foto an. Ein einzelnes Foto trennt Breite und Tiefe nicht, deshalb das Kopfoval (Tiefe etwa 1,12 x Breite) vorgeben.

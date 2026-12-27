@@ -126,7 +126,7 @@ if GLATT:                                                     # jede Farbflaeche
     for k in range(K):
         nn_,lb=cv2.connectedComponents((full==k).astype(np.uint8)); gz=np.bincount(lb.ravel()); klein=np.isin(lb,np.nonzero(gz<2500)[0])&(lb>0)
         if klein.any(): TEILE.append((klein,angs[k%len(angs)]))
-        for q,i_ in enumerate([i for i in range(1,nn_) if gz[i]>=2500]): TEILE.append((lb==i_,[22,-28,48,-8,64,-50,8][q%7] if k!=dk else 0))
+        for q,i_ in enumerate([i for i in range(1,nn_) if gz[i]>=2500]): TEILE.append((lb==i_,([32,24,38,28,42,26,34][q%7] if cen[k].min()>0.45 else [22,-28,48,-8,64,-50,8][q%7]) if k!=dk else 0))
 FAD=float(os.environ.get('CAP_FADEN_MM','0.38'))
 for m,wink in TEILE:
     m=m.astype(np.uint8)
@@ -141,7 +141,7 @@ for m,wink in TEILE:
     nz=cv2.GaussianBlur(nz,(0,0),sigmaX=9,sigmaY=0.8); nz=cv2.warpAffine(nz,Mrot,(nz.shape[1],nz.shape[0]),borderMode=cv2.BORDER_REFLECT)
     nz=cv2.resize(nz,(PW,PH),interpolation=cv2.INTER_LINEAR); nz/=nz.std()+1e-6
     sheen=1.0+(0.17 if GLATT else 0.11)*np.cos(2*th-np.radians(70))                  # Fadenglanz hängt von der Stichrichtung ab (anisotrop)
-    hh+=m*(0.75*dome+(0.24*ln+0.012*nz if GLATT else 0.10*ln+0.06*nz)); lines+=m*ln; shade+=m*(sheen*(1+0.07*nz)-1)
+    hh+=m*(0.75*dome+(0.24*ln*(np.where(full==dk,0.4,1)) +0.012*nz if GLATT else 0.10*ln+0.06*nz)); lines+=m*ln; shade+=m*(sheen*(1+0.07*nz)-1)
 edges=cv2.Canny(((full+1)*50).astype(np.uint8),20,40)>0 if GLATT else cv2.Canny((np.clip(rgbK,0,1)*255).astype(np.uint8),40,90)>0
 hh=np.where(cv2.dilate(edges.astype(np.uint8),np.ones((3,3),np.uint8))>0,hh*0.55,hh)   # Stichkanten zwischen Farben
 # Merrow-Kante: dichter Fadenwulst rund um den Aufnäher, Stiche quer zur Kante (Teilung ca. 1,1 mm)
@@ -151,7 +151,7 @@ sarc=np.arctan2((yy-cy),(xx-cx))*Rm; rope=0.5+0.5*np.cos(2*np.pi*sarc/1.1)
 prof=np.sqrt(np.clip(1-((dO-RIM/2)/max(RIM/2,1e-6))**2,0,1))
 hh=np.where(rim,0.25+0.6*prof*(0.92+0.08*rope),hh)
 rgb=np.where(rim[...,None],np.array([0.86,0.86,0.87])*(0.95+0.05*rope[...,None])*(0.85+0.15*prof[...,None]),rgb)
-rgbE=rgb*(0.88+0.14*lines[...,None])*(1+np.where(rim,0,shade)[...,None])
+rgbE=rgb*(0.88+0.14*lines[...,None])*(1+np.where(rim,0,shade*(np.where(rgb.min(-1)>0.5,0.5,1) if GLATT else 1))[...,None])
 al=np.clip(cv2.GaussianBlur(al,(0,0),2.0)*1.15,0,1)                # Fadenkante statt Vektorkante
 Image.fromarray((np.dstack([np.clip(rgbE,0,1),al])*255).round().astype(np.uint8),'RGBA').save(D+'patch_alb.png')
 Image.fromarray(normal_map(cv2.GaussianBlur(np.clip(0.3+0.7*hh,0,1)*al,(0,0),1.2),float(os.environ.get('CAP_PATCH_NS','14')))).save(D+'patch_nrm.png')
