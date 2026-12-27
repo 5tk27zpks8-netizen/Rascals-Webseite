@@ -1,4 +1,4 @@
-# Cap mit gebogenem Schirm (Katalog Folie 39)
+# Cap mit gebogenem Schirm (Katalog Folien 39 und 40)
 
 Parametrisch gebaut, weil das Katalogfoto nur 161 px groß ist (für TRELLIS zu klein) und eine Cap aus genäht-geometrischen Teilen besteht.
 
@@ -15,6 +15,8 @@ Zwei Varianten, gleiche Grundform. Skripte dafür in ein Arbeitsverzeichnis kopi
     CAP_NAME=cap-gebogen-helm bash run_cap.sh
     CAP_VERSCHLUSS=schnalle CAP_NAME=cap-gebogen-helm-schnalle CAP_NAH=1 bash run_cap.sh
 
+Folie 40 (Schriftzug): vorher `. ./folie40.env.sh` laden, sonst gleiche Aufrufe mit `CAP_NAME=cap-gebogen-schriftzug...`.
+
 Danach für das Web:
 
     python3 ../schnitt/glb_browserfest.py X.glb f.glb
@@ -22,6 +24,8 @@ Danach für das Web:
     gltf-transform optimize X.glb X.web.glb --compress meshopt --texture-compress webp --texture-size 2560 --simplify false
 
 Gelernt:
+- Stoff und Steppnähte auf ein flach abgewickeltes Schnittteil legen (`flach` in `cap_geo.npz`), nicht auf das Netzraster. Sonst verzerren sich Köper und Stiche.
+- Bei fein gerissenen Motiven `CAP_GLATT` setzen: Risse nur als Garnfarbe, nicht als Relief.
 - Sehr dunkle Stofffarben bekommen durch WebP sichtbare Blöcke. `glb_browserfest.py` speichert die Textur hell und dunkelt über `baseColorFactor` ab.
 - Browserbilder immer mit eingeschalteter Kantenglättung aufnehmen, so wie Kunden sie sehen. Ohne sie bleiben durchblitzende Kanten verborgen.
 - Farbton im Browser gegen das Katalogfoto messen, nicht nur im Blender-Bild.

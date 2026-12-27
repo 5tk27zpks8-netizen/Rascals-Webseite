@@ -62,22 +62,19 @@ sol=crown.modifiers.new('s','SOLIDIFY'); sol.thickness=0.0018; sol.offset=-1; so
 bpy.context.view_layer.objects.active=crown; bpy.ops.object.modifier_apply(modifier='s')
 
 # Schirm
-nt_,nu_=BP.shape[:2]; Ub=np.tile(g['bu'][None,:],(nt_,1)); Vb=np.tile(g['bt'][:,None],(1,nu_))
+nt_,nu_=BP.shape[:2]; Ub,Vb=np.moveaxis(g['flach']/g['flach_mm'],-1,0)
 brim=grid_mesh('brim',BP,Ub,Vb)
 bm=bmesh.new(); bm.from_mesh(brim.data); bm.normal_update()
 if sum(f.normal.z for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
 bm.to_mesh(brim.data); bm.free()
-m_brim=fabric('brim',D+'brim_alb.png',D+'brim_nrm.png',strength=float(os.environ.get('CAP_BRIM_NS','1.4')))
+m_brim=fabric('brim',D+'brim_alb.png',D+'brim_nrm.png',strength=float(os.environ.get('CAP_BRIM_NS','0.9')))
 brim.data.materials.append(m_brim)
-sol=brim.modifiers.new('s','SOLIDIFY'); sol.thickness=0.0036; sol.offset=-1; sol.use_even_offset=True
-_n0=len(brim.data.vertices); bpy.context.view_layer.objects.active=brim; bpy.ops.object.modifier_apply(modifier='s')
-_ul=brim.data.uv_layers[0].data                          # Schnittkante: Stoff laeuft um die Kante weiter statt zu verschmieren
-for p in brim.data.polygons:
-    vv=[_ul[l].uv[1] for l in p.loop_indices]
-    if min(vv)>0.999:
-        for l in p.loop_indices:
-            if brim.data.loops[l].vertex_index>=_n0: _ul[l].uv[1]=1.045
-bev=brim.modifiers.new('b','BEVEL'); bev.width=0.0014; bev.segments=3; bev.limit_method='ANGLE'
+sol=brim.modifiers.new('s','SOLIDIFY'); sol.thickness=0.0030; sol.offset=-1; sol.use_even_offset=True
+sol.material_offset_rim=1
+_kr=np.array([float(x) for x in os.environ.get('CAP_NAVY','31,37,52').split(',')])/255; _kr=((_kr+0.055)/1.055)**2.4*0.66                 # Kante: glatte Einfassung ohne Koeper
+m_ka=bpy.data.materials.new('schirmkante'); m_ka.use_nodes=True; _b=m_ka.node_tree.nodes['Principled BSDF']; _b.inputs['Base Color'].default_value=(*_kr,1); _b.inputs['Roughness'].default_value=1; _b.inputs['Specular IOR Level'].default_value=0.015
+brim.data.materials.append(m_ka); bpy.context.view_layer.objects.active=brim; bpy.ops.object.modifier_apply(modifier='s')
+bev=brim.modifiers.new('b','BEVEL'); bev.width=0.0014; bev.segments=4; bev.limit_method='ANGLE'
 bpy.ops.object.modifier_apply(modifier='b')
 
 # Schweißband innen: 32 mm hohes Band, 2,5 mm nach innen versetzt, feine Rippe
@@ -88,7 +85,7 @@ Ur=np.tile(((PH+np.pi)/(2*np.pi))[None,:],(R.shape[0],1))*12; Vr=np.tile(np.lins
 wsw=None
 if V_: wsw=SN.ausschnitt(PH,S_,P,FL,0.021)[3][:R.shape[0]-1]
 sw=grid_mesh('sweatband',R,Ur,Vr,weg=wsw)
-msw=bpy.data.materials.new('sweat'); msw.use_nodes=True; sb_=msw.node_tree.nodes['Principled BSDF']; sb_.inputs['Base Color'].default_value=(0.010,0.012,0.022,1); sb_.inputs['Roughness'].default_value=1.0; sb_.inputs['Specular IOR Level'].default_value=0.02
+msw=bpy.data.materials.new('sweat'); msw.use_nodes=True; sb_=msw.node_tree.nodes['Principled BSDF']; sb_.inputs['Base Color'].default_value=(0.020,0.024,0.040,1); sb_.inputs['Roughness'].default_value=1.0; sb_.inputs['Specular IOR Level'].default_value=0.02
 wv=msw.node_tree.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value=60; bmp=msw.node_tree.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value=0.25
 msw.node_tree.links.new(wv.outputs['Fac'],bmp.inputs['Height']); msw.node_tree.links.new(bmp.outputs['Normal'],sb_.inputs['Normal'])
 sw.data.materials.append(msw); s2=sw.modifiers.new('s','SOLIDIFY'); s2.thickness=0.0012
@@ -123,7 +120,7 @@ _far={v:max(_smp(_da,v.co.x,v.co.z),_aus(v.co.x,v.co.z)) for v in pb.verts}
 bmesh.ops.delete(pb,geom=[f for f in pb.faces if min(_far[v] for v in f.verts)>0.0012],context='FACES')
 pb.verts.ensure_lookup_table(); _no={v:v.normal.copy() for v in pb.verts}
 for v in pb.verts:
-    q=min(max(_smp(_dt,v.co.x,v.co.z)/0.0016,0),1); v.co+=_no[v]*(-0.0011+0.0003+0.0010*math.sqrt(q*(2-q)))
+    q=min(max(_smp(_dt,v.co.x,v.co.z)/0.0016,0),1); v.co+=_no[v]*(-0.0011+0.00014+float(os.environ.get('CAP_PATCH_H','0.0010'))*math.sqrt(q*(2-q)))
 me=bpy.data.meshes.new('patch'); pb.to_mesh(me); patch=bpy.data.objects.new('patch',me); sc.collection.objects.link(patch)
 for p in me.polygons: p.use_smooth=True
 m_patch=fabric('patch',D+'patch_alb.png',D+'patch_nrm.png',rough=0.55,spec=0.25,strength=1.2,alpha=True)
@@ -140,7 +137,7 @@ if V_:
         b.to_mesh(o.data); b.free()
     m_ri=fabric('riemen',D+'riemen_alb.png',D+'riemen_nrm.png'); m_ei=fabric('einfassung',D+'einfass_alb.png',D+'einfass_nrm.png')
     G,u,w=SN.einfassung(FL); e=band('einfassung',G,np.tile(u/0.140,(len(w),1)),np.tile(1-w[:,None]/0.024,(1,len(u))),m_ei); 
-    A0=float(os.environ.get('CAP_SCHNALLE_A','0.004')); E=SN.W+0.017; Hs,Bs,w_=0.0250,0.0230,0.0024
+    A0=float(os.environ.get('CAP_SCHNALLE_A','0.004')); E=SN.W+0.017; Hs,Bs,w_=0.0244,0.0224,0.0020
     def rie(name,weg_,d,um=0.):
         G,a,v=SN.riemen(FL,weg_,d); o=band(name,G,np.tile((a+um)/0.122,(len(v),1)),np.tile((v[:,None]+SN.SB/2)/SN.SB,(1,len(a))),m_ri); return o
     pi=math.pi; ab=A0+Bs/2-w_/2; nb=-0.0026; r_=0.0034
@@ -182,8 +179,6 @@ if V_:
     bw,bh=0.0160,0.0194; cx=-0.0012; wo=lambda k:(lambda x,y:k+0.0007*(1-(y/(bh/2))**2))
     pl=[(rr(bw-2*i,bh-2*i,max(0.0022-i*.6,.0002)),wo(z),cx) for i,z in ((.0004,-.0024),(0.,-.0018),(0.,-.0008),(.0002,-.0003),(.0007,-.00005),(.0016,.0),(.0028,.0),(.0042,.0),(.0056,.0),(.0070,.0))]
     ring('schnalle_platte',pl,True)
-    for sy in (-1,1):                                     # Stift: verbindet Platte und Rahmen
-        q=C+X*0.0042+Y*sy*0.0103+N*(-0.0018); bpy.ops.mesh.primitive_cylinder_add(radius=0.0009,depth=0.0030,location=q); o=bpy.context.active_object; o.rotation_mode='QUATERNION'; o.rotation_quaternion=Vector(Y).to_track_quat('Z','Y'); o.name='stift'; o.data.materials.append(mm_); bpy.ops.object.shade_smooth()
 bpy.ops.export_scene.gltf(filepath=D+NAME+'.glb',export_format='GLB',export_image_format='AUTO')
 
 # Rendern: Studiolicht dreht mit der Kamera

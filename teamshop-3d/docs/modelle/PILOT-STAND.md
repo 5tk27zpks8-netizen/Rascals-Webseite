@@ -6,8 +6,10 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 |---|---|---|---|---|---|---|---|---|---|
 | Hoodie Navy (Rascals-Schriftzug) | 7 | 18 | **8** | 8 | 7 | 8 | 8 | 7 | 8 |
 | Oversize washed | 16 | 17 | **8,3** | 8,4 | 8,3 | 9 | 8,8 | 7,6 | 8 |
-| Cap gebogen mit Helmlogo, Metallschnalle | 39 | 8 | **8** | 8 | 8 | 8 | 8 | 8 | 8 |
-| Cap gebogen mit Helmlogo, ohne Verschluss | 39 | 8 | **8** | 8 | 8 | 8 | 8 | 8 | 8 |
+| Cap gebogen mit Helmlogo, Metallschnalle | 39 | 9 | **8** | 8 | 8 | 8 | 8 | 8 | 7 |
+| Cap gebogen mit Helmlogo, ohne Verschluss | 39 | 9 | **8** (knapp) | 8 | 8 | 8 | 7 | 8 | 7 |
+| Cap gebogen mit Schriftzug, Metallschnalle | 40 | 4 | **8** (knapp) | 8 | 8 | 8 | 7,5 | 7,5 | 7,5 |
+| Cap gebogen mit Schriftzug, ohne Verschluss | 40 | 4 | **8** | 8 | 8 | 8 | 8 | 8 | 7,5 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -74,12 +76,12 @@ Die Cap ist parametrisch gebaut, weil das Katalogfoto für TRELLIS zu klein ist:
 
 Zwei Varianten nach Auskunft des Auftraggebers: mit Metallschnalle und hinten geschlossen.
 
-Reine Browser-Ansicht in Runde 8: Schnalle 8 (knapp), ohne Verschluss 8.
+Reine Browser-Ansicht: alle vier Caps (Folien 39 und 40) 8, zwei davon knapp.
 
-Nach Runde 8 noch behoben und mit Kantenglättung nachgesehen, nicht neu benotet:
-- helle Punkte an der Riemenschlaufe (der verdeckte Metallsteg blitzte durch)
-- graues Schweißband
+Mit Folie 40 kam eine bessere Grundform für alle vier: Köper und Steppnähte am Schirm aus einem flach abgewickelten Schnittteil, Kontaktschatten am Schirmansatz, glatte Schirmkante, schmalere Schnalle. Nach der letzten Prüfung wurde nur noch die Startkamera der Ansicht von 9 auf 7 Grad gesenkt.
 
-Offen für eine höhere Note: kleine Kerbe im weißen Logorand unten, sehr glatte Krone, Logo im Katalogwinkel etwas zu weit links.
+Folie 40: Im freigestellten Motivbild fehlten zwei Flächen zwischen den Buchstaben von HELLENSTEIN. Sie sind nur beim Bau der Textur schwarz geschlossen, die Motivdatei ist unverändert.
+
+Offen für eine höhere Note: Krone sehr glatt und symmetrisch, leichter Knick an den Schirmecken, Enden der Einfassung stumpf, kleine Kerbe im weißen Rand des Helmlogos.
 
 Annahmen: Silberfarbe, Riemen und Form der Schnalle. Im Katalog ist die Rückseite nicht zu sehen.

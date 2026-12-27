@@ -3,7 +3,7 @@
 import numpy as np, os
 from scipy.interpolate import RectBivariateSpline
 R=0.097; W=float(os.environ.get('CAP_OEFF_B','0.041')); HO=float(os.environ.get('CAP_OEFF_H','0.046')); PW=2.25
-ZC=0.0122; SB=0.0200                                   # Riemen: Mittelhoehe, Breite
+ZC=0.0108; SB=0.0200                                   # Riemen: Mittelhoehe, Breite
 class Flaeche:
     def __init__(s,P,phi,ss):
         n=len(phi)-1; k=60
