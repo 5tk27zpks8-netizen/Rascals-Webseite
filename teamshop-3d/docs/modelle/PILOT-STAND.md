@@ -22,6 +22,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Sweater Navy | 8 | 3 | **8,0** (knapp) | 8,1 | 8,2 | 8,3 | 8,1 | 7,9 | – |
 | B&C Langarmshirt Navy | 45 | 2 | **8,0** (knapp) | 8,0 | 8,1 | 8,4 | 8,0 | 7,8 | – |
 | Hoodie Navy mit Logo | 44 | 3 | **8,0** | 8,1 | 8,1 | 8,4 | 8,1 | 8,0 | – |
+| Hoodie Navy mit senkrechtem Rückendruck | 6 | 3 | **8,1** | 8,1 | 8,2 | 8,4 | 8,2 | 8,0 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -204,6 +205,22 @@ Offen für eine höhere Note:
 - Kapuze von der Seite noch etwas prall, kleiner Absatz in der oberen Kante.
 - Zugfalte unter der Achsel sitzt links und rechts gleich.
 - Bundnaht fällt vorn an den Enden leicht ab.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Hoodie Navy mit senkrechtem Rückendruck (Folie 6): 8,1/10 erreicht (Runde 3)
+
+Der Katalog zeigt Vorder- und Rückseite. Kapuze, Bauchtasche, Nähte und beide Drucke sind am Foto gemessen, vorn und hinten getrennt. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie6/`.
+
+Verlauf: qa1 = 7,9, qa2 = 8,0, qa3 = 8,1 (im Browser jeweils gleich). Schnitt der Ansichten zuletzt 8,11.
+
+Je Ansicht im Browser: vorn 8,2, schräg vorn 8,2 und 8,1, Seite 8,0 und 7,9, schräg hinten 8,1 und 8,2, hinten 8,2.
+
+Annahmen: Nur die Seiten sind ergänzt. Vorder- und Rückfoto passen in der Schulterhöhe nicht genau zusammen, maßgeblich ist das Vorderfoto. Das gewebte Etikett im Kragen ist nicht nachgebaut.
+
+Offen für eine höhere Note:
+- Kleiner Knick in der Oberkante der Kapuze, nur von der Seite zu sehen.
+- Dunkler Ring zwischen Kapuze und Schulter von der Seite etwas gleichmäßig.
+- V-Ausschnitt endet spitz statt rund.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
