@@ -58,7 +58,7 @@ _t=cov&~new&(np.abs(X)<0.275); _e=cov&~new&(np.abs(X)>0.23)
 sH=(np.exp(-((Z+0.386)/0.0009)**2)+np.exp(-((Z+0.380)/0.0009)**2))*_t*(1-ss(0.262,0.272,np.abs(X)))
 sF=(np.exp(-((Z+0.399)/0.0009)**2)+np.exp(-((Z+0.393)/0.0009)**2))*_e*ss(0.262,0.268,np.abs(X))
 # Armansatznaht (Katalog vorn/hinten): Rille plus Steppung daneben
-xA=np.interp(Z,[0.05,0.10,0.17,0.24,0.31,0.34],[0.231,0.236,0.250,0.271,0.302,0.318]); dA=np.abs(X)-xA; mA=cov&~new; mA=mA*ss(0.055,0.09,Z)*(1-ss(0.325,0.340,Z))*ss(0.12,0.3,np.abs(nrm[...,1]))
+xA=np.interp(Z,[0.05,0.10,0.17,0.24,0.31,0.34],[0.231,0.236,0.250,0.271,0.302,0.318]); dA=np.abs(X)-xA; mA=cov&~new; mA=mA*ss(0.055,0.150,Z)*(1+0.35*(1-ss(0.12,0.17,Z)))*(1-ss(0.325,0.340,Z))*ss(0.12,0.3,np.abs(nrm[...,1]))
 gA=np.exp(-(dA/0.0012)**2)*mA; sA=(np.exp(-((dA+0.0055)/0.0008)**2)+0.6*np.exp(-((dA+0.0105)/0.0008)**2))*mA; lA=np.exp(-((dA+0.0025)/0.0011)**2)*mA
 KX=0.0625   # Kapuzennähte und 2,5-cm-Randband nach Katalog-Rückansicht (Doppelnähte)
 on=shl*(bkS>0.5)*ss(0.0,0.004,sS)*(sS<smS); rimf=shl*np.clip(smS/0.045,0,1)*ss(0.030,0.040,smS)
@@ -117,22 +117,28 @@ fo+=float(os.environ.get('HD_FOLD_BACK','0.9'))*cv2.remap(np.load(D+'folds_back.
 base=base*np.clip(1+float(os.environ.get('HD_FOLD','1.0'))*(np.minimum(fo,0)*0.045+np.maximum(fo,0)*0.018),0.45,1.25)[...,None]
 # echte Schattierung aus den Katalogfotos (katshade.py): Falten, Nähte, Taschenkante
 _K=float(os.environ.get('HD_KAT','0.85')); _low=cov&~new
-_kf=cv2.remap(np.load(D+'katshade_front.npy'),(532+938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_CUBIC)*(_low+0.75*inr)*ss(0.12,0.70,-nrm[...,1])
+_kf=cv2.remap(np.load(D+'katshade_front.npy'),(532+938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_CUBIC)*_low*ss(0.12,0.70,-nrm[...,1])
 _kb=cv2.remap(np.load(D+'katshade_back.npy'),(509-938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_CUBIC)*(_low+0.75*shl*ss(0.0,0.012,smS-sS))*ss(0.12,0.70,nrm[...,1])
 _lf=cv2.remap(np.load(D+'katlow_front.npy'),(532+938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_LINEAR)*ss(0.12,0.70,-nrm[...,1])*_low
 _lb=cv2.remap(np.load(D+'katlow_back.npy'),(509-938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_LINEAR)*ss(0.12,0.70,nrm[...,1])*_low
+# Ärmel: Fotoschattierung weicher, an schrägen Flächen ausgeblendet (sonst flächige Flecken in den Schrägansichten)
+_aw=ss(0.236,0.262,np.abs(X))*_low
+for _n,_cx0,_sg,_no in (('front',532,1,-nrm[...,1]),('back',509,-1,nrm[...,1])):
+    _q2=cv2.GaussianBlur(np.load(D+'katshade_'+_n+'.npy'),(0,0),float(os.environ.get('HD_ARMBLUR','2.4'))); _q2=cv2.remap(_q2,(_cx0+_sg*938*X).astype(np.float32),(489-915*(Z+0.007)).astype(np.float32),cv2.INTER_CUBIC)*ss(0.28,0.88,_no)
+    if _n=='front': _kf=_kf*(1-_aw)+_q2*_aw
+    else: _kb=_kb*(1-_aw)+_q2*_aw
 _ach=ss(0.216,0.228,np.abs(X))*(1-ss(0.258,0.275,np.abs(X)))*ss(-0.20,-0.15,Z)*(1-ss(-0.07,-0.035,Z))*(1-ss(0.066,0.080,Y))*ss(-0.075,-0.055,Y)*_low   # enge Höhle zwischen Arm und Körper
-_kf=_kf*(1-_ach); _kb=_kb*(1-_ach); _LK=float(os.environ.get('HD_KATLOW','0.70')); base=base*np.exp(_LK*np.minimum(_lf+_lb,0))[...,None]+(TARGET.mean()*np.array([0.85,0.98,1.17]))[None,None,:]*(np.exp(_LK*np.maximum(_lf+_lb,0))-1)[...,None]; base=base*(1-0.62*_ach)[...,None]
+_kf=_kf*(1-_ach); _kb=_kb*(1-_ach); _LK=float(os.environ.get('HD_KATLOW','0.70')); base=base*np.exp(_LK*np.minimum(_lf+_lb,0))[...,None]+(TARGET.mean()*np.array([0.85,0.98,1.17]))[None,None,:]*(np.exp(_LK*np.maximum(_lf+_lb,0))-1)[...,None]; base=base*(1-0.40*_ach)[...,None]
 _r=np.clip((_kf+_kb)*(1+1.05*ss(0.236,0.262,np.abs(X))),-0.95,0.6)
 base=base*np.exp(1.25*_K*np.minimum(_r,0))[...,None]+(TARGET.mean()*np.array([0.85,0.98,1.17]))[None,None,:]*((np.exp(_K*np.maximum(_r,0))-1)*(1-0.45*ss(0.236,0.262,np.abs(X))*_low)+0.10*_low*ss(0.0,0.5,nrm[...,1]))[...,None]   # Lichter neutral, sonst werden sie zu blau
 lh=np.exp(-((Z+0.3835)/0.0010)**2)*_t+np.exp(-((Z+0.396)/0.0010)**2)*_e*ss(0.262,0.268,np.abs(X)); base=base*(1+1.05*lh)[...,None]   # helle Kante der Bundnaht
 # Kapuze innen: zurückliegende, nach vorn zeigende Flächen über der Schulter im Schatten (Katalog: Inneres ~0,5x Körper)
 # neue Innenfläche: Umgebungsverdeckung kräftig, unter der Nackennaht dunkle Tiefe, Mittelnaht im Futter
-_ao=np.clip((ao-0.15)/0.75,0,1); neck=inr*(1-ss(0.335,0.386,Z)); 
+_im=inr.astype(np.float32); _ai=cv2.GaussianBlur(ao*_im,(0,0),sigmaX=24,sigmaY=7)/np.maximum(cv2.GaussianBlur(_im,(0,0),sigmaX=24,sigmaY=7),1e-3); _ao=np.clip((np.where(inr,_ai,ao)-0.15)/0.75,0,1); neck=inr*(1-ss(0.335,0.386,Z)); 
 dk=inr*(1-(0.30+0.70*_ao))*0.9; dk=np.maximum(dk,neck*0.80); dk=cv2.GaussianBlur(dk.astype(np.float32),(0,0),2)*inr
 _cx=np.abs(X-0.003); cn=inr*(Y>0.03)*ss(0.386,0.392,Z); base=base*(1-0.45*np.exp(-(_cx/0.0010)**2)*cn-0.20*np.exp(-((_cx-0.0045)/0.0008)**2)*cn)[...,None]
 nt=inr*(Y>-0.02)*(np.exp(-((Z-0.3855)/0.0014)**2)); base=base*(1+0.55*nt-0.5*inr*(Y>-0.02)*np.exp(-((Z-0.3900)/0.0014)**2))[...,None]
-dk=np.maximum(dk,0.50*inr*np.exp(-((sI-0.030)/0.011)**2)*ss(0.365,0.455,Z))   # tiefer Schatten hinter dem gerollten Saum
+dk=dk*ss(0.010,0.032,sI); dk=np.maximum(dk,0.74*inr*np.exp(-((sI-0.034)/0.017)**2)*ss(0.365,0.455,Z))   # tiefer Schatten hinter dem gerollten Saum
 base=base*(1-float(os.environ.get('HD_HOOD_DARK','1.0'))*dk)[...,None]
 for _q in ('R','L'):   # Ärmelöffnung innen dunkel
     _m,_uc,_vc=isl(TR[_q+'_rect']); _ln=TR[_q+'_len']; base=base*(1-0.72*_m*ss(_ln[3]+0.006,_ln[3]+0.016,_uc*_ln[0]))[...,None]

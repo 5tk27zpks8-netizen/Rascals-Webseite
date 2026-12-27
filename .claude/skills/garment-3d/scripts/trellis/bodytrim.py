@@ -354,6 +354,7 @@ def rund(sel,it,lam_=0.5,mu_=-0.53,fit=None):
         for i in ids[k]: vs[i].co=P[n]
     print('gerundet',len(ac))
 rund(lambda v: float(ss(0.345,0.375,abs(v.co.x))*math.exp(-((v.co.z+0.105)/0.055)**2)) if abs(v.co.x)>0.345 and -0.24<v.co.z<0.03 else 0,45,mu_=-0.30)
+for _ in range(1): rund(lambda v: math.exp(-((abs(v.co.x)-0.335)/0.016)**2-((v.co.z+0.050)/0.022)**2) if v.co.y<0.0 and 0.29<abs(v.co.x)<0.38 and -0.11<v.co.z<0.01 else 0,14)   # Stufe in der Ellbogenfalte
 PC=PchipInterpolator; _sz=[.14,.16,.18,.20,.22,.24,.26,.28,.30,.32,.34,.36]; _si=[.368,.3645,.360,.3555,.350,.3445,.337,.3285,.318,.305,.276,.236]; _sk=[.368,.3645,.3595,.354,.3475,.340,.332,.323,.3115,.2935,.2585,.224]
 def _schulter(P):   # Schulterkontur auf die gemessene Katalogkontur ziehen
     a=np.abs(P[:,0]); c=PC(_sz,_si)(np.clip(P[:,2],.14,.36)); t=PC(_sz,_sk)(np.clip(P[:,2],.14,.36)); w=ss(0.168,0.235,a)*(1-ss(0.345,0.385,P[:,2])); D=np.zeros_like(P); D[:,0]=np.sign(P[:,0])*np.minimum(a,c)*(t/c-1)*w; return D
@@ -368,7 +369,7 @@ def _wulst(P):
     D_=np.zeros_like(P); a=np.abs(P[:,0]); w=ss(0.315,0.372,a)*ss(-0.335,-0.315,P[:,2])*(1-ss(-0.045,-0.01,P[:,2]))
     for s in (-1,1): m=P[:,0]*s>0; D_[m,0]=s*WU*w[m]*np.interp(P[m,2]+0.10*P[m,1],*_KO[s])
     return D_
-WU=float(os.environ.get('BT_WULST','1.7')); rund(lambda v: float(ss(0.31,0.35,abs(v.co.x))) if abs(v.co.x)>0.30 and -0.345<v.co.z<0.0 else 0,2,fit=_wulst)
+WU=float(os.environ.get('BT_WULST','1.0')); rund(lambda v: float(ss(0.31,0.35,abs(v.co.x))) if abs(v.co.x)>0.30 and -0.345<v.co.z<0.0 else 0,2,fit=_wulst)
 print('Ärmelkontur geglättet',len(_a))
 # Rumpf: weicher Überhang über dem Bund, an der Kante eingezogen
 cR,rR=at('rumpf',ZH,14)
@@ -549,7 +550,8 @@ def mat(name,col,metal,rough,img=None):
     else: b.inputs['Base Color'].default_value=(*col,1)
     if metal<.5: b.inputs['Specular IOR Level'].default_value=0.0
     return m
-mC=mat('Kordel',None,0,1,wi); mM=mat('Metall',(0.13,0.135,0.145),1.0,0.30); mD=mat('Loch',(0.004,0.005,0.010),0,1)
+mC=mat('Kordel',None,0,1,wi); mM=mat('Metall',(0.30,0.31,0.33),1.0,0.22); mD=mat('Loch',(0.004,0.005,0.010),0,1)
+mS=mat('Kordelschatten',(0.0045,0.0065,0.0140),0,1)
 parts=[]
 def tube(P,R,mt,rep,caps=True,flat=1.0):
     P=np.array(P); n=len(P); T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); Xa=np.array([1.,0,0]); M=14; Rr=np.full(n,R) if np.isscalar(R) else np.array(R)
@@ -582,10 +584,11 @@ for s in (-1,1):
     from scipy.interpolate import PchipInterpolator
     Pt=PchipInterpolator(L,Pt,axis=0)(np.r_[np.linspace(0,L[3],10)[:-1],np.linspace(L[3],L[-1],50)]); Pt[2:-1]=gaussian_filter1d(Pt,1.0,axis=0,mode='nearest')[2:-1]
     tube(Pt,Rk,mC,115)
+    _h=Pt[(Pt[:,2]>0.268)&(Pt[:,2]<0.312)]; tube(np.array(_h)+np.array([0,0.0062,0]),0.0036,mS,1)   # Spalt hinter der Kordel unter der Kapuzenkante
     e=Pt[-1]; tube([e+[0,0,.0035],e+[0,0,.0025],e,e+[0,0,-.024],e+[0,0,-.0255]],[.0030,.0036,.0033,.0030,.0022],mM,1)
     print('Kordel',s,'x %.3f -> %.3f'%(Pt[0,0],Pt[-1,0]),'y %.3f..%.3f'%(Pt[:,1].min(),Pt[:,1].max()))
 for s in (-1,1):   # dunkler Zwickel in der Höhle zwischen Arm und Körper; hinten eine zweite, glatte Lage vor den alten Kanten
-    mZ=mat('Zwickel',(0.0020,0.0030,0.0066),0,1); zu=-0.1885 if s<0 else -0.158
+    mZ=mat('Zwickel',(0.0020,0.0030,0.0066),0,1); _b=next(n for n in mZ.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); _b.inputs['Emission Color'].default_value=(0.0006,0.0008,0.0016,1); _b.inputs['Emission Strength'].default_value=1.0; zu=-0.1885 if s<0 else -0.158
     for y0,xa,xb,dy in ((0.026,0.222,0.258,0.0),(0.0640,0.222,0.2575,-0.016)):
         V=[]; F=[]; nz=30
         for z in np.linspace(-0.02,zu if dy==0 else max(zu,-0.166),nz):
