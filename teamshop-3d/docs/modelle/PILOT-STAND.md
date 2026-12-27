@@ -13,6 +13,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Cap flacher Schirm mit Helmlogo, ohne Verschluss | 37 | 3 | **8** | 8 | 8 | 8 | 7 | 8 | 7 |
 | Cap flacher Schirm mit Schriftzug, ohne Verschluss | 38 | 1 | **8** (knapp) | 8 | 8 | 8 (knapp) | 7 | 8 | 7 |
 | Washed T-Shirt Navy | 12 | 6 | **8,1** | 8 | 8 | 8,5 | 8 | 8,3 | 8,1 |
+| T-Shirt schwarz mit Helmlogo | 14 | 5 | **8,0** (knapp) | 8 | 8,1 | 8,6 | 7,9 | 7,9 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -56,6 +57,20 @@ Offen für eine höhere Note:
 - Schatten unter der Achsel endet in der hinteren Schrägansicht etwas kantig.
 - Hintere Ärmelfalten wirken gesprenkelt, Seitenfalten sind sehr dezent.
 - Schulter etwas glatter als der Ärmel daneben.
+
+## T-Shirt schwarz (Folie 14): 8,0/10 erreicht
+
+Aus Schnittteilen gebaut wie das Washed T-Shirt, mit einem Vorderfoto. Reine Browser-Ansicht: 8,0. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie14/`.
+
+Verlauf: 7,2 / 7,6 / 7,7 / 7,9 / 8,0. Je Ansicht im Browser: vorn 8,1, schräg vorn 8,1, Seite 7,8, schräg hinten 8,0, hinten 7,9. Der Prüfer hat Standbilder bewertet, nicht die laufende Drehung.
+
+Annahme: Der Katalog zeigt keine Rückseite, deshalb ist sie ohne Druck gebaut. Rückenfalten und die hinteren Ärmelfalten sind aus dem Vorderfoto abgeleitet oder gezeichnet.
+
+Offen für eine höhere Note:
+- Leichter Buckel in der Rückenlinie, sichtbar in der Seitenansicht.
+- Kleine Stufe an den Kragenecken.
+- Armlochnaht auf der Brust nur als Haarlinie, im Foto liegen dort Falten.
+- Schulterspitze etwas kantiger als im Foto.
 
 ## Prüfung im Browser
 
