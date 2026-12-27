@@ -105,7 +105,7 @@ for sd,sx in (('L',-1),('R',1)):
     n_=len(qA); r_=np.arange(n_)[:,None].astype(float); vf,vb=I_[0][3],I_[1][3]
     for (t,s,a0,_),g_ in zip(I_,(0,1)):
         q=np.clip(s/a0[:,None],0,1); lf=0.5*(1-q) if g_==0 else 1-0.5*(1-q); wl=ss(0,1,lf); sch=3.5*np.sin(np.pi*lf)*np.sin(r_/11.+(1.3 if sd=='L' else 0)); g1=map_coordinates(vf,[np.clip(r_+sch,0,n_-1)],order=1,mode='nearest'); g2=map_coordinates(vb,[np.clip(r_+sch,0,n_-1)],order=1,mode='nearest')
-        o_=out[t]; hs=(1-ss(0.30,0.55,s/s[:,-1:]))*(g1*(1-wl)+g2*wl)*(1-np.clip(o_['D']/0.035,0,1))*ss(0.04,0.14,qA)[:,None]*(1-ss(-0.030,-0.006,o_['S'])); o_['X'][...,0]+=sx*E_('AMPS',0.020)*hs
+        o_=out[t]; hs=(1-ss(0.30,0.55,s/s[:,-1:]))*(g1*(1-wl)+g2*wl)*(1-np.clip(o_['D']/0.035,0,1))*ss(0.04,0.14,qA)[:,None]*(1-ss(-0.060,-0.028,o_['S'])); o_['X'][...,0]+=sx*E_('AMPS',0.020 if sd=='L' else 0.027)*hs
 for sd in 'LR':   # Außenkante vorn und hinten exakt gleich, sonst bleibt eine haarfeine Fuge
     a_,b_=out['arm_v'+sd]['X'],out['arm_h'+sd]['X']
     for c_ in (0,-1):
@@ -156,10 +156,12 @@ for X_ in (Xv,Xh):   # Maschen an den Kragenenden entspannen: keine Zacken
 for X_ in (Xv,Xh):   # letzte Reihen seitlich ohne Umknicken in den Kragen laufen lassen
     c_=np.arange(NU); w_=np.exp(-(np.minimum(np.abs(c_-i0),np.abs(c_-i1))/14.)**4)*((c_>i0)&(c_<i1)); tv=(X_[-5]-X_[-10])/5; tu=np.gradient(X_[-5],axis=0); nn=np.cross(tu,tv); nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9; nn*=np.sign((nn*(X_[-5]-[0,0,0.40])).sum(1))[:,None]
     for k in range(1,5): ab=((X_[-5+k]-(X_[-5]+tv*k))*nn).sum(1); ab=np.maximum(ab+0.0002*k,0)*w_; X_[-5+k]-=ab[:,None]*nn
+for X_ in (Xv,Xh):   # Schulterpunkte leicht absenken, sonst steht der Stoff als Spitze neben dem Kragen
+    c_=np.arange(NU); k_=np.arange(len(X_))[::-1]; X_[...,2]-=E_('SPITZ',0.0026)*np.exp(-(np.minimum(np.abs(c_-i0)/np.where(c_>i0,1.2,4.),np.abs(c_-i1)/np.where(c_<i1,1.2,4.)))**2)[None]*np.exp(-(k_/5.)**2)[:,None]
 dirs=top-seam; tang=np.roll(seam,-1,0)-np.roll(seam,1,0); tang/=np.linalg.norm(tang,axis=1,keepdims=True); nor=np.cross(tang,dirs); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; cen=seam.mean(0); nor*=np.where(np.median((nor[:,:2]*(seam[:,:2]-cen[:2])).sum(1))<0,-1,1); nor=gw(nor,5); nor/=np.linalg.norm(nor,axis=1,keepdims=True); du=dirs/np.linalg.norm(dirs,axis=1,keepdims=True)
 prof=[(-0.06,-0.0024),(-0.01,-0.0008),(0.03,0.0004),(0.10,0.0020),(0.25,0.0042),(0.45,0.0054),(0.65,0.0049),(0.82,0.0038),(0.93,0.0022),(0.985,-0.0002),(1.0,-0.0028),(0.985,-0.0052),(0.93,-0.0070),(0.80,-0.0080),(0.5,-0.0088),(0.25,-0.0090),(0.05,-0.0088),(-0.06,-0.0084)]
 eck=np.minimum(np.linalg.norm(seam-seam[0],axis=1),np.linalg.norm(seam-seam[nf-1],axis=1)); dk=(1-0.15*np.exp(-(eck/0.045)**2))[:,None]
-ku=0.40*np.exp(-(eck/0.075)**2)[:,None]; wul=(0.0012*np.exp(-(eck/0.028)**2))[:,None]; KR=np.array([seam+dirs*a+nor*(b*(dk*0.8 if b>0 else 1)*(1-ku*(max(0,1-a/0.65) if (j<8 and b>0) else 0))+wul*float(np.exp(-((a-0.02)/0.16)**2))*(j<8)-(ku/0.40)*(0.0050 if j==0 else 0.0026 if j==1 else 0)) for j,(a,b) in enumerate(prof)]).transpose(1,0,2)
+ku=0.40*np.exp(-(eck/0.075)**2)[:,None]; wul=(0.0026*np.exp(-(eck/0.028)**2))[:,None]; KR=np.array([seam+dirs*a+nor*(b*(dk*0.8 if b>0 else 1)*(1-ku*(max(0,1-a/0.65) if (j<8 and b>0) else 0))+wul*float(np.exp(-((a-0.02)/0.34)**2))*(j<8)-(ku/0.40)*(0.0050 if j==0 else 0.0026 if j==1 else 0)) for j,(a,b) in enumerate(prof)]).transpose(1,0,2)
 pf,topf=C(F['neck'])(np.linspace(0,1,nf)),C(F['topf'])(np.linspace(0,1,nf)); tq=np.linspace(0,1,nb_)[1:-1]; pbk,tbk=C(B['neck'])(tq),C(B['topb'])(tq)   # im Rückenbild links->rechts = Körper rechts->links
 kph=np.array([[*(pf[i]+(topf[i]-pf[i])*np.clip(a,0,1)),0] if i<nf else [*(pbk[i-nf]+(tbk[i-nf]-pbk[i-nf])*np.clip(a,0,1)),1] for i in range(n) for a,_ in prof]).reshape(n,len(prof),3)
 np.savez(os.environ.get('TEE_AUS','form.npz'),kragen=KR,kragen_ph=kph,prof=np.array(prof),nf=nf,u=u,v=v,NS=NS,NA=NA,NU=NU,NQ=NQ,i0=i0,i1=i1,seam=seam,kdir=du,knor=nor,**{k+'_'+q:w[q] for k,w in out.items() for q in ('P','Ph','D','X','S')})
