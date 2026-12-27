@@ -21,6 +21,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Sweater grau | 9 | 4 | **8,0** | 8,0 | 8,1 | 8,2 | 8,1 | 8,1 | – |
 | Sweater Navy | 8 | 3 | **8,0** (knapp) | 8,1 | 8,2 | 8,3 | 8,1 | 7,9 | – |
 | B&C Langarmshirt Navy | 45 | 2 | **8,0** (knapp) | 8,0 | 8,1 | 8,4 | 8,0 | 7,8 | – |
+| Hoodie Navy mit Logo | 44 | 3 | **8,0** | 8,1 | 8,1 | 8,4 | 8,1 | 8,0 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -187,6 +188,22 @@ Offen für eine höhere Note:
 - Kleine dunkle Punkte in den Achseln.
 - Leichte Delle am Kragenansatz von der Seite, kleine Kerben am Kragen.
 - Oberarm von der Seite glatt.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Hoodie Navy mit Logo (Folie 44): 8,0/10 erreicht (Runde 3)
+
+Der Katalog zeigt nur die Vorderseite. Kapuze, Bauchtasche und Nähte sind am Foto gemessen, der Druck ist das Vereinslogo aus dem Motivordner. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie44/`.
+
+Verlauf: qa1 = 7,7, qa2 = 7,9, qa3 = 8,0 (im Browser jeweils gleich). Schnitt der Ansichten zuletzt 8,08.
+
+Je Ansicht im Browser: vorn 8,3, schräg vorn 8,2 und 8,1, Seite 7,9 und 7,9, schräg hinten 8,0 und 8,1, hinten 8,1.
+
+Annahmen: Rücken, Seiten und Kapuzenrückseite sind ergänzt, ohne Druck. Das gewebte Etikett im Kragen ist nicht nachgebaut.
+
+Offen für eine höhere Note:
+- Kapuze von der Seite noch etwas prall, kleiner Absatz in der oberen Kante.
+- Zugfalte unter der Achsel sitzt links und rechts gleich.
+- Bundnaht fällt vorn an den Enden leicht ab.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser

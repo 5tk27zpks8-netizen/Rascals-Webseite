@@ -8,7 +8,7 @@ Gleicher Ablauf wie `../folie8/README.md`. Hier steht nur, was anders ist.
 - Bund, Bündchen und Kragen sind im Foto fast glatt: Rippen nur sehr schwach (`RA` 0,022), Nähte fein (`NB` 0,55, `NA` 0,45).
 - `det.py <ordner>`: Kragen, Bund, Schulter und Bündchen von Foto und Modell in gleicher Lage nebeneinander, dazu die Farbwerte.
 - Das weiße Nackenetikett und das B&C-Logo sind absichtlich nicht nachgebaut.
-- Folien 52 und 54 zeigen dasselbe Shirt in anderen Farben. Schnitt und Form lassen sich dafür übernehmen.
+- Folien 52 und 54 zeigen ein anderes, dünneres Langarmshirt. Der Schnitt von hier passt dort nicht.
 - `form.py`: Unter der Achsel ist der Rumpfquerschnitt eine runde Kurve (Superellipse 2,12). Die Tiefenlösung allein gibt am Saum eine Ecke. `hv()` leitet die Tiefe des vorderen Ausschnitts aus der Höhe ab, sonst steht der Kragen von der Seite als Stufe vor. Saum- und Bündchenkante sind in der Mitte leicht angehoben.
 - `quer.py` zeichnet die Rumpfquerschnitte und das Seitenprofil des Kragens (`z.png`). Vor jedem vollen Durchlauf ansehen.
 - Der Druck hat etwas Eigenleuchten (0,10), damit das Weiß im Schatten nicht grau wird. Die Browseransicht nutzt für dieses Teil weichere Schatten (`sch` 0,45).
