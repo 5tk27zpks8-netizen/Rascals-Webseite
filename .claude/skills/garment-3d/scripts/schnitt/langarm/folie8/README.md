@@ -8,5 +8,10 @@ Gleicher Ablauf wie `../folie9/README.md`. Hier steht nur, was anders ist.
 - `textur.py`: Der Druck wird gerade von vorn aufgelegt, in der Größe des Fotos. Über die Netzkoordinaten der Fotokontur bekommen die langen roten Linien Wellen.
 - `form.py`: `heb()` hält die Schulterpunkte am Kragen auf der gemessenen Höhe. Danach läuft die Schulterlinie auf den letzten 12 Spalten in den Kragenfuß aus, sonst bleibt dort eine Kerbe. Die Ärmel stecken an der Berührungskante 2,5 Pixel unter dem Rumpf, sonst blitzt der Hintergrund durch.
 - `foto.py`: Das Foto ist dunkel und stark komprimiert. Farbe und Helligkeit werden getrennt geglättet, die feine Stoffstruktur kommt als Korn dazu.
+- `form.py`: `schmal()` zieht die Schultern leicht ein, weil Vorder- und Rückenfoto verschieden breit sind (rund 4 %). Die Stoffkante läuft 2,5 mm unter den Kragen. Die Saummitte ist angehoben, damit der Saum gerade hängt.
+- `falten_arm.py`: Querfalten der Ärmelaußenseite, dieselbe Kurve für Form und Helligkeit. In der Form nur sehr schwach (0,055), überwiegend in der Helligkeit (0,32). Stärkere Formfalten machen den Ärmelumriss von vorn zackig (qa2).
+- `welle.py <ordner>` misst die Welligkeit des Ärmelumrisses gegen das Foto. Zielwert: Foto (etwa 0,5 bis 0,7 Pixel).
+- `sicht.py <ordner>`: aufgehellte Schräg- und Seitenansichten mit Achselausschnitten.
+- Die senkrechte Linie am linken Ärmel im Rückenfoto ist keine Naht, sondern die Kante des überlappenden Vorderteils.
 - `pruef.py <ordner>`: Foto und Modell aufgehellt nebeneinander. Dunkle Teile immer so prüfen.
 - Das eingewebte Markenetikett ist absichtlich nicht nachgebaut.

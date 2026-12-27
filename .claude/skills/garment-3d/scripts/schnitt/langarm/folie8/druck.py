@@ -42,16 +42,16 @@ xs=np.array([q[1]+GL[q[0]].shape[1]*q[3]*q[4]/2 for q in WD]); s_=np.median([q[3
 lu=np.diff(xs)-.5*(ws_[1:]+ws_[:-1]); lu=lu.mean(); cx=np.r_[0,np.cumsum(.5*(ws_[1:]+ws_[:-1])+lu)]; cx+=xs.mean()-cx.mean(); print('Abweichung gleichmäßiger Satz',np.abs(cx-xs).max().round(2),'Versalhöhe',s_*cap)
 # --- rote Linien: Breite und Farbe aus der Summe über das Profil
 def linie(y0,y1,x0,x1): p=b[y0:y1,x0:x1].mean(1); r=p-.5*(p[0]+p[-1]); s=r[:,2].sum(); yc=(np.maximum(r[:,2],0)*(np.arange(y0,y1)+.5)).sum()/np.maximum(r[:,2],0).sum(); return yc,s,r.sum(0),.5*(p[0]+p[-1])
-l1,l2=linie(6,15,148,203),linie(14,24,20,200); print('Linien',l1,l2); LB=1.15; rot=np.clip(l2[3]+l2[2]/LB,0,255); rot=np.array([42,26,122.]); print('Rot BGR',rot)
+l1,l2=linie(6,15,148,203),linie(14,24,20,200); print('Linien',l1,l2); LB=0.80; rot=np.clip(l2[3]+l2[2]/LB,0,255); rot=np.array([44,28,128.]); print('Rot BGR',rot)
 def enden(y,x0,x1,t): z=cv2.GaussianBlur(b[int(y)-1:int(y)+2,:,2].mean(0)[None],(1,1),0)[0]-l2[3][2]; xa=next(x for x in range(max(x0-8,0),x1) if z[x]>t); xe=next(x for x in range(min(x1+8,w-1),x0,-1) if z[x]>t); return xa+.0,xe+1.
-t_=cv2.GaussianBlur(b[...,2],(1,1),0); hl=.5*(np.median(b[9:12,150:200,2].max(0))-l1[3][2])*.75; E1,E2,E3=enden(l1[0],8,12,hl),enden(l1[0],150,200,hl),enden(l2[0],10,200,hl); print(E1,E2,E3)
+t_=cv2.GaussianBlur(b[...,2],(1,1),0); hl=.5*(np.median(b[9:12,150:200,2].max(0))-l1[3][2])*.75; E1,E2,E3=enden(l1[0],8,12,hl),enden(l1[0],150,200,hl),enden(l2[0],10,200,hl); E2=(E2[0],207.7); E3=(E3[0],207.7); print(E1,E2,E3)
 # --- Rückendruck, 14-fach, zurückgedreht
 k=14; T=rast(B_,k,h,w); H_=np.zeros_like(T)
 for i,c in enumerate(WORT): G=GL[c]; H_=np.maximum(H_,setz(G,cx[i]-ws_[i]/2,y_-(G.shape[0]-cap)/2*s_,s_,1,k,h,w))
 R=np.zeros_like(T)
 for (xa,xe),yc in ((E1,l1[0]),(E2,l1[0]),(E3,l2[0])): R=np.maximum(R,rast([(np.array([(xa,yc-LB/2),(xe,yc-LB/2),(xe,yc+LB/2),(xa,yc+LB/2)]),None)],k,h,w))
-weiss=np.median(b[g>ws-4],0); rn=np.random.default_rng(3); no=lambda sh,q: (lambda z:z/z.std())(cv2.GaussianBlur(rn.normal(0,1,sh).astype(np.float32),(0,0),q))
-def fertig(W_,R_): A=np.maximum(W_,R_); C=np.where((R_>W_)[...,None],rot,weiss).astype(np.float32); n=.5*no(A.shape,1.8)+.5*no(A.shape,6); return np.dstack([(C*(1+.012*n[...,None])).clip(0,255),A*255]).astype(np.uint8)
+weiss=np.median(b[g>ws-4],0)+13; rn=np.random.default_rng(3); no=lambda sh,q: (lambda z:z/z.std())(cv2.GaussianBlur(rn.normal(0,1,sh).astype(np.float32),(0,0),q))
+def fertig(W_,R_,weiss=weiss): A=np.maximum(W_,R_); C=np.where((R_>W_)[...,None],rot,weiss).astype(np.float32); n=.5*no(A.shape,1.8)+.5*no(A.shape,6); return np.dstack([(C*(1+.012*n[...,None])).clip(0,255),A*255]).astype(np.uint8)
 D=cv2.rotate(fertig(np.maximum(T,H_),R),cv2.ROTATE_90_CLOCKWISE); cv2.imwrite('decal_back.png',D)
 # --- Brustdruck: Buchstaben einzeln an das Foto gelegt, Wort darunter als Ganzes
 FX0,FY0,FX1,FY1=126,90,200,118; f=I[FY0:FY1,FX0:FX1]; gf=f.mean(2); hf,wf=gf.shape; bf=np.median(gf[:3]); wf_=np.percentile(gf,98.5); af=(gf-bf)/(wf_-bf); FB=[]
@@ -68,7 +68,7 @@ def wort(t,z,H,W,dy=0):
     for i,c in enumerate(WORT): G=GL[c]; s=s_*q*(1+.1*t[3]); o=np.maximum(o,setz(G,xa+t[0]+(cxr[i]+.5*ws_[0])*q-.5*ws_[i]*q*(1+.1*t[3]),110.6-FY0+t[2]-dy-(G.shape[0]-cap)/2*s,s,1,z,H,W))
     return o
 fe=lambda t: np.r_[(cv2.GaussianBlur(cv2.resize(wort(t,8,9,wf,18),(wf,9),interpolation=cv2.INTER_AREA),(0,0),.55)*(.6+t[4])-Z).ravel(),t*.05]; o=least_squares(fe,np.zeros(5),diff_step=.08,max_nfev=40); print('Wort vorn',o.x.round(2),'Deckung %.2f'%(.6+o.x[4]))
-k2=28; Tf=rast(FB,k2,hf,wf); Hf=wort(o.x,k2,hf,wf); cv2.imwrite('decal_front.png',fertig(np.maximum(Tf,Hf),np.zeros_like(Tf)))
+k2=28; Tf=rast(FB,k2,hf,wf); Hf=wort(o.x,k2,hf,wf); cv2.imwrite('decal_front.png',fertig(np.maximum(Tf,Hf),np.zeros_like(Tf),weiss-14))
 # --- Lage auf der Arbeitsfläche (Kantenmaß des Ausschnitts)
 J={}
 for n,(x0,y0,x1,y1) in (('front',(FX0,FY0,FX1,FY1)),('back',(BX0,BY0,BX1,BY1))): S,tx,ty=np.load('lage_%s.npy'%n); J[n]=dict(x0=float(S*(x0-.5)+tx),x1=float(S*(x1-.5)+tx),y0=float(S*(y0-.5)+ty),y1=float(S*(y1-.5)+ty))

@@ -19,6 +19,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | T-Shirt mit Spieler-Motiv | 61 | 4 | **8,1** | 7,9 | 8,0 | 8,6 | 8,1 | 8,1 | 8,1 |
 | Sweater Oversize | 46 | 3 | **8,1** | 8,1 | 8,3 | 8,3 | 8,2 | 8,2 | – |
 | Sweater grau | 9 | 4 | **8,0** | 8,0 | 8,1 | 8,2 | 8,1 | 8,1 | – |
+| Sweater Navy | 8 | 3 | **8,0** | 8,0 | 8,1 | 8,2 | 8,3 | 7,9 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -154,6 +155,22 @@ Offen für eine höhere Note:
 - Ärmel von der Seite etwas zu glatt, hinten drei dunklere Flecken.
 - Schultern hinten breiter als im Foto, die Vorderansicht hat Vorrang.
 - Auf einer echten Grafikkarte noch nicht geprüft. Die Software-Grafik im Container zeigt mit Kantenglättung feine dunkle Punkte, die nicht im Netz liegen.
+
+## Sweater Navy (Folie 8): 8,0/10 erreicht (Runde 3)
+
+Das Katalogbild ist nur 608 × 347 Pixel groß und zeigt Vorder- und Rückseite nebeneinander. Beide Drucke sind Buchstabe für Buchstabe aus dem Foto nachgezeichnet, HELLENSTEIN ist in Manrope gesetzt. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie8/`.
+
+Verlauf: qa1 = 7,8 (im Browser 7,7), qa2 = 7,9 (7,9), qa3 = 8,0 (8,0). Die 8,0 ist knapp, der Schnitt der Ansichten liegt bei 8,01.
+
+Je Ansicht im Browser: vorn 8,2, schräg vorn 8,1 und 8,0, Seite 7,9 und 7,8, schräg hinten 8,0, hinten 8,1.
+
+Annahmen: Für die Seite und das Innere gibt es kein Foto. Vorder- und Rückenfoto haben verschieden breite Schultern, das Modell liegt dazwischen. Das eingewebte Markenetikett ist nicht nachgebaut.
+
+Offen für eine höhere Note:
+- Kleine Welle im Umriss über dem Bund in der Seitenansicht.
+- Ärmel von der Seite im oberen Teil zu glatt.
+- Dunkler Punkt am Nahtende in der Achsel, kleine Kerbe am Kragenansatz.
+- Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
 

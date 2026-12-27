@@ -1,6 +1,6 @@
 # Sweater mit langen Ärmeln aus zwei Katalogfotos (vorn, hinten): Kanten gemessen, Tiefe als Lösung einer Membran-Gleichung (D² linear am Rand),
 # Halsausschnitt mit fester Tiefe, Bund und Bündchen folgen der gemessenen Breite. Gleiche Netznamen wie bei den Shirts (netz.py, bau.py).
-import numpy as np, os, cv2
+import numpy as np, os, cv2, falten_arm
 from PIL import Image
 from scipy.interpolate import PchipInterpolator as PC
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
@@ -17,8 +17,12 @@ def kante(a,y0,y1,s,step=8): ys=np.arange(y0,y1+1); x=glatt(np.array([np.where(a
 def oben(a,x0,x1,step=8): xs=np.arange(x0,x1+1); y=glatt(np.array([np.where(a[:,x])[0][0] for x in xs],float),5); i=np.unique(np.r_[np.arange(0,len(xs),step),len(xs)-1]); return np.c_[xs[i],y[i]]
 af,ab=mask('front'),mask('back'); F,B={},{}
 exec(open('masse.py').read())
-F0=dict(F)   # Ärmel innen 2,5 Pixel unter den Rumpf schieben, sonst blitzt am Berührungsrand der Hintergrund durch
+F0=dict(F); Fo=dict(F)   # Ärmel innen 2,5 Pixel unter den Rumpf schieben, sonst blitzt am Berührungsrand der Hintergrund durch
 for _s,_v in (('L',1),('R',-1)): _p=F['in'+_s].copy(); _p[:,0]+=_v*2.5*ss(345,420,_p[:,1])*(1-ss(740,790,_p[:,1])); F['in'+_s]=_p
+def schmal(P,q=5.0):   # Schultern: Rückenfoto rund 5 % schmaler als das Vorderfoto, die Form liegt dazwischen (Fotolage der Textur bleibt)
+    P=np.array(P,float); w=ss(170,265,np.abs(P[...,0]-X0))*ss(70,120,P[...,1])*(1-ss(205,312,P[...,1])); P[...,0]-=np.sign(P[...,0]-X0)*q*w; return P
+for _k in ('armL','armR','shL','shR','outL','outR'): F[_k]=schmal(F[_k])
+F['hemP']=F['hemP']-np.c_[np.zeros(len(F['hemP'])),8.5*np.clip(1-np.abs((F['hemP'][:,0]-541.4)/235.7)**2.2,0,1)]   # Saummitte leicht angehoben, sonst hängt sie im Blick von oben durch
 # ---- Raster
 co=lambda n: 0.5-0.5*np.cos(np.linspace(0,np.pi,n))
 NS,NA,NU,NQ=176,46,190,160; UN=(0.32,0.68)
@@ -78,7 +82,7 @@ NZ=np.load('naht.npz')
 def naht(name,Ph):   # Höhe der Bund-/Bündchennaht im Foto, an den Seiten vorn und hinten gleich
     b='front' if '_v' in name else 'back'; k='r' if name.startswith('rumpf') else ('L' if name.endswith('L') else 'R') if b=='front' else ('R' if name.endswith('L') else 'L'); z=NZ[b+'_'+k]; x=Ph[...,0]; y=np.interp(x,z[:,0],z[:,1]); e=(841. if b=='front' else 836.) if k=='r' else (857. if b=='front' else np.interp(np.abs(x-544.),[270,365],[852.,854.5])); m=14.; w=ss(0,m,np.minimum(x-z[0,0],z[-1,0]-x)); return e+(y-e)*w
 yc=lambda P: 0.020*ss(0.05,0.46,(Y0-P[...,1])/K)-0.030*ss(290,420,np.abs(P[...,0]-X0))*ss(420,900,P[...,1])
-out={}; GV,GH=feld(F['neck'],-1,BV),feld(nb,1,BH); Fb=dict(F); bf,bb,bbf=rumpf(F,F['neck']),rumpf(dict(F,hem=F['hemP']),nb),rumpf(B,B['neck']); bfP=rumpf(dict(F,hem=F['hemP']),F['neck'])
+out={}; GV,GH=feld(F['neck'],-1,BV),feld(nb,1,BH); Fb=dict(F); bf,bb,bbf=rumpf(Fo,F['neck']),rumpf(dict(F,hem=F['hemP']),nb),rumpf(B,B['neck']); bfP=rumpf(dict(F,hem=F['hemP']),F['neck'])
 def teil(name,P,Ph,Gs,H,sg):
     ru=name.startswith('rumpf'); k=1 if ru else 2 if name.endswith('L') else 3; Eq=tiefe(Gs,P,k); n=len(P)
     if ru: Eq[:NS,[0,-1]]=0; Eq[-1,(u<=UN[0])|(u>=UN[1])]=0
@@ -86,12 +90,12 @@ def teil(name,P,Ph,Gs,H,sg):
     D=np.sqrt(np.maximum(Eq,0))/K; y=P[...,1]; ran=np.clip(D/0.035,0,1)
     if ru:   # Bund: schmaler als der Rumpf darüber, mit kleiner Kehle an der Naht
         ny=lambda y0,b: np.exp(-0.5*((y-y0)/b)**2); w_=P[:,-1,0]-P[:,0,0]; r_=w_/gaussian_filter1d(w_,30,mode='nearest'); D=D*(1-0.055*ss(-26,12,Ph[...,1]-naht(name,Ph)))
-        h=E_('AMP',0.022)*smp(H,Ph)*ran*(1-ss(-6,3,Ph[...,1]-naht(name,Ph)))*(1-ss(0.93,1.0,v))[:,None]
+        h=E_('AMP',0.019)*smp(H,Ph)*ran*(1-ss(-6,3,Ph[...,1]-naht(name,Ph)))*(1-ss(0.93,1.0,v))[:,None]
     else: h=E_('AMPA',0.0215)*smp(H,Ph)*ran*(1-ss(-6,3,Ph[...,1]-naht(name,Ph)))*ss(0.02,0.10,qA)[:,None]
     h=h*ss(0,0.05,D)
     S_=(Ph[...,1]-naht(name,Ph))/K   # Meter unter der Naht: Stoff bauscht sich darüber, Kehle an der Naht, Rippe setzt dünner an
     rel=0.0020*np.exp(-0.5*((S_+0.022)/0.017)**2)-0.0012*np.exp(-0.5*(S_/0.0025)**2)+0.0009*np.exp(-0.5*((S_-0.012)/0.008)**2); lg_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P[NS//2 if ru else n//2],axis=0),axis=1))]/K
-    h=h*(1-0.55*np.exp(-0.5*((S_+0.012)/0.030)**2)*(1.25 if ru else 0.75))+rel*ran
+    h=h*(1-0.55*np.exp(-0.5*((S_+0.012)/(0.055 if ru and sg<0 else 0.030))**2)*(1.35 if ru else 0.75))+rel*ran
     X=np.stack([(P[...,0]-X0)/K,sg*(D+h)+yc(P),(Y0-y)/K],-1); out[name]=dict(P=P,Ph=Ph,D=D+h,X=X,S=S_)
 FR=lambda P: P[:,::-1]; teil('rumpf_v',bfP,bf,GV,HF,-1); teil('rumpf_h',bb,FR(bbf),GH,HB,1)
 aL,aR=aermel(F,'L'),aermel(F,'R'); teil('arm_vL',aL,aermel(F0,'L'),GV,HF,-1); teil('arm_vR',aR,aermel(F0,'R'),GV,HF,-1); teil('arm_hL',aL,aermel(B,'R'),GH,HB,1); teil('arm_hR',aR,aermel(B,'L'),GH,HB,1)
@@ -103,11 +107,11 @@ for a_,b_ in (('rumpf_v','rumpf_h'),('arm_vL','arm_hL'),('arm_vR','arm_hR')):   
 for sd,sx in (('L',-1),('R',1)):
     I_=[]
     for t,H_ in (('arm_v'+sd,HF),('arm_h'+sd,HB)):
-        o_=out[t]; X=o_['X']; hh=smp(H_,o_['Ph']); c0=np.array([np.where(q>0.030)[0][0] if (q>0.030).any() else 8 for q in o_['D']]); c0=np.clip(gaussian_filter1d(c0.astype(float),5),3,18).astype(int); r=np.arange(len(X)); s=np.c_[np.zeros(len(X)),np.cumsum(np.linalg.norm(np.diff(X,axis=1),axis=2),1)]; I_.append((t,s,s[r,c0],gaussian_filter1d(np.stack([hh[r,c0+k] for k in range(4)]).mean(0),1.5)))
+        o_=out[t]; X=o_['X']; hh=smp(H_,o_['Ph']); c0=np.array([np.where(q>0.030)[0][0] if (q>0.030).any() else 8 for q in o_['D']]); c0=np.clip(gaussian_filter1d(c0.astype(float),5),3,18).astype(int); r=np.arange(len(X)); s=np.c_[np.zeros(len(X)),np.cumsum(np.linalg.norm(np.diff(X,axis=1),axis=2),1)]; I_.append((t,s,s[r,c0],gaussian_filter1d(np.stack([hh[r,np.minimum(c0+k,X.shape[1]-1)] for k in (2,5,8,11)]).mean(0),1.5)))
     n_=len(qA); r_=np.arange(n_)[:,None].astype(float); vf,vb=I_[0][3],I_[1][3]
     for (t,s,a0,_),g_ in zip(I_,(0,1)):
         q=np.clip(s/a0[:,None],0,1); lf=0.5*(1-q) if g_==0 else 1-0.5*(1-q); wl=ss(0,1,lf); sch=3.5*np.sin(np.pi*lf)*np.sin(r_/11.+(1.3 if sd=='L' else 0)); g1=map_coordinates(vf,[np.clip(r_+sch,0,n_-1)],order=1,mode='nearest'); g2=map_coordinates(vb,[np.clip(r_+sch,0,n_-1)],order=1,mode='nearest')
-        o_=out[t]; hs=(1-ss(0.30,0.55,s/s[:,-1:]))*(g1*(1-wl)+g2*wl)*(1-np.clip(o_['D']/0.035,0,1))*ss(0.04,0.14,qA)[:,None]*(1-ss(-0.060,-0.028,o_['S'])); o_['X'][...,0]+=sx*E_('AMPS',0.027 if sd=='L' else 0.032)*hs
+        o_=out[t]; hs=(1-ss(0.30,0.55,s/s[:,-1:]))*((g1*(1-wl)+g2*wl)+E_('FA',0.055)*falten_arm.hoehe(o_['S'],sd,lf))*(1-np.clip(o_['D']/0.035,0,1))*ss(0.04,0.14,qA)[:,None]*(1-ss(-0.045,-0.018,o_['S'])); o_['X'][...,0]+=sx*E_('AMPS',0.024 if sd=='L' else 0.027)*hs
 for sd in 'LR':   # Außenkante vorn und hinten exakt gleich, sonst bleibt eine haarfeine Fuge
     a_,b_=out['arm_v'+sd]['X'],out['arm_h'+sd]['X']
     for c_ in (0,-1):
@@ -169,12 +173,15 @@ _z0=Xv[-1,:,2].copy()
 for X_ in (Xv,Xh):   # Schulterlinie auf den letzten 12 Spalten gleichmäßig in den Kragenfuß auslaufen lassen, sonst bleibt neben dem Kragen eine Kerbe
     k_=np.arange(len(X_))[::-1]; dz=np.zeros(NU)
     for i_,g_ in ((i0,-1),(i1,1)):
-        q_=i_+g_*np.arange(13); za,zb=_z0[q_[12]],_z0[q_[0]]; t_=np.arange(13)/12.; m_=(_z0[q_[12]]-_z0[q_[12]+g_*4])/4*12; h_=zb*(2*t_**3-3*t_**2+1)+(zb-za)*-.5*(t_**3-2*t_**2+t_)+za*(3*t_**2-2*t_**3)-m_*(t_**3-t_**2); dz[q_]=0.8*(h_-_z0[q_])
+        q_=i_+g_*np.arange(13); za,zb=_z0[q_[12]],_z0[q_[0]]; t_=np.arange(13)/12.; m_=(_z0[q_[12]]-_z0[q_[12]+g_*4])/4*12; h_=zb*(2*t_**3-3*t_**2+1)+(zb-za)*-.5*(t_**3-2*t_**2+t_)+za*(3*t_**2-2*t_**3)-m_*(t_**3-t_**2); dz[q_]=0.7*(h_-_z0[q_])
     print('Schulterkerbe mm',(dz[i0-6:i0+1]*1e3).round(1)); X_[...,2]+=dz[None]*np.exp(-(k_/9.)**2)[:,None]
+_fz=np.vstack([a_*(1-t)+b_*t for a_,b_ in zip(seam,np.roll(seam,-1,0)) for t in np.linspace(0,1,8)[:-1,None]]); _dz=np.repeat(top-seam,7,0); _cz=seam.mean(0)
+for X_ in (Xv,Xh):   # Stoffrand 3 mm in den Kragen hineinführen, sonst bleibt seitlich ein haarfeiner Spalt
+    q_=np.arange(i0+1,i1); j_=np.sqrt(((X_[-1,q_][:,None]-_fz[None])**2).sum(-1)).argmin(1); w_=np.clip(np.minimum(q_-i0,i1-q_)/4.,0,1)[:,None]; d_=_dz[j_]/np.linalg.norm(_dz[j_],axis=1,keepdims=True); e_=_cz-X_[-1,q_]; e_[:,2]=0; e_/=np.linalg.norm(e_,axis=1,keepdims=True); X_[-1,q_]+=w_*(d_*0.0025+e_*0.0025)
 dirs=top-seam; tang=np.roll(seam,-1,0)-np.roll(seam,1,0); tang/=np.linalg.norm(tang,axis=1,keepdims=True); nor=np.cross(tang,dirs); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; cen=seam.mean(0); nor*=np.where(np.median((nor[:,:2]*(seam[:,:2]-cen[:2])).sum(1))<0,-1,1); nor=gw(nor,5); nor/=np.linalg.norm(nor,axis=1,keepdims=True); du=dirs/np.linalg.norm(dirs,axis=1,keepdims=True)
 prof=[(-0.06,-0.0024),(-0.01,-0.0008),(0.03,0.0004),(0.10,0.0020),(0.25,0.0042),(0.45,0.0054),(0.65,0.0049),(0.82,0.0038),(0.93,0.0022),(0.985,-0.0002),(1.0,-0.0028),(0.985,-0.0052),(0.93,-0.0070),(0.80,-0.0080),(0.5,-0.0088),(0.25,-0.0090),(0.05,-0.0088),(-0.06,-0.0084)]
 eck=np.minimum(np.linalg.norm(seam-seam[0],axis=1),np.linalg.norm(seam-seam[nf-1],axis=1)); dk=(1-0.15*np.exp(-(eck/0.045)**2))[:,None]
-ku=0.40*np.exp(-(eck/0.075)**2)[:,None]; wul=(0.0026*np.exp(-(eck/0.028)**2))[:,None]; KR=np.array([seam+dirs*a+nor*(b*(dk*0.8 if b>0 else 1)*(1-ku*(max(0,1-a/0.65) if (j<8 and b>0) else 0))+wul*float(np.exp(-((a-0.02)/0.34)**2))*(j<8)-(ku/0.40)*(0.0050 if j==0 else 0.0026 if j==1 else 0)) for j,(a,b) in enumerate(prof)]).transpose(1,0,2)
+ku=0.40*np.exp(-(eck/0.075)**2)[:,None]; fl_=0.90*np.exp(-(eck/0.040)**2)[:,None]; wul=(0.0010*np.exp(-(eck/0.028)**2))[:,None]; KR=np.array([seam+dirs*a+nor*(b*(dk*0.72*(1-fl_) if b>0 else 1)*(1-ku*(max(0,1-a/0.65) if (j<8 and b>0) else 0))+wul*float(np.exp(-((a-0.02)/0.34)**2))*(j<8)-(ku/0.40)*(0.0050 if j==0 else 0.0026 if j==1 else 0)) for j,(a,b) in enumerate(prof)]).transpose(1,0,2)
 pf,topf=C(F['neck'])(np.linspace(0,1,nf)),C(F['topf'])(np.linspace(0,1,nf)); tq=np.linspace(0,1,nb_)[1:-1]; pbk,tbk=C(B['neck'])(tq),C(B['topb'])(tq)   # im Rückenbild links->rechts = Körper rechts->links
 kph=np.array([[*(pf[i]+(topf[i]-pf[i])*np.clip(a,0,1)),0] if i<nf else [*(pbk[i-nf]+(tbk[i-nf]-pbk[i-nf])*np.clip(a,0,1)),1] for i in range(n) for a,_ in prof]).reshape(n,len(prof),3)
 np.savez(os.environ.get('TEE_AUS','form.npz'),kragen=KR,kragen_ph=kph,prof=np.array(prof),nf=nf,u=u,v=v,NS=NS,NA=NA,NU=NU,NQ=NQ,i0=i0,i1=i1,seam=seam,kdir=du,knor=nor,**{k+'_'+q:w[q] for k,w in out.items() for q in ('P','Ph','D','X','S')})

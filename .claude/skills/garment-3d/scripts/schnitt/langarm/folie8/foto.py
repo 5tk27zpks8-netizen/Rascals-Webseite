@@ -22,14 +22,15 @@ for n,Q in (('front',F),('back',B)):
     frei=good&~pm&~sm&~band; m=np.clip(bl(pm,1.6)*1.3,0,1)[...,None]
     out[n]=(L,good,pm,sm,band,frei,m)
 _r=np.random.default_rng(4); _n=lambda q,qy=None: (lambda z:z/z.std())(cv2.GaussianBlur(_r.normal(0,1,(1000,1000)).astype(np.float32),(0,0),sigmaX=q,sigmaY=qy or q))
-QU=np.repeat((.022*_n(.8)+.020*_n(1.8,2.6)+.006*_n(5)+.003*_n(14))[...,None],3,2).astype(np.float32); np.save('quilt.npy',QU)   # feiner Sweatstoff: im Foto (608 Pixel breit) nicht aufgelöst, daher nur Korn
+QU=np.repeat((.020*_n(.8)+.014*_n(1.8,2.6)+.006*_n(5)+.003*_n(14))[...,None],3,2).astype(np.float32); np.save('quilt.npy',QU)   # feiner Sweatstoff: im Foto (608 Pixel breit) nicht aufgelöst, daher nur Korn
 sp=lambda n_: np.pad(QU,((0,60),(0,100),(0,0)),mode='reflect')
 for n,(L,good,pm,sm,band,frei,m) in out.items():
     H,W=pm.shape; G=np.ascontiguousarray(sp(0)[:H,:W] if n=='front' else sp(0)[::-1,::-1][:H,:W])
     L1=L*(1-m)+(fuell(L,good&~pm,(50,24,10,5))+G)*m                       # ohne Druck
     ms=np.clip(bl(sm,1.4)*1.25,0,1)[...,None]; L2=L1*(1-ms)+(fuell(L1,good&~sm&~band,(40,20,9,5))+G)*ms; bw=fuell(L1,good&~sm&band,(30,16,8)); mb=np.clip(bl(band,1.2),0,1)[...,None]; L3=L2*(1-mb)+bw*mb   # Bund: nur Helligkeitsverlauf, Rippen zeichnet textur.py
     aa=good.astype(np.float32); med=np.median(L3[good],0); br=np.stack([bl(L3[...,c]*aa,34) for c in range(3)],-1)/np.maximum(bl(aa,34),1e-3)[...,None]; g=(br-med).mean(-1,keepdims=True)
-    L4=L3-E('TEE_FLACH',0.35)*g; t=(L4-med).mean(-1,keepdims=True); L4=L4+np.maximum(-0.42-t,0)*0.8                       # Licht halb geebnet, tiefste Fotoschatten angehoben
+    L4=L3-E('TEE_FLACH',0.45)*g; t=(L4-med).mean(-1,keepdims=True); L4=L4+np.maximum(-0.42-t,0)*0.8                       # Licht halb geebnet, tiefste Fotoschatten angehoben
+    _m=bl(L4.mean(-1),2)-bl(L4.mean(-1),26); L4=L4-(np.sign(_m)*np.minimum(np.abs(_m),0.035)*(1-mb[...,0]))[...,None]   # schwache Flecken (Bildkompression) weg, Falten bleiben
     fa=np.stack([bl(L4[...,c],10) for c in range(3)],-1)-med; L4=L4-0.7*(fa-fa.mean(-1,keepdims=True)); lu=(L4-med).mean(-1,keepdims=True); L4=med+lu+(L4-med-lu)*0.35*(1-np.clip((-lu-0.35)/0.4,0,1))                          # Farbstiche in den Schatten dämpfen
     L4=L4+G*(1-m)*(1-mb)   # Maserung auch in den Schatten, die im kleinen Foto zugelaufen sind
     np.save('ph_'+n+'.npy',L4.astype(np.float32)); print(n,'Mittelton RGB',np.exp(med).round(1)); cv2.imwrite('ph_'+n+'.png',np.clip(np.exp(L4),0,255).astype(np.uint8)[...,::-1])
