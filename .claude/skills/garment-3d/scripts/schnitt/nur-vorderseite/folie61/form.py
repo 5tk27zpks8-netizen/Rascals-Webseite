@@ -294,6 +294,11 @@ for rg in (np.arange(0,i0+1),np.arange(i1,_Xv.shape[1])[::-1]):   # Ärmelnaht -
     xx_=np.abs(_Xv[-1,rg,0]); zp=(Y0-_Pt[rg,1])/K/CA; o_=np.argsort(np.abs(_Pt[rg,0]-X0)); zt=np.interp(xx_,np.sort(np.abs(_Pt[rg,0]-X0)/K),zp[o_]); s_=(xx_-xx_[0])/(xx_[-1]-xx_[0]); o0=_Xv[-1,rg,2]-zt; dz=o0[0]*(1-s_)+o0[-1]*s_-o0; dz=gaussian_filter1d(dz,1.5,mode='nearest'); dz[[0,-1]]=0; print('Schulter gerade mm',(dz*1e3).round(1)[::6])
     for X_ in (_Xv,_Xh):
         r_=np.linalg.norm(X_[:,rg]-X_[-1:,rg],axis=2); X_[:,rg,2]+=dz[None]*np.exp(-(r_/0.045)**2)
+# Umriss Schulter -> Ärmel als ein Zug glätten (vorher kleine Kerbe an der Ärmelnaht)
+for sd,rg in (('L',np.arange(0,i0+1)),('R',np.arange(i1,_Xv.shape[1])[::-1])):
+    A_=out['arm_v'+sd]['X']; W_=np.vstack([A_[1:,0][::-1],_Xv[-1,rg]]); na=len(A_)-1; l_=np.r_[0,np.cumsum(np.linalg.norm(np.diff(W_,axis=0),axis=1))]; t_=np.linspace(0,l_[-1],800); Z_=np.interp(t_,l_,W_[:,2]); G_=gaussian_filter1d(Z_,0.016/(t_[1]),mode='nearest'); G_=G_+0.6*(G_-gaussian_filter1d(G_,0.016/(t_[1]),mode='nearest')); dz=(np.interp(l_,t_,G_)-W_[:,2])*np.exp(-((l_-l_[na])/0.045)**2); print('Kerbe Ärmelnaht mm',round(float(np.abs(dz).max()*1e3),2)); kd_=_KD(W_)
+    for X_ in (_Xv,_Xh,out['arm_v'+sd]['X'],out['arm_h'+sd]['X']):
+        d_,ii_=kd_.query(X_); X_[...,2]+=dz[ii_]*np.exp(-(d_/0.030)**2)*(np.sign(X_[...,0])==np.sign(W_[0,0]))
 # Achselpunkt etwas anheben: die erste Masche ist dort 30 bis 40 mm breit, sonst sieht man durch den Ärmel eine Zacke
 for sd,c_ in (('L',0),('R',-1)):
     p_=_Xv[NS-1,c_].copy(); z1=0.5*(_Xv[NS,c_,2]+_Xh[NS,c_,2]); dz=max(z1-0.0012-p_[2],0); print('Achsel angehoben mm',round(dz*1e3,1))

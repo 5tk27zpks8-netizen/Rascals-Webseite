@@ -52,7 +52,7 @@ for _ in range(2):
     for sd,c_ in (('L',0),('R',-1)):
         for w_ in 'vh':
             a_,b_='rumpf_'+w_,'arm_'+w_+sd; assert np.abs(N.X[a_][_ar[::-1],c_]-N.X[b_][0]).max()<2e-3,np.abs(N.X[a_][_ar[::-1],c_]-N.X[b_][0]).max(); z_=_u(NN[a_][_ar[::-1],c_]+NN[b_][0]); _rand(b_,z_,zeile=0); _rand(a_,z_[::-1],c_,rows=_ar)
-TH=0.0042; inn=[]; kan=[]
+TH=0.0042; inn=[]; kan=[]; INN={}
 for t in N.T:
     Q=N.X[t]; n=NN[t]
     D_=np.abs(Q[...,1]); lim=N.F[t+'_D']; w=np.clip(lim/0.012,0,1)[...,None]
@@ -65,7 +65,19 @@ for t in N.T:
     if 0:   # an der Achselkante liegt die Innenlage dichter als die Außenlage gekrümmt ist: dort weglassen (Außenstoff ist beidseitig)
         dz=lim[si][:,sj].ravel(); jj=np.broadcast_to(sj,(len(si),len(sj))).ravel(); be=[k for k,fc in enumerate(g_[1]) if not (dz[fc].min()<0.036 and jj[fc].min()>I.shape[1]*0.55 and fc[0]//len(sj)<len(si)*0.45)]; g_=(g_[0],[g_[1][k] for k in be],[g_[2][k] for k in be])
     inn.append(g_)
+    INN[t]=I
     r=(0 if t.startswith('rumpf') else -1); E=Q[r]; Ei=I[r]; Eo=0.5*(E+Ei)+np.array([0,0,-0.0012]); S_=np.stack([E,Eo,Ei],0) if r==-1 else np.stack([Ei,Eo,E],0); rr=(0,2,4) if r==0 else (-1,-3,-5); us=[N.UVN[t][k] for k in rr]; kan.append(gitter(S_,np.stack(us if r==-1 else us[::-1],0),f))
+# Dunkler Abschluss im Armloch: durch den Ärmel scheint kein heller Hintergrund, man sieht nur Tiefe
+mT=stoff('Tiefe',None,None,(0.10,0.09,0.08) if GREY else (0.0055,)*3); tief=[]
+for sd in 'LR':
+    lo=np.vstack([INN['arm_v'+sd][3],INN['arm_h'+sd][3][-2:0:-1]]); ce=lo.mean(0); S_=np.linspace(1,0.02,9); Rg=np.stack([ce+(lo-ce)*q_+np.array([-np.sign(ce[0])*0.030*(1-q_**2),0,0]) for q_ in S_],1); tief.append(gitter(Rg,np.zeros((len(lo)+1,9,2)),sd=='L',True))
+obj('tiefe',tief,mT)
+# Nackenband innen: schmaler Streifen unter der hinteren Kragennaht wie im Ausschnitt des Fotos
+mB=stoff('Nackenband',None,None,(0.33,0.30,0.27) if GREY else (0.0165,0.0165,0.0165)); nf_=int(N.F['nf']); se_=N.F['seam'][nf_-1:]; kd_=N.F['kdir'][nf_-1:]; no_=N.F['knor'][nf_-1:]; mi_=se_.mean(0)*np.array([1,0,1]); Xi=INN['rumpf_h'].reshape(-1,3); from scipy.spatial import cKDTree as _T; tb_=_T(Xi)
+bd=[]
+for a_,hb in ((0.0075,0.0),(0.0078,0.0012),(0.0120,0.0016),(0.0162,0.0012),(0.0165,0.0)):
+    P_=se_-kd_*a_; d_,i_=tb_.query(P_,k=4); w_=1/(d_+1e-4); P_=(Xi[i_]*w_[...,None]).sum(1)/w_.sum(1)[:,None]*np.array([0,1,0])+P_*np.array([1,0,1]); P_[:,1]-=0.0016+hb; bd.append(P_)
+obj('nackenband',[gitter(np.stack(bd,1)[24:-24],np.zeros((len(se_)-48,5,2)),False)],mB)
 o2=obj('innen',inn,mI); o3=obj('kante',kan,mA)
 if not GREY and os.path.exists(D+'druck.npz'):
     Z=np.load(D+'druck.npz')

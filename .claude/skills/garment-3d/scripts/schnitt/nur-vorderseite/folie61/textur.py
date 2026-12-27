@@ -118,7 +118,7 @@ d,sl=NA_[...,0],NA_[...,1]; g_=lambda m,s_: np.exp(-0.5*((d-m)/s_)**2); das=0.55
 typ=NA_[...,2]
 T2=TEX2[ix[0],ix[1]]; B2=BAND[ix[0],ix[1]][...,None]; dt=DT[ix[0],ix[1]]
 n3=-0.42*np.exp(-0.5*(dt/0.0012)**2)+0.08*np.exp(-0.5*((dt-0.0042)/0.0015)**2)      # Schulternaht
-ziel=ziel+n3[...,None]+((-0.34*np.exp(-0.5*(_dn/0.0028)**2)+0.10*np.exp(-0.5*((_dn-0.0058)/0.0014)**2)-0.10*das*np.exp(-0.5*((_dn-0.0078)/0.0008)**2))*_nm)[...,None]
+ziel=ziel+n3[...,None]+((-0.75*np.exp(-0.5*((_dn-0.0012)/0.0020)**2)+0.16*np.exp(-0.5*((_dn-0.0058)/0.0014)**2)-0.42*das*np.exp(-0.5*((_dn-0.0086)/0.0010)**2)+0.08*np.exp(-0.5*((_dn-0.0112)/0.0016)**2))*_nm)[...,None]
 r1_=np.where(ins<3,R1[ix[0],ix[1]],9.); ziel=ziel+(-0.26*np.exp(-0.5*(r1_/0.0011)**2)+0.10*np.exp(-0.5*((r1_-0.0036)/0.0014)**2))[...,None]*((ins<3)&(typ!=1))[...,None]      # Seitennaht
 t2l=np.stack([cv2.GaussianBlur(T2[...,c],(0,0),30) for c in range(3)],-1); T2=T2-0.5*(t2l-med)*(np.abs(t2l-med)<3); 
 # Säume: Farbverlauf quer zum Saum aus dem ungestreckten Foto, darüber Stoffbild ohne Spiegelung und eigene Stiche
@@ -152,6 +152,7 @@ LM=L.mean(-1); mi=cv2.GaussianBlur(LM,(0,0),4)-cv2.GaussianBlur(LM,(0,0),18); mi
 # Armlochnaht: Kehle, ausgewaschene Kante und Steppstich wie im Foto
 _am=(typ==1)&(ins<3); _sp=np.clip(0.9+0.32*up(rau(4,31)),0.45,1.15); _da=0.35+0.65*(np.sin(sl*2*np.pi/0.0040)>-0.3); _hl=np.maximum(L.mean(-1)-(med.mean()+0.45),0)*_am*(1-ss(0.010,0.018,d)); L=L-0.7*_hl[...,None]; L=L+(( -0.34*g_(0.0,0.0011)+0.16*g_(0.0034,0.0018)*_sp)*_am)[...,None]
 _v=ss(0.24,0.32,PO[...,2])*(ins<3)*(1-(_dk<0.05)); _lm=L.mean(-1).astype(np.float32); _bp=cv2.GaussianBlur(_lm,(0,0),10)-cv2.GaussianBlur(_lm,(0,0),70); L=L-(0.55*np.maximum(_bp-0.03,0)*_v+0.65*np.minimum(_bp+0.03,0)*_v)[...,None]   # Schulter: keine Glanzflecken
+_vs=(ss(0.20,0.27,PO[...,2])*(ins==1)*ss(0.09,0.13,np.abs(PO[...,0]))*(1-ss(0.0,1.0,w[...,0]))).astype(np.float32); _lm=L.mean(-1).astype(np.float32); _g4=cv2.GaussianBlur(_lm,(0,0),4); _g14=cv2.GaussianBlur(_lm,(0,0),14); _g60=cv2.GaussianBlur(_lm,(0,0),60); L=L-(_vs*(0.65*(_g4-_g14)+0.60*np.minimum(_g14-_g60,0)))[...,None]   # Schulterflecken: halber Kontrast, Ränder weich
 _sa=(ins>=3)&(ins<7); _bp=cv2.GaussianBlur(_lm,(0,0),5)-cv2.GaussianBlur(_lm,(0,0),60); L=L-(0.40*np.maximum(_bp-0.06,0)*_sa)[...,None]
 _hz=PO[...,2][(ins==2)&(typ==2)&(d<0.004)].mean(); _hu=PO[...,2]-_hz; _sei=(ins<3)*np.maximum((ins==2)*1.0,ss(0.17,0.215,np.abs(PO[...,0]))); _lm=L.mean(-1).astype(np.float32); _bp=cv2.GaussianBlur(_lm,(0,0),5)-cv2.GaussianBlur(_lm,(0,0),75); L=L-(0.75*_bp*_sei*(1-ss(0.035,0.115,_hu)))[...,None]   # Falten laufen über dem Saum weich aus
 _pf=SAUMP[1].mean(1); _hs=(12+int(np.argmin(_pf[12:75])))*0.00075; print('Saumnaht mm',round(_hs*1e3,1)); _ns=0.75+0.25*np.sin(sl*2*np.pi/0.0036); _hn=(-0.20*g_(_hs,0.0011)*_ns+0.10*g_(_hs-0.0036,0.0016)-0.13*g_(_hs-0.0068,0.0010)*_ns+0.05*g_(_hs+0.0045,0.0022))*(typ==2)*(ins<3)*np.where(ins==2,1.0,np.maximum(w[...,0],ss(0.10,0.17,np.abs(PO[...,0])))); L=L+_hn[...,None]   # Doppelnaht am Saum rundum
@@ -164,7 +165,7 @@ L=L.astype(np.float32); hh=(L.mean(-1)-cv2.GaussianBlur(L.mean(-1),(0,0),5)); hh
 i=np.exp(med)[None,None]*np.exp(0.05*f1[:1024,:1024,None]+0.03*f2[:1024,:1024,None])*1.0; Image.fromarray(np.clip(i,0,255).astype(np.uint8)).save('innen.png')
 # Druck: Lage aus dem Foto
 J=json.load(open('decal.json')); D={}
-for k_,(g_s,dy_) in {'front':(0.935,0),'back':(0.93,-17)}.items():   # Druck liegt näher an der Kamera als der Umriss: ohne Korrektur wirkt er 7 bis 8 % zu groß
+for k_,(g_s,dy_) in {'front':(0.935,0),'back':(0.93,-33)}.items():   # Druck liegt näher an der Kamera als der Umriss: ohne Korrektur wirkt er 7 bis 8 % zu groß
     b_=J[k_]; mx,my=(b_['x0']+b_['x1'])/2,(b_['y0']+b_['y1'])/2; J[k_]={q:(mx if q[0]=='x' else my)+(b_[q]-(mx if q[0]=='x' else my))*g_s+(dy_ if q[0]=='y' else 0) for q in b_}
 for s_,n in [q for q in (('v','front'),('h','back')) if q[1] in J]:
     b=J[n]; P=N.F[('rumpf_' if len(s_)==1 else 'arm_')+s_+'_Ph']; U=(P[...,0]-b['x0'])/(b['x1']-b['x0']); V=1-(P[...,1]-b['y0'])/(b['y1']-b['y0']); m=(U>-0.01)&(U<1.01)&(V>-0.01)&(V<1.01); i,j=np.where(m); D['uv_'+s_]=np.dstack([U,V]); D['box_'+s_]=np.array([max(i.min()-1,0),min(i.max()+2,len(U)),max(j.min()-1,0),min(j.max()+2,U.shape[1])])
