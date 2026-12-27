@@ -23,6 +23,7 @@ Danach für das Web:
 
 Gelernt:
 - Sehr dunkle Stofffarben bekommen durch WebP sichtbare Blöcke. `glb_browserfest.py` speichert die Textur hell und dunkelt über `baseColorFactor` ab.
+- Browserbilder immer mit eingeschalteter Kantenglättung aufnehmen, so wie Kunden sie sehen. Ohne sie bleiben durchblitzende Kanten verborgen.
 - Farbton im Browser gegen das Katalogfoto messen, nicht nur im Blender-Bild.
 
 Annahmen: Der Kunde hat die Metallschnalle bestätigt. Silberfarbe, Riemen und Schnallenform sind nicht belegt.

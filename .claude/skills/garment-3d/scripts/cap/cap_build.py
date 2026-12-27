@@ -88,7 +88,7 @@ Ur=np.tile(((PH+np.pi)/(2*np.pi))[None,:],(R.shape[0],1))*12; Vr=np.tile(np.lins
 wsw=None
 if V_: wsw=SN.ausschnitt(PH,S_,P,FL,0.021)[3][:R.shape[0]-1]
 sw=grid_mesh('sweatband',R,Ur,Vr,weg=wsw)
-msw=bpy.data.materials.new('sweat'); msw.use_nodes=True; sb_=msw.node_tree.nodes['Principled BSDF']; sb_.inputs['Base Color'].default_value=(0.010,0.012,0.022,1); sb_.inputs['Roughness'].default_value=0.75
+msw=bpy.data.materials.new('sweat'); msw.use_nodes=True; sb_=msw.node_tree.nodes['Principled BSDF']; sb_.inputs['Base Color'].default_value=(0.010,0.012,0.022,1); sb_.inputs['Roughness'].default_value=1.0; sb_.inputs['Specular IOR Level'].default_value=0.02
 wv=msw.node_tree.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value=60; bmp=msw.node_tree.nodes.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value=0.25
 msw.node_tree.links.new(wv.outputs['Fac'],bmp.inputs['Height']); msw.node_tree.links.new(bmp.outputs['Normal'],sb_.inputs['Normal'])
 sw.data.materials.append(msw); s2=sw.modifiers.new('s','SOLIDIFY'); s2.thickness=0.0012
@@ -164,7 +164,8 @@ if V_:
             vs.append(row)
         n=len(vs[0]); K=len(vs); pa=range(K-1) if deckel else range(K)
         for i in pa:
-            for j in range(n): bm.faces.new([vs[i][j],vs[i][(j+1)%n],vs[(i+1)%K][(j+1)%n],vs[(i+1)%K][j]])
+            for j in range(n if deckel else n-1): bm.faces.new([vs[i][j],vs[i][(j+1)%n],vs[(i+1)%K][(j+1)%n],vs[(i+1)%K][j]])
+        # Rahmen: gerades Stegstueck (j=n-1) steckt in der Riemenschlaufe und blitzte im Browser durch, deshalb weggelassen
         if deckel: bm.faces.new(vs[-1]); bm.faces.new(vs[0][::-1])
         bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
         for f in bm.faces:

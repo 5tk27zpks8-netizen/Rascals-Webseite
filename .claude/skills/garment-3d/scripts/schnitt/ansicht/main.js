@@ -20,6 +20,6 @@ function passt(reset){const w=innerWidth,h=innerHeight; r.setSize(w,h,false); ca
 addEventListener('resize',()=>passt(1));
 for(const k in M){const b=document.createElement('button'); b.textContent=M[k].kurz; b.dataset.k=k; b.onclick=()=>zeig(k); document.querySelector('nav').append(b);}
 const a=document.getElementById('a'); a.onclick=()=>{ctl.autoRotate=!ctl.autoRotate; a.setAttribute('aria-pressed',ctl.autoRotate); a.textContent=ctl.autoRotate?'Drehung anhalten':'Automatisch drehen';};
-window.V={zeig,cam,ctl,winkel:i=>{const d=cam.position.length(),t=i*Math.PI/4; ctl.autoRotate=false; cam.position.set(Math.sin(t)*d,d*.09,Math.cos(t)*d);},info:r.info};
+window.V={zeig,szene:s,cam,ctl,winkel:i=>{const d=cam.position.length(),t=i*Math.PI/4; ctl.autoRotate=false; cam.position.set(Math.sin(t)*d,d*.09,Math.cos(t)*d);},info:r.info};
 let n=0,t0=performance.now(); window.FPS=0; r.setAnimationLoop(()=>{ctl.update(); rig.rotation.y=Math.atan2(cam.position.x,cam.position.z); r.render(s,cam); if(++n%30===0){const t=performance.now(); window.FPS=30000/(t-t0); t0=t;}});
 zeig(Object.keys(M)[0]).then(()=>window.FERTIG=1);
