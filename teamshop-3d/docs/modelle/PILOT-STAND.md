@@ -32,6 +32,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Sportshirt weiß | 21 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 | Langarm-Sportshirt weiß | 22 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 8,0 | 8,0 | 7,9 | 8,0 |
 | Muskelshirt weiß | 25 | 4 | **8,0** | 8,1 | 8,1 | 8,3 | 8,0 | 8,0 | 8,0 |
+| Zip-Pullover navy | 10 | 5 | **8,0** (knapp) | 8,0 | 8,1 | 8,1 | 8,0 | 7,9 | 8,0 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -371,6 +372,20 @@ Offen für eine höhere Note:
 - Heller Splitter an der hinteren Armlochunterkante in den Seitenansichten.
 - Einzelner dunkler Bildpunkt im Armloch, nur in einer Bildgröße sichtbar.
 - Bundnaht hakt unten leicht nach innen, Achselfalten vorn sind ähnlich lang.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Zip-Pullover navy (Folie 10): 8,0/10 erreicht (Runde 5)
+
+Troyer mit Stehkragen, kurzem Metallreißverschluss, Vereinslogo vorn und Schriftzug „RASCALS“ hinten. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie10/`.
+
+Verlauf: qa1 = 7,7, qa2 = 7,8, qa3 = 7,9, qa4 = 7,9, qa5 = 8,0 (im Browser gleich, alle acht Ansichten 8,0).
+
+Annahmen: Vorder- und Rückseite sind Katalogfotos. Seiten und Schrägansichten sind ergänzt. Das eingewebte Markenetikett im Kragen ist absichtlich weggelassen.
+
+Offen für eine höhere Note:
+- Ärmelöffnung von vorn nur als schmaler dunkler Strich sichtbar (3 bis 6 statt 20 Bildpunkte).
+- Kleine Stufe an der Kragennaht über der Schulter, seitlich und nur vergrößert auffällig.
+- Zähne beginnen rund 7 Bildpunkte zu hoch, winziger Knick am hinteren Kragenrand.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
