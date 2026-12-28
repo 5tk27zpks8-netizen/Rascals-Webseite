@@ -25,6 +25,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Hoodie Navy mit senkrechtem Rückendruck | 6 | 3 | **8,1** | 8,1 | 8,2 | 8,4 | 8,2 | 8,0 | – |
 | Hoodie schwarz mit Spieler-Motiv | 63 | 3 | **8,1** | 8,2 | 8,0 | 8,2 | 8,2 | 8,0 | – |
 | T-Shirt weiß mit Helmlogo | 53 | 3 | **8,0** | 8,1 | 8,2 | 8,4 | 8,0 | 8,1 | – |
+| T-Shirt schwarz mit Helm-Motiv | 62 | 3 | **8,0** | 8,0 | 7,9 | 8,3 | 8,0 | 8,0 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -256,6 +257,22 @@ Offen für eine höhere Note:
 - Falten am rechten Ärmel flacher als im Foto.
 - Einzelne dunkle Pixel an Kragenunterkante und Ärmelnaht, nur in der Vergrößerung sichtbar.
 - Untere Kante der Ärmelöffnung fast gerade, kleine Spitze am Kragen schräg hinten.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## T-Shirt schwarz mit Helm-Motiv (Folie 62): 8,0/10 erreicht (Runde 3)
+
+Das Katalogbild zeigt das Shirt getragen. Stoff und Falten sind daraus auf einen geraden Schnitt übertragen, der Rückendruck ist direkt aus dem Foto freigestellt. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie62/`.
+
+Verlauf: qa1 = 7,6, qa2 = 7,9, qa3 = 8,0 (im Browser jeweils gleich).
+
+Je Ansicht im Browser: vorn 8,1, schräg vorn 8,0 und 8,0, Seite 7,9 und 7,9, schräg hinten 8,0 und 8,0, hinten 8,1.
+
+Annahmen: Halsinneres, Seiten und hintere Ärmel sind im Foto nicht zu sehen und ergänzt. Das Brustlogo ist im Foto sehr klein, die Zeichnung kommt aus der größeren Vorlage der Folie 61, Größe und Lage aus dem Foto.
+
+Offen für eine höhere Note:
+- Leichte Wellen im Seitenprofil unten, Saumecken von der Seite etwas schräg.
+- Falten vorn unten kleinteilig.
+- Ärmelnaht in normaler Helligkeit kaum lesbar.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
