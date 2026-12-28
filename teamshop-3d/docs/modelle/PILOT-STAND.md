@@ -29,7 +29,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Polo-Shirt navy | 18 | 2 | **8,0** | 8,0 | 8,1 | 8,2 | 7,9 | 8,0 | – |
 | Men's Prestige Polo | 19 | 2 | **8,0** | 8,0 | 8,1 | 8,0 | 8,0 | 8,0 | – |
 | Polo-Shirt navy, rote Knopfleiste | 20 | 3 | **8,0** (knapp) | 8,0 | 8,0 | 7,9 | 8,0 | 7,9 | – |
-| Sportshirt weiß | 21 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 7,9 | – | 7,9 | – |
+| Sportshirt weiß | 21 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
