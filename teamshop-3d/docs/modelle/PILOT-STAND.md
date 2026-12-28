@@ -26,6 +26,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Hoodie schwarz mit Spieler-Motiv | 63 | 3 | **8,1** | 8,2 | 8,0 | 8,2 | 8,2 | 8,0 | – |
 | T-Shirt weiß mit Helmlogo | 53 | 3 | **8,0** | 8,1 | 8,2 | 8,4 | 8,0 | 8,1 | – |
 | T-Shirt schwarz mit Helm-Motiv | 62 | 3 | **8,0** | 8,0 | 7,9 | 8,3 | 8,0 | 8,0 | – |
+| Polo-Shirt navy | 18 | 2 | **8,0** | 8,0 | 8,1 | 8,2 | 7,9 | 8,0 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -273,6 +274,23 @@ Offen für eine höhere Note:
 - Leichte Wellen im Seitenprofil unten, Saumecken von der Seite etwas schräg.
 - Falten vorn unten kleinteilig.
 - Ärmelnaht in normaler Helligkeit kaum lesbar.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Polo-Shirt navy (Folie 18): 8,0/10 erreicht (Runde 2)
+
+Erstes Teil mit Umlegekragen: Kragenblatt, Steg, Knopfleiste und Knöpfe sind eigene Formen, nach dem Foto gemessen. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie18/`.
+
+Verlauf: qa1 = 7,9, qa2 = 8,0 (im Browser jeweils gleich).
+
+Je Ansicht im Browser: vorn 8,1, schräg vorn 8,1 und 8,1, Seite 7,9 und 7,9, schräg hinten 8,0 und 8,0, hinten 7,9.
+
+Annahmen: Der Katalog zeigt nur die Vorderseite. Rücken und Seiten sind ergänzt, ohne Druck. Der winzige Untertitel im Logo ist im Foto kaum lesbar und wirkt, als fehle ein L. Gesetzt ist der Vereinsname HELLENSTEIN.
+
+Offen für eine höhere Note:
+- Kleine Stufe, wo das Kragenblatt an der Schulterlinie endet.
+- Stegende rechts liegt im Schatten, das Knopfloch ist nur aufgehellt zu erkennen.
+- Rücken sehr glatt, leichter dunkler Fleck unter dem Kragen.
+- Kleiner Absatz am Kragen im Seitenprofil.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
