@@ -28,6 +28,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | T-Shirt schwarz mit Helm-Motiv | 62 | 3 | **8,0** | 8,0 | 7,9 | 8,3 | 8,0 | 8,0 | – |
 | Polo-Shirt navy | 18 | 2 | **8,0** | 8,0 | 8,1 | 8,2 | 7,9 | 8,0 | – |
 | Men's Prestige Polo | 19 | 2 | **8,0** | 8,0 | 8,1 | 8,0 | 8,0 | 8,0 | – |
+| Polo-Shirt navy, rote Knopfleiste | 20 | 3 | **8,0** (knapp) | 8,0 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -309,6 +310,21 @@ Offen für eine höhere Note:
 - Rechtes Ende des Nackenbands von vorn als runde Ecke sichtbar.
 - Rumpf am Saum 3 bis 4 % schmaler als im Foto.
 - Kragenoberkante hängt in der Rückansicht des Winkelbogens leicht durch.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Polo-Shirt navy mit roter Knopfleiste (Folie 20): 8,0/10 erreicht (Runde 3)
+
+Polo mit roter Unterleiste und weißem Vereinslogo auf der Brust. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie20/`.
+
+Verlauf: qa1 = 7,7, qa2 = 7,9, qa3 = 8,0 (im Browser jeweils gleich). Alle acht Browseransichten liegen bei 8,0. Einzelnoten: Form 8,0, Stoff 8,0, Farbe 8,0, Details und Logo zusammen 7,9, Rundum 8,0.
+
+Annahmen: Der Katalog zeigt nur die Vorderseite, getragen und über dem Gürtel gerafft. Rücken, Seiten und der Teil über dem Saum sind ergänzt. Die Person ist nicht Teil des Modells.
+
+Offen für eine höhere Note:
+- Rechtes Stegende am Kragen fehlt.
+- Unterzeile des Logos ist bei normaler Größe kaum lesbar.
+- Glanzring der Knöpfe etwas zu hell.
+- Ärmel von vorn sehr gerade.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
