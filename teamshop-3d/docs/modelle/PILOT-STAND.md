@@ -30,6 +30,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Men's Prestige Polo | 19 | 2 | **8,0** | 8,0 | 8,1 | 8,0 | 8,0 | 8,0 | – |
 | Polo-Shirt navy, rote Knopfleiste | 20 | 3 | **8,0** (knapp) | 8,0 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 | Sportshirt weiß | 21 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 7,9 | 8,0 | 7,9 | – |
+| Langarm-Sportshirt weiß | 22 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 8,0 | 8,0 | 7,9 | 8,0 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -341,6 +342,20 @@ Offen für eine höhere Note:
 - Raglannaht wird von der Seite sehr dünn.
 - Achsel heller und Bauchfalten flacher als im Foto.
 - Einzelne Restpixel und kleine Brüche an der Kragennaht, nur vergrößert sichtbar.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Langarm-Sportshirt weiß (Folie 22): 8,0/10 erreicht (Runde 3)
+
+Enges Langarmshirt mit Raglanärmeln und kleinem Helmlogo. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie22/`.
+
+Verlauf: qa1 = 7,7, qa2 = 7,7 (Riss im Halsausschnitt), qa3 = 8,0 (im Browser gleich, Schnitt der Ansichten 8,00). Einzelnoten: Form 8,1, Stoff 8,0, Logo 8,0, Rundum 8,0, Details 7,9, Echt 8,0. Nur eine der beiden Seitenansichten liegt bei 7,9.
+
+Annahmen: Der Katalog zeigt nur die Vorderseite, das Bild hat 327 x 360 Pixel. Rücken und Seiten sind ergänzt.
+
+Offen für eine höhere Note:
+- Faltenbogen am Ellbogen ist von der Seite zu symmetrisch.
+- Raglannaht endet kurz vor der Achsel, im Schlitz steht eine feine helle Linie.
+- Bündchenkante ist nach außen gewölbt, im Foto leicht nach innen.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
