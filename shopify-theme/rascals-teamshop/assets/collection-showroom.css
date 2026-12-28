@@ -1,0 +1,234 @@
+/* =====================================================================
+   SHOWROOM (sections/collection-showroom.liquid)
+
+   60-30-10: helle Wand (60), Navy fuer Ware, Schrift und Etiketten (30),
+   Rot nur als Signal fuer die Auswahl (10).
+
+   Multiply-Regel wie bei der Kleiderstange: Die Bilder liegen per
+   mix-blend-mode: multiply auf der Wand. Zwischen Wand und Bild darf kein
+   Vorfahre eine eigene Ebene bilden (kein z-index, keine opacity < 1,
+   kein transform, kein filter). Transform, Blend und Abdunkeln sitzen
+   deshalb immer am selben Element (.sr-garment / .sr-cap).
+   ===================================================================== */
+
+.showroom {
+  --wall: #e8ebf0;
+  --wall-2: #dde1e8;
+  --ink: var(--navy, #21254b);
+  --signal: var(--red, #c8161a);
+  --turn: 58deg;
+  --g-w: clamp(150px, 13vw, 220px);
+  --c-w: clamp(118px, 10vw, 170px);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  padding-block: clamp(2.5rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  color: var(--ink);
+  background: var(--wall);
+  overflow: hidden;
+}
+
+/* Hierarchie: ein grosses Element (die Szene), zwei mittlere (Titel, Hinweis), der Rest klein. */
+.showroom__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .75rem 2rem; margin-bottom: clamp(1rem, 2.5vw, 2rem); }
+.showroom__head h2 { margin: 0; color: var(--ink); text-wrap: balance; }
+.showroom__head .eyebrow { margin-bottom: .5rem; color: var(--muted-on-light, #5f6774); }
+.showroom__hint { max-width: 34ch; margin: 0; font-size: .95rem; line-height: 1.45; color: var(--muted-on-light, #5f6774); text-wrap: pretty; }
+
+.showroom__scene { display: grid; gap: clamp(1.5rem, 3vw, 3rem); }
+.showroom__scene--split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: start; }
+
+.showroom__zone { position: relative; min-width: 0; }
+.showroom__label { margin: 0 0 .6rem; font-size: .72rem; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: var(--muted-on-light, #5f6774); }
+
+.showroom__list { display: flex; margin: 0; padding: 0; list-style: none; }
+.sr-item { position: relative; flex: none; }
+.sr-item[hidden] { display: none; }
+
+/* Preisschild: weiss mit Navy, beim ausgewaehlten Teil rot. */
+.sr-tag {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  padding: .28rem .45rem .24rem;
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid rgba(33, 37, 75, .22);
+  border-radius: 2px;
+  transform-origin: 50% -10px;
+  transform: rotate(-6deg);
+  transition-property: background-color, color, border-color, transform;
+  transition-duration: .3s;
+  transition-timing-function: var(--ease-out);
+}
+.sr-tag::before { position: absolute; top: -10px; left: 50%; width: 1px; height: 10px; content: ""; background: rgba(33, 37, 75, .45); }
+
+/* ---------------------------------------------------------------------
+   Kleiderstange
+   --------------------------------------------------------------------- */
+.showroom__rail { position: absolute; top: calc(1.6rem + 20px); left: 0; right: 0; height: 7px; border-radius: 4px; background: linear-gradient(180deg, #f7f8fa 0%, #b9bfc8 45%, #8d949e 60%, #d5dae0 100%); box-shadow: 0 6px 10px rgba(33, 37, 75, .14); }
+.showroom__rail::before, .showroom__rail::after { position: absolute; top: -11px; width: 12px; height: 30px; content: ""; border-radius: 3px; background: linear-gradient(90deg, #a7aeb7, #e6e9ed 50%, #a7aeb7); }
+.showroom__rail::before { left: -2px; }
+.showroom__rail::after { right: -2px; }
+
+.showroom__list--rail { justify-content: center; align-items: flex-start; padding: 6px 6% 0; min-height: calc(var(--g-w) * 1.45); }
+.showroom__list--rail .sr-item { width: var(--g-w); margin-inline: calc(var(--g-w) * -.16); }
+
+.sr-garment {
+  position: relative;
+  display: block;
+  width: 100%;
+  color: #8d949e;
+  text-decoration: none;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 0;
+  transform: perspective(1100px) rotateY(var(--turn));
+  transition-property: transform, opacity;
+  transition-duration: .6s, .35s;
+  transition-timing-function: var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.sr-garment__swing { position: relative; display: block; transform-origin: 50% 0; }
+.sr-garment__hanger { position: relative; display: block; width: 56%; margin: 0 auto; }
+.sr-garment__hanger svg { display: block; width: 100%; height: auto; }
+.sr-garment__body { position: relative; display: block; margin-top: -13%; }
+.sr-garment__body img { position: relative; display: block; width: 100%; height: auto; max-height: calc(var(--g-w) * 1.5); object-fit: contain; object-position: top center; margin-top: calc(var(--trim, 0) * -100%); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.sr-garment .sr-tag { top: 30px; left: 66%; }
+
+@media (hover: hover) {
+  .sr-garment:hover { z-index: 4; transform: perspective(1100px) rotateY(0deg) translateZ(60px); }
+}
+.sr-garment:focus-visible { z-index: 4; outline: none; transform: perspective(1100px) rotateY(0deg) translateZ(60px); }
+
+/* ---------------------------------------------------------------------
+   Cap-Wand: helle Lamellenwand, Chromhaken, Licht von oben
+   --------------------------------------------------------------------- */
+.showroom__zone--wall {
+  padding: 1.1rem clamp(.5rem, 2vw, 1.5rem) .5rem;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 46px, rgba(33, 37, 75, .07) 46px 47px, rgba(255, 255, 255, .8) 47px 48px),
+    linear-gradient(180deg, #f1f3f6, var(--wall-2));
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(33, 37, 75, .06);
+}
+.showroom__zone--wall .showroom__label { margin-bottom: .2rem; }
+.showroom__list--wall { flex-wrap: wrap; justify-content: center; gap: 0 clamp(.5rem, 1.5vw, 1.25rem); }
+.sr-item--cap { width: var(--c-w); padding-top: 18px; }
+/* Lichtkegel ueber jedem Haken (liegt unter dem Bild, ohne eigene Ebene). */
+.sr-item--cap::before { position: absolute; top: 0; left: 50%; width: 140%; height: 100%; content: ""; translate: -50% 0; background: radial-gradient(ellipse 50% 60% at 50% 0%, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0) 70%); pointer-events: none; }
+
+.sr-cap {
+  position: relative;
+  display: block;
+  padding-top: 4px;
+  text-decoration: none;
+  mix-blend-mode: multiply;
+  transform-origin: 50% 8%;
+  transform: perspective(900px) rotateY(-16deg) rotateZ(-2deg);
+  transition-property: transform, opacity;
+  transition-duration: .55s, .35s;
+  transition-timing-function: var(--ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+.sr-cap__peg { position: relative; display: block; width: 16px; height: 16px; margin: 0 auto -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fbfcfd, #aeb5bf 55%, #7d848e); box-shadow: 0 3px 6px rgba(33, 37, 75, .25); }
+.sr-cap img { position: relative; display: block; width: 100%; height: auto; max-height: calc(var(--c-w) * 1.05); object-fit: contain; object-position: top center; margin-top: calc(var(--trim, 0) * -100%); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.sr-cap .sr-tag { top: 14px; left: calc(50% + 14px); }
+
+@media (hover: hover) {
+  .sr-cap:hover { z-index: 4; transform: perspective(900px) translateY(-6px) rotateY(0deg) scale(1.04); }
+}
+.sr-cap:focus-visible { z-index: 4; outline: none; transform: perspective(900px) translateY(-6px) rotateY(0deg) scale(1.04); }
+
+/* Fokus sichtbar, aber ohne eigene Ebene um das Bild. */
+.sr-garment:focus-visible .sr-tag, .sr-cap:focus-visible .sr-tag { outline: 3px solid #ffca28; outline-offset: 2px; }
+
+/* ---------------------------------------------------------------------
+   Auswahl: das Teil kommt nach vorn, alle anderen treten zurueck.
+   --------------------------------------------------------------------- */
+.showroom.has-pick .sr-garment:not(.is-picked), .showroom.has-pick .sr-cap:not(.is-picked) { opacity: .38; }
+/* Das Schwingen laeuft am inneren Element: Eine Keyframe-Animation am
+   gemischten Element selbst laesst Chrome kurz den weissen Kasten zeigen. */
+.sr-garment.is-picked { z-index: 5; transform: perspective(1100px) rotateY(0deg) translateZ(80px); }
+.sr-garment.is-picked .sr-garment__swing { animation: sr-swing 1.4s var(--ease-out); }
+.sr-cap.is-picked { z-index: 5; transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.1); animation: sr-wobble 1.2s var(--ease-out); }
+.is-picked .sr-tag { color: #fff; background: var(--signal); border-color: var(--signal); transform: rotate(0deg) scale(1.12); }
+@media (hover: hover) {
+  .showroom.has-pick .sr-garment:not(.is-picked):hover, .showroom.has-pick .sr-cap:not(.is-picked):hover { opacity: .85; }
+}
+
+@keyframes sr-swing {
+  0% { transform: rotate(4deg); }
+  35% { transform: rotate(-2.5deg); }
+  65% { transform: rotate(1deg); }
+  100% { transform: rotate(0deg); }
+}
+@keyframes sr-wobble {
+  0% { transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.1) rotateZ(5deg); }
+  40% { transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.1) rotateZ(-3deg); }
+  70% { transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.1) rotateZ(1deg); }
+  100% { transform: perspective(900px) translateY(-10px) rotateY(0deg) scale(1.1) rotateZ(0deg); }
+}
+
+/* Hinweis unter der Szene: roter Strich als einziges Signal neben dem Etikett. */
+.showroom__status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; margin-top: clamp(1rem, 2vw, 1.5rem); padding: .75rem 1rem .75rem 1.1rem; background: #fff; border-left: 4px solid var(--signal); border-radius: 0 4px 4px 0; box-shadow: 0 1px 2px rgba(33, 37, 75, .06), 0 6px 18px rgba(33, 37, 75, .06); animation: sr-in .35s var(--ease-out); }
+.showroom__status[hidden] { display: none; }
+.showroom__status p { margin: 0; font-size: .95rem; color: var(--ink); }
+.showroom__status p span { color: var(--muted-on-light, #5f6774); }
+.showroom__reset { min-height: 44px; padding: .55rem 1.1rem; font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); background: transparent; border: 1.5px solid rgba(33, 37, 75, .4); border-radius: 2px; cursor: pointer; transition-property: background-color, color, border-color, transform; transition-duration: .15s; transition-timing-function: ease-out; }
+.showroom__reset:hover { color: #fff; background: var(--ink); border-color: var(--ink); }
+.showroom__reset:active { transform: scale(.97); }
+
+@keyframes sr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* Produktraster darunter: aus- und einblenden */
+.product-card.is-sr-leaving { opacity: 0; transform: translateY(6px) scale(.97); transition: opacity .15s ease-out, transform .15s ease-out; }
+.product-card.is-sr-hidden { display: none !important; }
+.product-card.is-sr-entering { animation: sr-card-in .4s var(--ease-out) both; animation-delay: calc(var(--sr-i, 0) * 40ms); }
+@keyframes sr-card-in { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---------------------------------------------------------------------
+   Schmale Schirme: beide Bereiche untereinander, seitlich wischen.
+   --------------------------------------------------------------------- */
+@media (max-width: 989px) {
+  .showroom__scene--split { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .showroom { --turn: 0deg; --g-w: 38vw; --c-w: 34vw; }
+  .showroom__list { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; padding-top: 14px; }
+  .showroom__list::-webkit-scrollbar { display: none; }
+  .showroom__list .sr-item { scroll-snap-align: center; }
+  .showroom__list--rail { justify-content: flex-start; padding-inline: 8vw; }
+  .showroom__list--rail .sr-item { margin-inline: 0 2vw; }
+  .showroom__list--wall { flex-wrap: nowrap; justify-content: flex-start; padding-inline: 4vw; }
+  .showroom__rail { left: -1rem; right: -1rem; }
+}
+
+/* ---------------------------------------------------------------------
+   Lebendige Fassung (assets/rascals-cloth.js): Sobald ein Teil als Stoff
+   in WebGL gezeichnet wird, traegt es .is-cloth. Das Foto im DOM wird
+   unsichtbar, Buegel und Etikett bleiben und folgen der Bewegung; die
+   Transformation schreibt das Skript selbst.
+   --------------------------------------------------------------------- */
+.cloth-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-cloth].is-cloth { z-index: auto !important; transform-origin: 50% 0 !important; transition-property: opacity !important; transition-duration: .35s; animation: none !important; will-change: transform; }
+[data-cloth].is-cloth img { opacity: 0; translate: var(--cloth-dx, 0px) calc(var(--cloth-up, 0px) * -1); }
+.showroom__scene { position: relative; }
+/* Preisschilder liegen bei aktivem Stoff auf einer eigenen Ebene ueber der
+   Leinwand; das Script gibt ihr dieselbe Bewegung wie dem Teil. */
+.cloth-follow { position: absolute; z-index: 3; display: block; pointer-events: none; transform-origin: 50% 0; will-change: transform; }
+.cloth-hook { position: absolute; display: block; pointer-events: none; -webkit-mask-image: linear-gradient(#000 30%, transparent 43%); mask-image: linear-gradient(#000 30%, transparent 43%); }
+[data-cloth-hanger] { transform-origin: 50% 0; }
+.cloth-hook svg { display: block; width: 100%; height: auto; }
+.cloth-follow--garment .sr-tag { top: 30px; left: 66%; }
+.cloth-follow--cap .sr-tag { top: 14px; left: calc(50% + 14px); }
+.cloth-follow.is-focus .sr-tag { outline: 3px solid #ffca28; outline-offset: 2px; }
+.is-cloth .sr-garment__swing { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-garment, .sr-garment__swing, .sr-cap, .sr-tag, .showroom__status, .product-card.is-sr-leaving, .product-card.is-sr-entering { transition: none; animation: none; }
+  .showroom { --turn: 0deg; }
+  .sr-cap { transform: none; }
+  .sr-garment.is-picked, .sr-cap.is-picked { transform: none; }
+}

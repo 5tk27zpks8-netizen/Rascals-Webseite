@@ -1,0 +1,3402 @@
+{
+ "beanie": {
+  "base": "beanie",
+  "kind": "beanie",
+  "lods": {
+   "detail": {
+    "file": "beanie.glb",
+    "tris": 47488,
+    "bytes": 325276
+   },
+   "rack": {
+    "file": "beanie-rack.glb",
+    "tris": 8960,
+    "bytes": 74596
+   }
+  },
+  "zones": {
+   "umschlag-mitte": {
+    "position": [
+     0.0,
+     0.0285,
+     0.1058
+    ],
+    "normal": [
+     -0.00025,
+     0.00124,
+     1.0
+    ],
+    "side": "front"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.09,
+    -0.0003,
+    -0.104
+   ],
+   "max": [
+    0.09,
+    0.14954,
+    0.1058
+   ]
+  }
+ },
+ "bomberjacke": {
+  "base": "bomberjacke",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "bomberjacke.glb",
+    "tris": 48168,
+    "bytes": 422764
+   },
+   "rack": {
+    "file": "bomberjacke-rack.glb",
+    "tris": 8022,
+    "bytes": 92308
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.004,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.003,
+    0.009,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.13
+    ],
+    "normal": [
+     0.0,
+     -3e-05,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.12547
+    ],
+    "normal": [
+     0.13734,
+     -0.00517,
+     0.99051
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.12514
+    ],
+    "normal": [
+     -0.08951,
+     -0.0009,
+     0.99599
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.13
+    ],
+    "normal": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12989
+    ],
+    "normal": [
+     7e-05,
+     -0.00421,
+     -0.99999
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12966
+    ],
+    "normal": [
+     6e-05,
+     -0.00305,
+     -1.0
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.13247
+    ],
+    "normal": [
+     -0.03345,
+     -0.0035,
+     -0.99943
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12971
+    ],
+    "normal": [
+     0.00407,
+     -0.0054,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.12121
+    ],
+    "normal": [
+     0.00018,
+     0.46576,
+     -0.88491
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.42225,
+    -0.687,
+    -0.14308
+   ],
+   "max": [
+    0.4191,
+    0.20385,
+    0.14316
+   ]
+  }
+ },
+ "cap-flach": {
+  "base": "cap-flach",
+  "kind": "cap",
+  "lods": {
+   "detail": {
+    "file": "cap-flach.glb",
+    "tris": 51388,
+    "bytes": 400228
+   },
+   "rack": {
+    "file": "cap-flach-rack.glb",
+    "tris": 7568,
+    "bytes": 88388
+   }
+  },
+  "cap": {
+   "rx": 0.092,
+   "ry": 0.102,
+   "h": 0.092,
+   "bend": 0.35,
+   "front": 0.0,
+   "pw": 2.15,
+   "cut_back": 0.105
+  },
+  "naht": {
+   "stepp": [
+    0.0015,
+    -1
+   ],
+   "saum": [
+    0.0065,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0.0068,
+    6
+   ],
+   "stich": 2600
+  },
+  "zones": {
+   "front-mitte": {
+    "position": [
+     0.0,
+     0.046,
+     0.09057
+    ],
+    "normal": [
+     0.0,
+     0.54232,
+     0.84017
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     0.05,
+     -0.08814
+    ],
+    "normal": [
+     -0.00058,
+     0.67089,
+     -0.74156
+    ],
+    "side": "back"
+   },
+   "seite-links": {
+    "position": [
+     -0.07949,
+     0.05,
+     -0.0
+    ],
+    "normal": [
+     -0.83318,
+     0.55301,
+     -3e-05
+    ],
+    "side": "left"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.09373,
+    -0.00785,
+    -0.09919
+   ],
+   "max": [
+    0.09373,
+    0.0983,
+    0.17599
+   ]
+  }
+ },
+ "cap-gebogen": {
+  "base": "cap-gebogen",
+  "kind": "cap",
+  "lods": {
+   "detail": {
+    "file": "cap-gebogen.glb",
+    "tris": 51388,
+    "bytes": 405212
+   },
+   "rack": {
+    "file": "cap-gebogen-rack.glb",
+    "tris": 7632,
+    "bytes": 90640
+   }
+  },
+  "cap": {
+   "rx": 0.092,
+   "ry": 0.102,
+   "h": 0.084,
+   "bend": 3.0,
+   "front": 0.0,
+   "pw": 2.15,
+   "cut_back": 0.105
+  },
+  "naht": {
+   "stepp": [
+    0.0015,
+    -1
+   ],
+   "saum": [
+    0.0065,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0.0085,
+    4
+   ],
+   "stich": 2600
+  },
+  "zones": {
+   "front-mitte": {
+    "position": [
+     0.0,
+     0.039,
+     0.09235
+    ],
+    "normal": [
+     5e-05,
+     0.54052,
+     0.84133
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     0.05,
+     -0.08479
+    ],
+    "normal": [
+     -0.0004,
+     0.7844,
+     -0.62025
+    ],
+    "side": "back"
+   },
+   "seite-links": {
+    "position": [
+     -0.07647,
+     0.05,
+     -0.0
+    ],
+    "normal": [
+     -0.74439,
+     0.66775,
+     -0.00016
+    ],
+    "side": "left"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.09373,
+    -0.04023,
+    -0.09919
+   ],
+   "max": [
+    0.09373,
+    0.0903,
+    0.17599
+   ]
+  }
+ },
+ "cropped-shirt": {
+  "base": "cropped-shirt",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "cropped-shirt.glb",
+    "tris": 23630,
+    "bytes": 190812
+   },
+   "rack": {
+    "file": "cropped-shirt-rack.glb",
+    "tris": 4838,
+    "bytes": 52732
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.012,
+    0.022,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.11799
+    ],
+    "normal": [
+     0.00093,
+     -0.00237,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11328
+    ],
+    "normal": [
+     0.1085,
+     -0.00201,
+     0.99409
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11345
+    ],
+    "normal": [
+     -0.05149,
+     -0.00073,
+     0.99867
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.118
+    ],
+    "normal": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.11778
+    ],
+    "normal": [
+     0.00019,
+     -0.00344,
+     -0.99999
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.11755
+    ],
+    "normal": [
+     -0.00016,
+     -0.00369,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.11931
+    ],
+    "normal": [
+     -0.03966,
+     -0.00141,
+     -0.99921
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.11758
+    ],
+    "normal": [
+     -0.00043,
+     -0.00399,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.10995
+    ],
+    "normal": [
+     0.00017,
+     0.43404,
+     -0.90089
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.2575,
+    -0.60002,
+    -0.1198
+   ],
+   "max": [
+    0.2575,
+    0.20385,
+    0.12181
+   ]
+  }
+ },
+ "half-zip": {
+  "base": "half-zip",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "half-zip.glb",
+    "tris": 45146,
+    "bytes": 383040
+   },
+   "rack": {
+    "file": "half-zip-rack.glb",
+    "tris": 7734,
+    "bytes": 87244
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.12199
+    ],
+    "normal": [
+     0.00095,
+     -0.00205,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11662
+    ],
+    "normal": [
+     0.12885,
+     -0.00213,
+     0.99166
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11669
+    ],
+    "normal": [
+     -0.06899,
+     0.00032,
+     0.99762
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.122
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12186
+    ],
+    "normal": [
+     0.00028,
+     -0.00255,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12168
+    ],
+    "normal": [
+     -0.00019,
+     -0.00409,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.1224
+    ],
+    "normal": [
+     -0.07118,
+     -0.01229,
+     -0.99739
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12169
+    ],
+    "normal": [
+     0.00153,
+     -0.00326,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.1138
+    ],
+    "normal": [
+     0.00034,
+     0.44066,
+     -0.89768
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.38322,
+    -0.70002,
+    -0.13445
+   ],
+   "max": [
+    0.38442,
+    0.20385,
+    0.13407
+   ]
+  }
+ },
+ "hoodie": {
+  "base": "hoodie",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "hoodie.glb",
+    "tris": 51378,
+    "bytes": 495844
+   },
+   "rack": {
+    "file": "hoodie-rack.glb",
+    "tris": 9614,
+    "bytes": 112960
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.0022,
+    0.0075,
+    0,
+    0
+   ]
+  },
+  "projektion": {
+   "x0": -0.65,
+   "x1": 0.65,
+   "z0": 0.3,
+   "z1": -1.05,
+   "px": 0.002,
+   "vorne": "hoodie-maske-vorne.png",
+   "hinten": "hoodie-maske-hinten.png"
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.218,
+     0.12696
+    ],
+    "normal": [
+     -0.18955,
+     0.07376,
+     0.9791
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.11,
+     -0.17,
+     0.12077
+    ],
+    "normal": [
+     0.19749,
+     0.03384,
+     0.97972
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.11,
+     -0.17,
+     0.11455
+    ],
+    "normal": [
+     -0.13578,
+     -0.04721,
+     0.98961
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.13,
+     -0.1285
+    ],
+    "normal": [
+     0.00891,
+     0.03785,
+     -0.99924
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.16666
+    ],
+    "normal": [
+     0.01054,
+     0.0685,
+     -0.9976
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.16666
+    ],
+    "normal": [
+     0.01054,
+     0.0685,
+     -0.9976
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.15809
+    ],
+    "normal": [
+     -0.27511,
+     0.04087,
+     -0.96054
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.32,
+     0.14751
+    ],
+    "normal": [
+     -0.02109,
+     0.17676,
+     0.98403
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.17,
+     -0.13471
+    ],
+    "normal": [
+     -0.00053,
+     0.22009,
+     -0.97548
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.36961,
+    -0.69093,
+    -0.18051
+   ],
+   "max": [
+    0.40632,
+    0.24288,
+    0.16012
+   ]
+  }
+ },
+ "langarm-tailliert": {
+  "base": "langarm-tailliert",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "langarm-tailliert.glb",
+    "tris": 44014,
+    "bytes": 353284
+   },
+   "rack": {
+    "file": "langarm-tailliert-rack.glb",
+    "tris": 7470,
+    "bytes": 78684
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.10999
+    ],
+    "normal": [
+     0.00095,
+     -0.00208,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.10226
+    ],
+    "normal": [
+     0.19838,
+     -0.00205,
+     0.98012
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.10243
+    ],
+    "normal": [
+     -0.13654,
+     -0.00187,
+     0.99063
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.11
+    ],
+    "normal": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.10986
+    ],
+    "normal": [
+     8e-05,
+     -0.00311,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.10957
+    ],
+    "normal": [
+     -0.0023,
+     -0.00856,
+     -0.99996
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.10869
+    ],
+    "normal": [
+     0.01475,
+     0.05119,
+     -0.99858
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.10968
+    ],
+    "normal": [
+     0.00158,
+     -0.00571,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.10251
+    ],
+    "normal": [
+     0.0006,
+     0.40854,
+     -0.91274
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.32338,
+    -0.70001,
+    -0.11399
+   ],
+   "max": [
+    0.32618,
+    0.20385,
+    0.11396
+   ]
+  }
+ },
+ "langarm": {
+  "base": "langarm",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "langarm.glb",
+    "tris": 43862,
+    "bytes": 362072
+   },
+   "rack": {
+    "file": "langarm-rack.glb",
+    "tris": 7470,
+    "bytes": 80000
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.11999
+    ],
+    "normal": [
+     0.00093,
+     -0.00206,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11442
+    ],
+    "normal": [
+     0.13613,
+     -0.00287,
+     0.99069
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11442
+    ],
+    "normal": [
+     -0.07649,
+     0.00072,
+     0.99707
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.12
+    ],
+    "normal": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.11986
+    ],
+    "normal": [
+     0.00027,
+     -0.00256,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.11968
+    ],
+    "normal": [
+     -0.00041,
+     -0.00465,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.1201
+    ],
+    "normal": [
+     -0.07153,
+     -0.00724,
+     -0.99741
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.11969
+    ],
+    "normal": [
+     0.00133,
+     -0.00336,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.11175
+    ],
+    "normal": [
+     0.00058,
+     0.43983,
+     -0.89808
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.37257,
+    -0.70001,
+    -0.13231
+   ],
+   "max": [
+    0.37539,
+    0.20385,
+    0.13179
+   ]
+  }
+ },
+ "muskelshirt": {
+  "base": "muskelshirt",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "muskelshirt.glb",
+    "tris": 25174,
+    "bytes": 200980
+   },
+   "rack": {
+    "file": "muskelshirt-rack.glb",
+    "tris": 5150,
+    "bytes": 54480
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.003,
+    -1
+   ],
+   "saum": [
+    0.009,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.11199
+    ],
+    "normal": [
+     0.00094,
+     -0.00208,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.10368
+    ],
+    "normal": [
+     0.22125,
+     -0.00189,
+     0.97521
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.10374
+    ],
+    "normal": [
+     -0.15826,
+     -0.00075,
+     0.9874
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.112
+    ],
+    "normal": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.11184
+    ],
+    "normal": [
+     0.00046,
+     -0.00263,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.11169
+    ],
+    "normal": [
+     3e-05,
+     -0.00295,
+     -1.0
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.11222
+    ],
+    "normal": [
+     -0.10025,
+     -0.01226,
+     -0.99489
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.11168
+    ],
+    "normal": [
+     0.0012,
+     -0.00298,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.1044
+    ],
+    "normal": [
+     0.00153,
+     0.41053,
+     -0.91185
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.20743,
+    -0.70001,
+    -0.11486
+   ],
+   "max": [
+    0.20743,
+    0.20385,
+    0.11557
+   ]
+  }
+ },
+ "polo": {
+  "base": "polo",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "polo.glb",
+    "tris": 35998,
+    "bytes": 305344
+   },
+   "rack": {
+    "file": "polo-rack.glb",
+    "tris": 6870,
+    "bytes": 76628
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.003,
+    -1
+   ],
+   "saum": [
+    0.02,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.11799
+    ],
+    "normal": [
+     0.00095,
+     -0.002,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11232
+    ],
+    "normal": [
+     0.1391,
+     -0.00184,
+     0.99028
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11231
+    ],
+    "normal": [
+     -0.08079,
+     -0.00158,
+     0.99673
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.118
+    ],
+    "normal": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.11787
+    ],
+    "normal": [
+     0.00027,
+     -0.00244,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.11769
+    ],
+    "normal": [
+     -0.00062,
+     -0.00506,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.11787
+    ],
+    "normal": [
+     -0.06698,
+     -0.00033,
+     -0.99775
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.11771
+    ],
+    "normal": [
+     0.0015,
+     -0.00338,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.10987
+    ],
+    "normal": [
+     0.00244,
+     0.41888,
+     -0.90804
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.37685,
+    -0.72001,
+    -0.12239
+   ],
+   "max": [
+    0.3749,
+    0.20385,
+    0.12204
+   ]
+  }
+ },
+ "regenjacke-kapuze": {
+  "base": "regenjacke-kapuze",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "regenjacke-kapuze.glb",
+    "tris": 52128,
+    "bytes": 437688
+   },
+   "rack": {
+    "file": "regenjacke-kapuze-rack.glb",
+    "tris": 8938,
+    "bytes": 97876
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.004,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.003,
+    0.009,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.13
+    ],
+    "normal": [
+     1e-05,
+     -2e-05,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.12546
+    ],
+    "normal": [
+     0.13706,
+     -0.00491,
+     0.99055
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.12515
+    ],
+    "normal": [
+     -0.08934,
+     -0.00209,
+     0.996
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.13
+    ],
+    "normal": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12993
+    ],
+    "normal": [
+     8e-05,
+     -0.00311,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12977
+    ],
+    "normal": [
+     8e-05,
+     -0.00371,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.1325
+    ],
+    "normal": [
+     -0.03766,
+     -0.00581,
+     -0.99927
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12979
+    ],
+    "normal": [
+     0.00509,
+     -0.00419,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.12127
+    ],
+    "normal": [
+     0.0002,
+     0.46433,
+     -0.88566
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.41254,
+    -0.76001,
+    -0.1357
+   ],
+   "max": [
+    0.41536,
+    0.20385,
+    0.13545
+   ]
+  }
+ },
+ "regenjacke-kragen": {
+  "base": "regenjacke-kragen",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "regenjacke-kragen.glb",
+    "tris": 49562,
+    "bytes": 419000
+   },
+   "rack": {
+    "file": "regenjacke-kragen-rack.glb",
+    "tris": 8718,
+    "bytes": 97808
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.004,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.003,
+    0.009,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.13
+    ],
+    "normal": [
+     1e-05,
+     -2e-05,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.12545
+    ],
+    "normal": [
+     0.1371,
+     -0.00516,
+     0.99054
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.12514
+    ],
+    "normal": [
+     -0.08918,
+     -0.00187,
+     0.99601
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.13
+    ],
+    "normal": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12992
+    ],
+    "normal": [
+     8e-05,
+     -0.00348,
+     -0.99999
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12973
+    ],
+    "normal": [
+     7e-05,
+     -0.00413,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.1325
+    ],
+    "normal": [
+     -0.03609,
+     -0.00564,
+     -0.99933
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12976
+    ],
+    "normal": [
+     0.00477,
+     -0.00461,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.12125
+    ],
+    "normal": [
+     0.00019,
+     0.46474,
+     -0.88545
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.41259,
+    -0.72001,
+    -0.13556
+   ],
+   "max": [
+    0.41541,
+    0.20385,
+    0.13511
+   ]
+  }
+ },
+ "sportshirt-eng": {
+  "base": "sportshirt-eng",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "sportshirt-eng.glb",
+    "tris": 33654,
+    "bytes": 274948
+   },
+   "rack": {
+    "file": "sportshirt-eng-rack.glb",
+    "tris": 6190,
+    "bytes": 66044
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.003,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.10999
+    ],
+    "normal": [
+     0.00097,
+     -0.0021,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.10273
+    ],
+    "normal": [
+     0.18802,
+     -0.00334,
+     0.98216
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.10273
+    ],
+    "normal": [
+     -0.12879,
+     -0.00126,
+     0.99167
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.11
+    ],
+    "normal": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.10986
+    ],
+    "normal": [
+     0.00011,
+     -0.00302,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.10959
+    ],
+    "normal": [
+     -0.00221,
+     -0.00818,
+     -0.99996
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.10874
+    ],
+    "normal": [
+     0.00693,
+     0.04652,
+     -0.99889
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.10968
+    ],
+    "normal": [
+     0.00144,
+     -0.00539,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.10261
+    ],
+    "normal": [
+     0.00046,
+     0.4042,
+     -0.91467
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.33954,
+    -0.70001,
+    -0.11399
+   ],
+   "max": [
+    0.33789,
+    0.20385,
+    0.11398
+   ]
+  }
+ },
+ "sportshirt-langarm-eng": {
+  "base": "sportshirt-langarm-eng",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "sportshirt-langarm-eng.glb",
+    "tris": 43398,
+    "bytes": 350492
+   },
+   "rack": {
+    "file": "sportshirt-langarm-eng-rack.glb",
+    "tris": 7470,
+    "bytes": 78308
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.003,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.10999
+    ],
+    "normal": [
+     0.00097,
+     -0.0021,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.10273
+    ],
+    "normal": [
+     0.18802,
+     -0.00334,
+     0.98216
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.10273
+    ],
+    "normal": [
+     -0.12879,
+     -0.00126,
+     0.99167
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.11
+    ],
+    "normal": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.10986
+    ],
+    "normal": [
+     0.00011,
+     -0.00302,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.10959
+    ],
+    "normal": [
+     -0.00221,
+     -0.00818,
+     -0.99996
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.10874
+    ],
+    "normal": [
+     0.00693,
+     0.04652,
+     -0.99889
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.10968
+    ],
+    "normal": [
+     0.00144,
+     -0.00539,
+     0.99998
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.10261
+    ],
+    "normal": [
+     0.00046,
+     0.4042,
+     -0.91467
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.32204,
+    -0.70001,
+    -0.11399
+   ],
+   "max": [
+    0.32463,
+    0.20385,
+    0.11398
+   ]
+  }
+ },
+ "sweater-oversize": {
+  "base": "sweater-oversize",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "sweater-oversize.glb",
+    "tris": 43526,
+    "bytes": 361700
+   },
+   "rack": {
+    "file": "sweater-oversize-rack.glb",
+    "tris": 7470,
+    "bytes": 80984
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.12799
+    ],
+    "normal": [
+     0.00096,
+     -0.00209,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.12361
+    ],
+    "normal": [
+     0.09902,
+     -0.00147,
+     0.99508
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.12358
+    ],
+    "normal": [
+     -0.04374,
+     -0.0014,
+     0.99904
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.128
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12786
+    ],
+    "normal": [
+     0.00027,
+     -0.00255,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12768
+    ],
+    "normal": [
+     6e-05,
+     -0.00415,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.12905
+    ],
+    "normal": [
+     -0.05588,
+     -0.00745,
+     -0.99841
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12769
+    ],
+    "normal": [
+     0.0012,
+     -0.00327,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.11934
+    ],
+    "normal": [
+     0.00017,
+     0.46169,
+     -0.88704
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.42707,
+    -0.70002,
+    -0.14042
+   ],
+   "max": [
+    0.43,
+    0.20385,
+    0.14108
+   ]
+  }
+ },
+ "sweater": {
+  "base": "sweater",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "sweater.glb",
+    "tris": 43526,
+    "bytes": 359144
+   },
+   "rack": {
+    "file": "sweater-rack.glb",
+    "tris": 7470,
+    "bytes": 79864
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.12199
+    ],
+    "normal": [
+     0.00093,
+     -0.00205,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11662
+    ],
+    "normal": [
+     0.12888,
+     -0.00211,
+     0.99166
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11669
+    ],
+    "normal": [
+     -0.0693,
+     0.0006,
+     0.9976
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.122
+    ],
+    "normal": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.12186
+    ],
+    "normal": [
+     0.00028,
+     -0.00255,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12168
+    ],
+    "normal": [
+     -0.00019,
+     -0.00409,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.12241
+    ],
+    "normal": [
+     -0.07115,
+     -0.01223,
+     -0.99739
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12169
+    ],
+    "normal": [
+     0.00153,
+     -0.00326,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.11359
+    ],
+    "normal": [
+     0.0004,
+     0.44532,
+     -0.89537
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.38322,
+    -0.70002,
+    -0.13446
+   ],
+   "max": [
+    0.38442,
+    0.20385,
+    0.13406
+   ]
+  }
+ },
+ "tshirt-oversize": {
+  "base": "tshirt-oversize",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "tshirt-oversize.glb",
+    "tris": 48802,
+    "bytes": 425028
+   },
+   "rack": {
+    "file": "tshirt-oversize-rack.glb",
+    "tris": 8314,
+    "bytes": 90568
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.022,
+    0.028,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "projektion": {
+   "x0": -0.65,
+   "x1": 0.65,
+   "z0": 0.3,
+   "z1": -1.05,
+   "px": 0.002,
+   "vorne": "tshirt-oversize-maske-vorne.png",
+   "hinten": "tshirt-oversize-maske-hinten.png"
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.23,
+     0.11025
+    ],
+    "normal": [
+     0.06123,
+     0.14588,
+     0.98741
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.125,
+     -0.195,
+     0.11303
+    ],
+    "normal": [
+     0.16021,
+     0.05124,
+     0.98575
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.125,
+     -0.195,
+     0.11506
+    ],
+    "normal": [
+     -0.19156,
+     0.01321,
+     0.98139
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.11724
+    ],
+    "normal": [
+     -0.03587,
+     -0.16212,
+     -0.98612
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.33,
+     -0.13345
+    ],
+    "normal": [
+     -0.01163,
+     0.07481,
+     -0.99713
+    ],
+    "side": "back"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.13535
+    ],
+    "normal": [
+     0.09606,
+     0.4006,
+     -0.9112
+    ],
+    "side": "back"
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.12385
+    ],
+    "normal": [
+     0.10099,
+     0.08563,
+     0.9912
+    ],
+    "side": "front"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.43104,
+    -0.92003,
+    -0.1432
+   ],
+   "max": [
+    0.43126,
+    0.20385,
+    0.15065
+   ]
+  }
+ },
+ "tshirt": {
+  "base": "tshirt",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "tshirt.glb",
+    "tris": 34950,
+    "bytes": 284004
+   },
+   "rack": {
+    "file": "tshirt-rack.glb",
+    "tris": 6350,
+    "bytes": 66460
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.02,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    -1,
+    -1,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.11999
+    ],
+    "normal": [
+     0.00093,
+     -0.00201,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.11422
+    ],
+    "normal": [
+     0.14125,
+     -0.00214,
+     0.98997
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.11423
+    ],
+    "normal": [
+     -0.08306,
+     -0.00138,
+     0.99654
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.12
+    ],
+    "normal": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.11987
+    ],
+    "normal": [
+     0.00027,
+     -0.00247,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.11968
+    ],
+    "normal": [
+     -0.00075,
+     -0.00538,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.1197
+    ],
+    "normal": [
+     -0.06149,
+     0.00605,
+     -0.99809
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.11971
+    ],
+    "normal": [
+     0.00154,
+     -0.00356,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.1118
+    ],
+    "normal": [
+     0.0006,
+     0.44026,
+     -0.89787
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.37741,
+    -0.72001,
+    -0.12438
+   ],
+   "max": [
+    0.37529,
+    0.20385,
+    0.12402
+   ]
+  }
+ },
+ "windbreaker": {
+  "base": "windbreaker",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "windbreaker.glb",
+    "tris": 51076,
+    "bytes": 428396
+   },
+   "rack": {
+    "file": "windbreaker-rack.glb",
+    "tris": 8826,
+    "bytes": 97800
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.004,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.003,
+    0.009,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.132
+    ],
+    "normal": [
+     1e-05,
+     -2e-05,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.12738
+    ],
+    "normal": [
+     0.1387,
+     -0.00497,
+     0.99032
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.12708
+    ],
+    "normal": [
+     -0.09066,
+     -0.00206,
+     0.99588
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.132
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.13192
+    ],
+    "normal": [
+     7e-05,
+     -0.00348,
+     -0.99999
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.13173
+    ],
+    "normal": [
+     7e-05,
+     -0.00412,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.13452
+    ],
+    "normal": [
+     -0.037,
+     -0.00563,
+     -0.9993
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.13391
+    ],
+    "normal": [
+     0.00472,
+     0.11501,
+     0.99335
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.12311
+    ],
+    "normal": [
+     0.00021,
+     0.47041,
+     -0.88245
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.41258,
+    -0.72001,
+    -0.13752
+   ],
+   "max": [
+    0.41539,
+    0.20385,
+    0.14064
+   ]
+  }
+ },
+ "winterjacke": {
+  "base": "winterjacke",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "winterjacke.glb",
+    "tris": 54578,
+    "bytes": 494952
+   },
+   "rack": {
+    "file": "winterjacke-rack.glb",
+    "tris": 9410,
+    "bytes": 110116
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.004,
+    -1
+   ],
+   "saum": [
+    0.018,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.003,
+    0.009,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.2,
+     0.15459
+    ],
+    "normal": [
+     -0.00154,
+     -0.14571,
+     0.98933
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.115,
+     -0.16,
+     0.15135
+    ],
+    "normal": [
+     0.09928,
+     0.10728,
+     0.98926
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.115,
+     -0.16,
+     0.15144
+    ],
+    "normal": [
+     -0.09964,
+     0.10518,
+     0.98945
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.145,
+     -0.1529
+    ],
+    "normal": [
+     -0.00043,
+     0.15415,
+     -0.98805
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.3,
+     -0.15512
+    ],
+    "normal": [
+     0.00023,
+     -0.10319,
+     -0.99466
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.15381
+    ],
+    "normal": [
+     -0.00036,
+     0.16243,
+     -0.98672
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.15265
+    ],
+    "normal": [
+     -0.05136,
+     0.14306,
+     -0.98838
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.31,
+     0.15384
+    ],
+    "normal": [
+     0.00082,
+     -0.15497,
+     0.98792
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.06,
+     -0.14579
+    ],
+    "normal": [
+     0.00055,
+     0.55363,
+     -0.83276
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.45823,
+    -0.86,
+    -0.15859
+   ],
+   "max": [
+    0.46068,
+    0.20385,
+    0.15903
+   ]
+  }
+ },
+ "zip-hoodie": {
+  "base": "zip-hoodie",
+  "kind": "top",
+  "lods": {
+   "detail": {
+    "file": "zip-hoodie.glb",
+    "tris": 49838,
+    "bytes": 427816
+   },
+   "rack": {
+    "file": "zip-hoodie-rack.glb",
+    "tris": 8234,
+    "bytes": 94744
+   }
+  },
+  "naht": {
+   "stepp": [
+    0.0035,
+    -1
+   ],
+   "saum": [
+    0.015,
+    -1,
+    0,
+    0
+   ],
+   "tasche": [
+    0.0022,
+    0.0075,
+    0,
+    0
+   ]
+  },
+  "zones": {
+   "brust-mitte": {
+    "position": [
+     0.0,
+     -0.218,
+     0.124
+    ],
+    "normal": [
+     0.0008,
+     -0.00139,
+     1.0
+    ],
+    "side": "front"
+   },
+   "brust-links": {
+    "position": [
+     0.11,
+     -0.17,
+     0.11856
+    ],
+    "normal": [
+     0.16695,
+     -0.00287,
+     0.98596
+    ],
+    "side": "front"
+   },
+   "brust-rechts": {
+    "position": [
+     -0.11,
+     -0.17,
+     0.11835
+    ],
+    "normal": [
+     -0.14302,
+     -0.00156,
+     0.98972
+    ],
+    "side": "front"
+   },
+   "ruecken-oben": {
+    "position": [
+     0.0,
+     -0.13,
+     -0.124
+    ],
+    "normal": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "side": "back"
+   },
+   "ruecken-mitte": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12376
+    ],
+    "normal": [
+     -0.00085,
+     -0.00484,
+     -0.99999
+    ],
+    "side": "back"
+   },
+   "ruecken-vertikal": {
+    "position": [
+     0.0,
+     -0.36,
+     -0.12376
+    ],
+    "normal": [
+     -0.00085,
+     -0.00484,
+     -0.99999
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "ruecken-vertikal-neben": {
+    "position": [
+     -0.078,
+     -0.36,
+     -0.12378
+    ],
+    "normal": [
+     -0.05445,
+     -0.00971,
+     -0.99847
+    ],
+    "side": "back",
+    "drehung": -90
+   },
+   "brust-mitte-unten": {
+    "position": [
+     0.0,
+     -0.32,
+     0.12376
+    ],
+    "normal": [
+     0.00281,
+     -0.00376,
+     0.99999
+    ],
+    "side": "front"
+   },
+   "nacken": {
+    "position": [
+     0.0,
+     -0.17,
+     -0.124
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "side": "back"
+   }
+  },
+  "bbox": {
+   "min": [
+    -0.36127,
+    -0.70419,
+    -0.13588
+   ],
+   "max": [
+    0.35881,
+    0.21584,
+    0.14042
+   ]
+  }
+ }
+}

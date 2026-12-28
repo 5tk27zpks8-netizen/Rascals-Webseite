@@ -1,0 +1,4 @@
+from PIL import Image; import numpy as np,sys
+q=np.array(Image.open(sys.argv[1]+'/browser-gross-0.png').convert('RGB')).astype(float); m=(q.max(2)<100); m[:180]=0; m[1500:]=0; y=np.where(m.sum(1)>30)[0]; s=(y[-1]-y[0])/1155.; x=np.where(m[700:1100].sum(0)>200)[0]; cx=(x[0]+x[-1])/2; f=np.array(Image.open('rahmen.png').convert('RGB')).astype(float); print(s,cx)
+for n,b in dict(brust=(300,330,480,420),mitte=(400,600,720,720),unten=(400,780,720,860),aermelL=(80,350,150,450),aermelR=(960,350,1020,450),bund=(70,575,180,600),rot=(520,275,545,330),blattL=(385,150,430,180),blattR=(690,60,715,150)).items():
+    a=f[b[1]:b[3],b[0]:b[2]].reshape(-1,3).mean(0); x0,x1=[int((v-567)*s+cx) for v in (b[0],b[2])]; y0,y1=[int((v-41)*s+y[0]-24*s) for v in (b[1],b[3])]; print(n,a.round(),q[y0:y1,x0:x1].reshape(-1,3).mean(0).round())

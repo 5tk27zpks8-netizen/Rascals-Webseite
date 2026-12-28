@@ -1,0 +1,165 @@
+{
+ "base": "sweater",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "sweater.glb",
+   "tris": 43526
+  },
+  "rack": {
+   "file": "sweater-rack.glb",
+   "tris": 7470
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.0035,
+   -1
+  ],
+  "saum": [
+   0.015,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.12199
+   ],
+   "normal": [
+    0.00093,
+    -0.00205,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.11662
+   ],
+   "normal": [
+    0.12888,
+    -0.00211,
+    0.99166
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.11669
+   ],
+   "normal": [
+    -0.0693,
+    0.0006,
+    0.9976
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.122
+   ],
+   "normal": [
+    -0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.12186
+   ],
+   "normal": [
+    0.00028,
+    -0.00255,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12168
+   ],
+   "normal": [
+    -0.00019,
+    -0.00409,
+    -0.99999
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.12241
+   ],
+   "normal": [
+    -0.07115,
+    -0.01223,
+    -0.99739
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.12169
+   ],
+   "normal": [
+    0.00153,
+    -0.00326,
+    0.99999
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.11359
+   ],
+   "normal": [
+    0.0004,
+    0.44532,
+    -0.89537
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.38322,
+   -0.70002,
+   -0.13446
+  ],
+  "max": [
+   0.38442,
+   0.20385,
+   0.13406
+  ]
+ }
+}

@@ -1,0 +1,165 @@
+{
+ "base": "bomberjacke",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "bomberjacke.glb",
+   "tris": 48168
+  },
+  "rack": {
+   "file": "bomberjacke-rack.glb",
+   "tris": 8022
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.004,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.003,
+   0.009,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.13
+   ],
+   "normal": [
+    0.0,
+    -3e-05,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.12547
+   ],
+   "normal": [
+    0.13734,
+    -0.00517,
+    0.99051
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.12514
+   ],
+   "normal": [
+    -0.08951,
+    -0.0009,
+    0.99599
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.13
+   ],
+   "normal": [
+    -0.0,
+    0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.12989
+   ],
+   "normal": [
+    7e-05,
+    -0.00421,
+    -0.99999
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.12966
+   ],
+   "normal": [
+    6e-05,
+    -0.00305,
+    -1.0
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.13247
+   ],
+   "normal": [
+    -0.03345,
+    -0.0035,
+    -0.99943
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.12971
+   ],
+   "normal": [
+    0.00407,
+    -0.0054,
+    0.99998
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.12121
+   ],
+   "normal": [
+    0.00018,
+    0.46576,
+    -0.88491
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.42225,
+   -0.687,
+   -0.14308
+  ],
+  "max": [
+   0.4191,
+   0.20385,
+   0.14316
+  ]
+ }
+}

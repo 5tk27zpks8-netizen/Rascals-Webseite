@@ -1,0 +1,165 @@
+{
+ "base": "winterjacke",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "winterjacke.glb",
+   "tris": 54578
+  },
+  "rack": {
+   "file": "winterjacke-rack.glb",
+   "tris": 9410
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.004,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   0.003,
+   0.009,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.15459
+   ],
+   "normal": [
+    -0.00154,
+    -0.14571,
+    0.98933
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.15135
+   ],
+   "normal": [
+    0.09928,
+    0.10728,
+    0.98926
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.15144
+   ],
+   "normal": [
+    -0.09964,
+    0.10518,
+    0.98945
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.1529
+   ],
+   "normal": [
+    -0.00043,
+    0.15415,
+    -0.98805
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.15512
+   ],
+   "normal": [
+    0.00023,
+    -0.10319,
+    -0.99466
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.15381
+   ],
+   "normal": [
+    -0.00036,
+    0.16243,
+    -0.98672
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.15265
+   ],
+   "normal": [
+    -0.05136,
+    0.14306,
+    -0.98838
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.15384
+   ],
+   "normal": [
+    0.00082,
+    -0.15497,
+    0.98792
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.14579
+   ],
+   "normal": [
+    0.00055,
+    0.55363,
+    -0.83276
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.45823,
+   -0.86,
+   -0.15859
+  ],
+  "max": [
+   0.46068,
+   0.20385,
+   0.15903
+  ]
+ }
+}

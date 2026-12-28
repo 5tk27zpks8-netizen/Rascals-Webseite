@@ -1,0 +1,9 @@
+referenz/*.mp4
+katalog/*.pptx
+node_modules/
+dist/
+test-results/
+playwright-report/
+.modelle-roh/
+.qa-frames/
+assets-src/motive/

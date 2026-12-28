@@ -1,0 +1,12 @@
+{
+  "name": "rascals-cloth",
+  "private": true,
+  "description": "Quelle fuer shopify-theme/rascals-teamshop/assets/rascals-cloth.js",
+  "scripts": {
+    "build": "esbuild cloth.js --bundle --minify --format=iife --target=es2019 --legal-comments=none --banner:js=\"/* Rascals Cloth – Quelle: shopify-theme/cloth-src/cloth.js. Enthaelt OGL (github.com/oframe/ogl, Unlicense). */\" --outfile=../rascals-teamshop/assets/rascals-cloth.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.2",
+    "ogl": "1.0.11"
+  }
+}

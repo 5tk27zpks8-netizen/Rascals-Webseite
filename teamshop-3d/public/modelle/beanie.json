@@ -1,0 +1,41 @@
+{
+ "base": "beanie",
+ "kind": "beanie",
+ "lods": {
+  "detail": {
+   "file": "beanie.glb",
+   "tris": 47488
+  },
+  "rack": {
+   "file": "beanie-rack.glb",
+   "tris": 8960
+  }
+ },
+ "zones": {
+  "umschlag-mitte": {
+   "position": [
+    0.0,
+    0.0285,
+    0.1058
+   ],
+   "normal": [
+    -0.00025,
+    0.00124,
+    1.0
+   ],
+   "side": "front"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.09,
+   -0.0003,
+   -0.104
+  ],
+  "max": [
+   0.09,
+   0.14954,
+   0.1058
+  ]
+ }
+}

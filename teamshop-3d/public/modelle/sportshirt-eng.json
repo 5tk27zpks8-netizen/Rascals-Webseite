@@ -1,0 +1,165 @@
+{
+ "base": "sportshirt-eng",
+ "kind": "top",
+ "lods": {
+  "detail": {
+   "file": "sportshirt-eng.glb",
+   "tris": 33654
+  },
+  "rack": {
+   "file": "sportshirt-eng-rack.glb",
+   "tris": 6190
+  }
+ },
+ "naht": {
+  "stepp": [
+   0.003,
+   -1
+  ],
+  "saum": [
+   0.018,
+   -1,
+   0,
+   0
+  ],
+  "tasche": [
+   -1,
+   -1,
+   0,
+   0
+  ]
+ },
+ "zones": {
+  "brust-mitte": {
+   "position": [
+    0.0,
+    -0.2,
+    0.10999
+   ],
+   "normal": [
+    0.00097,
+    -0.0021,
+    1.0
+   ],
+   "side": "front"
+  },
+  "brust-links": {
+   "position": [
+    0.115,
+    -0.16,
+    0.10273
+   ],
+   "normal": [
+    0.18802,
+    -0.00334,
+    0.98216
+   ],
+   "side": "front"
+  },
+  "brust-rechts": {
+   "position": [
+    -0.115,
+    -0.16,
+    0.10273
+   ],
+   "normal": [
+    -0.12879,
+    -0.00126,
+    0.99167
+   ],
+   "side": "front"
+  },
+  "ruecken-oben": {
+   "position": [
+    0.0,
+    -0.145,
+    -0.11
+   ],
+   "normal": [
+    0.0,
+    -0.0,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-mitte": {
+   "position": [
+    0.0,
+    -0.3,
+    -0.10986
+   ],
+   "normal": [
+    0.00011,
+    -0.00302,
+    -1.0
+   ],
+   "side": "back"
+  },
+  "ruecken-vertikal": {
+   "position": [
+    0.0,
+    -0.36,
+    -0.10959
+   ],
+   "normal": [
+    -0.00221,
+    -0.00818,
+    -0.99996
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "ruecken-vertikal-neben": {
+   "position": [
+    -0.078,
+    -0.36,
+    -0.10874
+   ],
+   "normal": [
+    0.00693,
+    0.04652,
+    -0.99889
+   ],
+   "side": "back",
+   "drehung": -90
+  },
+  "brust-mitte-unten": {
+   "position": [
+    0.0,
+    -0.31,
+    0.10968
+   ],
+   "normal": [
+    0.00144,
+    -0.00539,
+    0.99998
+   ],
+   "side": "front"
+  },
+  "nacken": {
+   "position": [
+    0.0,
+    -0.06,
+    -0.10261
+   ],
+   "normal": [
+    0.00046,
+    0.4042,
+    -0.91467
+   ],
+   "side": "back"
+  }
+ },
+ "bbox": {
+  "min": [
+   -0.33954,
+   -0.70001,
+   -0.11399
+  ],
+  "max": [
+   0.33789,
+   0.20385,
+   0.11398
+  ]
+ }
+}

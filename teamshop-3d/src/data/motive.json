@@ -1,0 +1,114 @@
+{
+ "hellenstein-rascals-navy": {
+  "w": 965,
+  "h": 1024
+ },
+ "hellenstein-rascals-rot": {
+  "w": 1024,
+  "h": 506
+ },
+ "hellenstein-rascals-schwarz": {
+  "w": 965,
+  "h": 1024
+ },
+ "hellenstein-rascals-weiss": {
+  "w": 965,
+  "h": 1024
+ },
+ "helm-logo-farbig": {
+  "w": 1024,
+  "h": 580
+ },
+ "helm-logo-navy-sand": {
+  "w": 1024,
+  "h": 569
+ },
+ "helm-logo-sw": {
+  "w": 1024,
+  "h": 587
+ },
+ "helm-logo-tonintong": {
+  "w": 1024,
+  "h": 587
+ },
+ "helm-vertikal": {
+  "w": 676,
+  "h": 1024
+ },
+ "rascals-2023-helm": {
+  "w": 1024,
+  "h": 882
+ },
+ "rascals-script-creme": {
+  "w": 1024,
+  "h": 500
+ },
+ "rascals-script-rot": {
+  "w": 1024,
+  "h": 378
+ },
+ "rascals-script-weiss": {
+  "w": 1024,
+  "h": 500
+ },
+ "rascals-wappen": {
+  "w": 1024,
+  "h": 726
+ },
+ "spieler": {
+  "w": 654,
+  "h": 655
+ },
+ "text-87-rot": {
+  "w": 273,
+  "h": 191
+ },
+ "text-87-weiss": {
+  "w": 273,
+  "h": 191
+ },
+ "text-coach-weiss": {
+  "w": 648,
+  "h": 174
+ },
+ "text-hellenstein-creme": {
+  "w": 1024,
+  "h": 234
+ },
+ "text-hellenstein-rascals-bogen": {
+  "w": 1024,
+  "h": 463
+ },
+ "text-hellenstein-rot": {
+  "w": 1024,
+  "h": 127
+ },
+ "text-rascals-college-grauweiss": {
+  "w": 892,
+  "h": 331
+ },
+ "text-rascals-college-rot": {
+  "w": 961,
+  "h": 336
+ },
+ "text-rascals-college-weiss": {
+  "w": 892,
+  "h": 331
+ },
+ "text-rascals-sand": {
+  "w": 955,
+  "h": 191
+ },
+ "text-rascals-schwarz": {
+  "w": 955,
+  "h": 191
+ },
+ "text-rascals-tonintong": {
+  "w": 951,
+  "h": 187
+ },
+ "text-rascals-weiss": {
+  "w": 955,
+  "h": 191
+ }
+}
