@@ -31,6 +31,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | Polo-Shirt navy, rote Knopfleiste | 20 | 3 | **8,0** (knapp) | 8,0 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 | Sportshirt weiß | 21 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 7,9 | 8,0 | 7,9 | – |
 | Langarm-Sportshirt weiß | 22 | 3 | **8,0** (knapp) | 8,1 | 8,0 | 8,0 | 8,0 | 7,9 | 8,0 |
+| Muskelshirt weiß | 25 | 4 | **8,0** | 8,1 | 8,1 | 8,3 | 8,0 | 8,0 | 8,0 |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -356,6 +357,20 @@ Offen für eine höhere Note:
 - Faltenbogen am Ellbogen ist von der Seite zu symmetrisch.
 - Raglannaht endet kurz vor der Achsel, im Schlitz steht eine feine helle Linie.
 - Bündchenkante ist nach außen gewölbt, im Foto leicht nach innen.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Muskelshirt weiß (Folie 25): 8,0/10 erreicht (Runde 4)
+
+Ärmelloses, eng geschnittenes Shirt mit kleinem Helmlogo. Skripte: `.claude/skills/garment-3d/scripts/schnitt/nur-vorderseite/folie25/`.
+
+Verlauf: qa1 = 7,6, qa2 = 7,8, qa3 = 7,9, qa4 = 8,0 (im Browser gleich, Schnitt der Ansichten 8,03). Nur eine Schrägansicht hinten liegt bei 7,9.
+
+Annahmen: Der Katalog zeigt nur die Vorderseite, das Bild ist sehr klein. Rücken und Seiten sind ergänzt.
+
+Offen für eine höhere Note:
+- Heller Splitter an der hinteren Armlochunterkante in den Seitenansichten.
+- Einzelner dunkler Bildpunkt im Armloch, nur in einer Bildgröße sichtbar.
+- Bundnaht hakt unten leicht nach innen, Achselfalten vorn sind ähnlich lang.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
