@@ -23,6 +23,7 @@ Die Noten stammen vom Prüfer qa-kritiker. Er bewertet jedes Modell gegen das Ka
 | B&C Langarmshirt Navy | 45 | 2 | **8,0** (knapp) | 8,0 | 8,1 | 8,4 | 8,0 | 7,8 | – |
 | Hoodie Navy mit Logo | 44 | 3 | **8,0** | 8,1 | 8,1 | 8,4 | 8,1 | 8,0 | – |
 | Hoodie Navy mit senkrechtem Rückendruck | 6 | 3 | **8,1** | 8,1 | 8,2 | 8,4 | 8,2 | 8,0 | – |
+| Hoodie schwarz mit Spieler-Motiv | 63 | 3 | **8,1** | 8,2 | 8,0 | 8,2 | 8,2 | 8,0 | – |
 
 Bögen: `trellis/*-vergleich.jpg` (Katalogfoto neben dem Modell) und `trellis/*-8-winkel.jpg`.
 
@@ -221,6 +222,22 @@ Offen für eine höhere Note:
 - Kleiner Knick in der Oberkante der Kapuze, nur von der Seite zu sehen.
 - Dunkler Ring zwischen Kapuze und Schulter von der Seite etwas gleichmäßig.
 - V-Ausschnitt endet spitz statt rund.
+- Auf einer echten Grafikkarte noch nicht geprüft.
+
+## Hoodie schwarz mit Spieler-Motiv (Folie 63): 8,1/10 erreicht (Runde 3)
+
+Der Katalog zeigt nur den Rücken, und das Bild löst real nur etwa 157 px auf. Umriss, Kapuze, Farben und Lage des Motivs sind daran gemessen. Das Motiv selbst kommt aus der schärferen Druckvorlage von Folie 61. Skripte: `.claude/skills/garment-3d/scripts/schnitt/langarm/folie63/`.
+
+Verlauf: qa1 = 7,9, qa2 = 8,0, qa3 = 8,1 (im Browser jeweils gleich).
+
+Je Ansicht im Browser: vorn 8,1, schräg vorn 7,9 und 8,1, Seite 8,1 und 8,1, schräg hinten 8,1 und 8,1, hinten 8,2.
+
+Annahmen: Vorderseite und Seiten sind ergänzt, mit dem Schnitt von Folie 6 und ohne Druck vorn.
+
+Offen für eine höhere Note:
+- Ärmelkante schräg vorn noch ganz leicht wellig.
+- Kleine Reste der alten Kontur links am R, nur in der Vergrößerung sichtbar.
+- Kapuze hinten unten noch etwas dunkel.
 - Auf einer echten Grafikkarte noch nicht geprüft.
 
 ## Prüfung im Browser
